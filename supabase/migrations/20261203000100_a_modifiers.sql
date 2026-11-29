@@ -333,6 +333,8 @@ GRANT EXECUTE ON FUNCTION public.admin_set_item_modifier_groups(uuid, uuid[], te
 
 -- ---------------------------------------------------------------------------------------
 -- A line's modifiers: validated, priced and snapshotted (one place, used by price_order_lines).
+-- `_modifiers` is the line's own `modifiers`: NULL when the line has none (the dish as it comes:
+-- the groups' defaults), an array when it lists them (taken at its word, even when empty).
 -- Returns { delta_minor, snapshot } or raises:
 --   'Unavailable: <dish> (<option>)'   option gone or switched off (a stale cart)  -> no_data_found, DETAIL [dish id]
 --   'Invalid options: <dish> (<group>)' not this dish's, too few, too many, bad quantity -> no_data_found, DETAIL [dish id]
@@ -340,7 +342,7 @@ GRANT EXECUTE ON FUNCTION public.admin_set_item_modifier_groups(uuid, uuid[], te
 CREATE OR REPLACE FUNCTION public.price_line_modifiers(_item public.menu_items, _modifiers jsonb)
   RETURNS jsonb LANGUAGE plpgsql STABLE SET search_path TO 'public' AS $$
 DECLARE
-  v_mods jsonb := CASE WHEN jsonb_typeof(_modifiers) = 'array' THEN _modifiers ELSE '[]'::jsonb END;
+  v_mods jsonb;
   v_m jsonb;
   v_opt public.modifier_options;
   v_grp public.modifier_groups;
@@ -351,6 +353,30 @@ DECLARE
   v_seen uuid[] := '{}';
   v_g record;
 BEGIN
+  -- A line that says nothing about options is the dish "as it comes": the quick-add button, an
+  -- order placed again, a suggestion taken, the waiter's or a till's line (contract 2.3: they may
+  -- send no `modifiers`). It gets each group's default options, and is then checked like any
+  -- other, so a required group without a default still refuses it. A line that does list its
+  -- options, even none ([]), is taken at its word.
+  IF _modifiers IS NULL OR jsonb_typeof(_modifiers) = 'null' THEN
+    SELECT COALESCE(jsonb_agg(jsonb_build_object('option_id', d.id) ORDER BY d.group_sort, d.group_id, d.sort_order, d.id), '[]'::jsonb)
+      INTO v_mods
+      FROM (
+        SELECT o.id, o.group_id, o.sort_order, g.sort_order AS group_sort, g.max_select,
+               row_number() OVER (PARTITION BY o.group_id ORDER BY o.sort_order, o.id) AS rn
+          FROM public.menu_item_modifier_groups l
+          JOIN public.modifier_groups g ON g.id = l.group_id AND g.is_active AND g.venue_id = _item.venue_id
+          JOIN public.modifier_options o ON o.group_id = g.id AND o.is_default AND o.is_available
+         WHERE l.menu_item_id = _item.id
+      ) d
+     WHERE d.rn <= d.max_select;
+  ELSIF jsonb_typeof(_modifiers) = 'array' THEN
+    v_mods := _modifiers;
+  ELSE
+    RAISE EXCEPTION 'Invalid options: % (%)', _item.name, 'not a list'
+      USING ERRCODE = 'no_data_found', DETAIL = jsonb_build_array(_item.id)::text;
+  END IF;
+
   IF jsonb_array_length(v_mods) > 30 THEN
     RAISE EXCEPTION 'Invalid options: % (%)', _item.name, 'too many'
       USING ERRCODE = 'no_data_found', DETAIL = jsonb_build_array(_item.id)::text;

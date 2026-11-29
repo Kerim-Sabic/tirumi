@@ -206,9 +206,68 @@ describe('A. the server enforces the option rules', () => {
     expect(await orderCount()).toBe(0);
   });
 
-  it('a required group is also required when the app sends no modifiers key at all', async () => {
-    const e = await failure(() => place([{ menu_item_id: LATTE, quantity: 1 }]));
+  it('a line that lists no options at all ([]) is taken at its word: the required group still blocks it', async () => {
+    const e = await failure(() => place([line(LATTE, [])]));
     expect(e.message).toMatch(/Invalid options: Latte \(Size\)/);
+    expect(await orderCount()).toBe(0);
+  });
+
+  // The quick-add button, "order again", a suggestion, the waiter's line, a till: none of them
+  // knows about options (contract 2.3). Such a line is the dish as it comes.
+  it('a line with no modifiers key gets the defaults: snapshot and price include them', async () => {
+    await db.exec(`UPDATE public.modifier_options SET price_delta_minor = 20 WHERE id = '${O_SMALL}'`);
+    const order = await place([{ menu_item_id: LATTE, quantity: 2 }, { menu_item_id: LATTE, quantity: 1, modifiers: null }]);
+    const rows = await lines(order.order_id);
+    for (const row of rows) {
+      expect(row.modifiers.map((m) => [m.group_name, m.option_id, m.quantity, Number(m.price_delta_minor)])).toEqual([['Size', O_SMALL, 1, 20]]);
+      expect(Number(row.unit_price)).toBeCloseTo(3.2, 2);
+    }
+    expect(Number(order.total)).toBeCloseTo(9.6, 2);
+  });
+
+  it('with no modifiers key, a required group that has no usable default still blocks the order', async () => {
+    await db.exec(`UPDATE public.modifier_options SET is_default = false WHERE id = '${O_SMALL}'`);
+    const none = await failure(() => place([{ menu_item_id: LATTE, quantity: 1 }]));
+    expect(none.message).toMatch(/Invalid options: Latte \(Size\)/);
+    expect(JSON.parse(none.detail!)).toEqual([LATTE]);
+    // a default that is switched off is not a default either
+    await db.exec(`UPDATE public.modifier_options SET is_default = true, is_available = false WHERE id = '${O_SMALL}'`);
+    expect((await failure(() => place([{ menu_item_id: LATTE, quantity: 1 }]))).message).toMatch(/Invalid options: Latte \(Size\)/);
+    expect(await orderCount()).toBe(0);
+  });
+
+  it('with no modifiers key, an optional group’s default is applied too, never more than the group allows', async () => {
+    await db.exec(`
+      UPDATE public.modifier_options SET is_default = true WHERE id IN ('${O_OAT}', '${O_SOY}');
+      UPDATE public.modifier_groups SET is_active = false WHERE id = '${G_EXTRA}';`);
+    const order = await place([{ menu_item_id: LATTE, quantity: 1 }]);
+    const [row] = await lines(order.order_id);
+    // Milk allows one: the first default in menu order, not both.
+    expect(row.modifiers.map((m) => m.option_id)).toEqual([O_SMALL, O_OAT]);
+    expect(Number(row.unit_price)).toBeCloseTo(3.5, 2);
+    // Listing options, even none of the optional ones, overrides the defaults.
+    const plain = await place([line(LATTE, [{ option_id: O_SMALL }])]);
+    expect((await lines(plain.order_id))[0].modifiers.map((m) => m.option_id)).toEqual([O_SMALL]);
+  });
+
+  it('with no modifiers key, a dish without groups, or without defaults, stays as it was', async () => {
+    const order = await place([{ menu_item_id: BURGER, quantity: 1 }]);
+    const [row] = await lines(order.order_id);
+    expect(row.modifiers).toEqual([]);
+    expect(Number(row.unit_price)).toBeCloseTo(12, 2);
+  });
+
+  it('with no modifiers key, the price the guest saw is still checked against the defaults', async () => {
+    await db.exec(`UPDATE public.modifier_options SET price_delta_minor = 20 WHERE id = '${O_SMALL}'`);
+    const stale = await failure(() => place([{ menu_item_id: LATTE, quantity: 1, unit_price_seen: 3 }]));
+    expect(stale.message).toBe('Prices changed');
+    expect(JSON.parse(stale.detail!)[0]).toMatchObject({ menu_item_id: LATTE, unit_price: 3.2 });
+  });
+
+  it('refuses modifiers that are not a list', async () => {
+    const e = await failure(() => place([{ menu_item_id: LATTE, quantity: 1, modifiers: 'oat' }]));
+    expect(e.message).toMatch(/Invalid options: Latte \(not a list\)/);
+    expect(e.code).toBe('P0002');
   });
 
   it('refuses more options in a group than it allows', async () => {
