@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { AREAS, LAUNCHERS, PAGES, ownerPaths, pageAt, pagesFor, pagesIn, searchScore, searchText } from './admin-nav';
 import { areaLanding, areaTarget, recentPages, rememberVisit } from './nav-memory';
 import { FEATURE_ADMIN_ROUTES } from '@/features/routes';
+import { FEATURE_NAV_PAGES } from '@/features/nav';
 
 /**
  * The admin's map against the app's routes: a page added to src/App.tsx and
@@ -45,7 +46,8 @@ describe('the admin navigation map', () => {
   });
 
   it('is the map the owner agreed: each area, in order', () => {
-    const labels = (area: Parameters<typeof pagesIn>[0]) => pagesIn(area, OWNER).map((p) => p.label);
+    // The core map; phase-1 features add their own pages (src/features/<ws>/nav.ts) after these.
+    const labels = (area: Parameters<typeof pagesIn>[0]) => pagesIn(area, OWNER).filter((p) => !FEATURE_NAV_PAGES.includes(p)).map((p) => p.label);
     expect(labels('home')).toEqual(['Dashboard', 'Both restaurants']);
     expect(labels('service')).toEqual(['Orders', 'Reservations', 'Tonight’s waiters']);
     expect(labels('menu')).toEqual(['Dishes', 'Promotions', 'Menu intelligence']);
