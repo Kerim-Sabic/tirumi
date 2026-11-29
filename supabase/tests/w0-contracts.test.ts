@@ -152,7 +152,8 @@ describe('VAT and jurisdiction (2.2)', () => {
 
 describe('line snapshot (2.3)', () => {
   it('fills the new columns with their defaults for an existing guest order', async () => {
-    const id = await placeOrder([{ menu_item_id: FRIES, quantity: 1, modifiers: [{ option_id: BURGER }] }]);
+    // An unknown key is ignored (2.3); no `modifiers` here, so this holds before and after workstream A.
+    const id = await placeOrder([{ menu_item_id: FRIES, quantity: 1, some_future_key: true }]);
     const { rows } = await db.query<Record<string, unknown>>(
       `SELECT modifiers, added_via, added_by, guest_label, client_line_id FROM public.order_items WHERE order_id = $1`, [id]);
     expect(rows[0]).toEqual({ modifiers: [], added_via: 'guest', added_by: null, guest_label: null, client_line_id: null });
