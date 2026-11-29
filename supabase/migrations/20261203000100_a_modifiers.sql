@@ -98,12 +98,19 @@ ALTER TABLE public.modifier_groups ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.modifier_options ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.menu_item_modifier_groups ENABLE ROW LEVEL SECURITY;
 
+-- Guests (anon) see the menu's restaurant; staff also see the restaurants they work at.
 CREATE POLICY "Anyone can view the menu's modifier groups" ON public.modifier_groups FOR SELECT
-  USING (venue_id = (SELECT public.menu_venue()) OR public.can_staff(venue_id));
+  USING (venue_id = (SELECT public.menu_venue()));
+CREATE POLICY "Staff can view their modifier groups" ON public.modifier_groups FOR SELECT TO authenticated
+  USING (public.can_staff(venue_id));
 CREATE POLICY "Anyone can view the menu's modifier options" ON public.modifier_options FOR SELECT
-  USING (venue_id = (SELECT public.menu_venue()) OR public.can_staff(venue_id));
+  USING (venue_id = (SELECT public.menu_venue()));
+CREATE POLICY "Staff can view their modifier options" ON public.modifier_options FOR SELECT TO authenticated
+  USING (public.can_staff(venue_id));
 CREATE POLICY "Anyone can view which dishes carry which groups" ON public.menu_item_modifier_groups FOR SELECT
-  USING (venue_id = (SELECT public.menu_venue()) OR public.can_staff(venue_id));
+  USING (venue_id = (SELECT public.menu_venue()));
+CREATE POLICY "Staff can view their dishes' modifier links" ON public.menu_item_modifier_groups FOR SELECT TO authenticated
+  USING (public.can_staff(venue_id));
 
 REVOKE ALL ON TABLE public.modifier_groups FROM PUBLIC;
 REVOKE ALL ON TABLE public.modifier_options FROM PUBLIC;
@@ -145,6 +152,7 @@ CREATE OR REPLACE FUNCTION public.guest_get_modifiers(_item_ids uuid[]) RETURNS 
   WITH items AS (
     SELECT mi.id, mi.venue_id FROM public.menu_items mi
      WHERE mi.id = ANY(COALESCE(_item_ids, '{}')) AND mi.deleted_at IS NULL
+       AND mi.venue_id = (SELECT public.menu_venue())
      LIMIT 300
   ), links AS (
     SELECT l.menu_item_id, l.group_id, l.sort_order
