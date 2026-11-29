@@ -280,3 +280,20 @@ export function snapshotToCart(raw: unknown): CartModifier[] {
     price_delta_minor: Number(m.price_delta_minor) || 0, is_removal: m.is_removal === true,
   }));
 }
+
+/**
+ * The `modifiers` key of an order line. A line the guest built from the dish sheet has an
+ * array, even an empty one: the server then validates it strictly. A line with no array
+ * (quick "+", a suggestion, a substitute, "order again") sends no key at all: the server applies
+ * each group's defaults, and only refuses a required group that has no default.
+ */
+export function orderModifiersField(mods: readonly CartModifier[] | undefined): { modifiers?: ModifierSelection[] } {
+  return mods === undefined ? {} : { modifiers: toSelection(mods) };
+}
+
+/** The dishes among `itemIds` that have a required option group, for the menu the server sent. */
+export function itemsNeedingOptions(menu: ModifierMenu, itemIds: readonly string[]): Set<string> {
+  const out = new Set<string>();
+  for (const id of itemIds) if (groupsForItem(menu, id).some(isRequired)) out.add(id);
+  return out;
+}

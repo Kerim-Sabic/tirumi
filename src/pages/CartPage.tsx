@@ -29,7 +29,7 @@ import { addRecentItems } from '@/lib/recent-items';
 import { track, flushNow } from '@/lib/analytics';
 import LineOptions from '@/features/modifiers/LineOptions';
 import { noteOptionError } from '@/features/modifiers/guest-state';
-import { toSelection } from '@/features/modifiers/model';
+import { orderModifiersField } from '@/features/modifiers/model';
 
 const LARGE_ORDER_THRESHOLD = 20;
 
@@ -241,7 +241,8 @@ const CartPage = () => {
           quantity: item.quantity,
           notes: item.notes || null,
           ...(item.combo ? { choices: item.combo.components.map((c) => ({ slot_id: c.slot_id, item_id: c.item_id })) } : {}),
-          ...(item.modifiers !== undefined ? { modifiers: toSelection(item.modifiers) } : {}),
+          // Only a line the guest built from the dish sheet has the key (see orderModifiersField).
+          ...orderModifiersField(item.modifiers),
           // What this screen showed. The server charges it or refuses; never something else.
           unit_price_seen: item.price,
           // Priced server-side regardless; this only records what earned what.

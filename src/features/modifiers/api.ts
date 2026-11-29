@@ -7,7 +7,7 @@
 import { useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { EMPTY_MENU, groupsForItem, isRequired, parseModifierMenu, type ModifierGroup, type ModifierMenu } from './model';
+import { EMPTY_MENU, groupsForItem, itemsNeedingOptions, parseModifierMenu, type ModifierGroup, type ModifierMenu } from './model';
 
 export const modifierKeys = {
   item: (itemId: string) => ['modifiers', 'item', itemId] as const,
@@ -48,14 +48,9 @@ export function useItemsNeedingOptions(itemIds: string[]): Set<string> {
     enabled: ids.length > 0,
     staleTime: 60 * 1000,
   });
-  return useMemo(() => {
-    const out = new Set<string>();
-    if (!query.data) return out;
-    for (const id of ids) if (groupsForItem(query.data, id).some(isRequired)) out.add(id);
-    return out;
-    // ids is derived from key
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query.data, key]);
+  // ids is derived from key
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => (query.data ? itemsNeedingOptions(query.data, ids) : new Set<string>()), [query.data, key]);
 }
 
 // ---------------------------------------------------------------- admin
