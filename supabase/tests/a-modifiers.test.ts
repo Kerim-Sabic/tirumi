@@ -407,6 +407,15 @@ describe('B. the kitchen ticket carries the options', () => {
     expect(bar.modifiers!.map((m) => m.name)).toEqual(['Large', 'Soy milk']);
   });
 
+  it('says which options are the dish as it comes, so the kitchen can leave them out', async () => {
+    const order = await place([line(LATTE, [{ option_id: O_SMALL }, { option_id: O_OAT }])]);
+    const [row] = await lines(order.order_id);
+    expect((row.modifiers as unknown as { name: string; is_default: boolean }[]).map((m) => [m.name, m.is_default])).toEqual([['Small', true], ['Oat milk', false]]);
+    const { rows } = await db.query<{ payload: { items: { modifiers?: { name: string; is_default: boolean }[] }[] } }>(
+      `SELECT payload FROM public.order_ticket_events WHERE order_id = $1 AND ticket_type = 'bar'`, [order.order_id]);
+    expect(rows[0].payload.items[0].modifiers!.map((m) => [m.name, m.is_default])).toEqual([['Small', true], ['Oat milk', false]]);
+  });
+
   it('a line without options has no modifiers key on the ticket', async () => {
     const order = await place([line(BURGER)]);
     const { rows } = await db.query<{ payload: { items: Record<string, unknown>[] } }>(

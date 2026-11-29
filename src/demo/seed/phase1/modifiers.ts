@@ -132,27 +132,3 @@ export async function seedModifiers(db: SqlDb, _now: Date): Promise<void> {
     }
   }
 }
-
-/**
- * The options a dish cannot be ordered without: one option of each REQUIRED group (min_select > 0),
- * the group's default first, as the guest's sheet opens with them. The live floor orders without a
- * guest choosing anything (src/demo/seed/live.ts), so it sends these; a dish with no required group
- * gets none.
- */
-export async function requiredModifiers(db: SqlDb, itemId: string): Promise<{ option_id: string; quantity: number }[]> {
-  const { rows } = await db.query<{ option_id: string }>(
-    `SELECT o.id::text AS option_id
-       FROM public.menu_item_modifier_groups l
-       JOIN public.modifier_groups g ON g.id = l.group_id AND g.is_active AND g.min_select > 0
-       JOIN LATERAL (
-         SELECT id FROM public.modifier_options
-          WHERE group_id = g.id AND is_available
-          ORDER BY is_default DESC, sort_order, id
-          LIMIT g.min_select
-       ) o ON true
-      WHERE l.menu_item_id = $1::text::uuid
-      ORDER BY l.sort_order, g.sort_order, o.id`,
-    [itemId],
-  );
-  return rows.map((r) => ({ option_id: r.option_id, quantity: 1 }));
-}

@@ -60,6 +60,8 @@ export interface TicketModifier {
   quantity?: number | null;
   /** Something taken away ("no onion"): printed as a band, not as a plain option. */
   is_removal?: boolean | null;
+  /** The group's default ("Regular", "Cow milk"): not printed unless it has a kitchen label. */
+  is_default?: boolean | null;
 }
 
 /** An option as one printed line: its text, and whether it is a removal. */
@@ -301,6 +303,8 @@ export function ticketModifierLines(mods: readonly TicketModifier[] | null | und
   if (!Array.isArray(mods)) return [];
   return mods.flatMap((m): TicketModifierLine[] => {
     if (!m || typeof m !== 'object') return [];
+    // The dish as it comes is not an instruction for the cook: only what differs is printed.
+    if (m.is_default === true && !(typeof m.kitchen_label === 'string' && m.kitchen_label.trim())) return [];
     const label = (typeof m.kitchen_label === 'string' && m.kitchen_label.trim())
       || (typeof m.name === 'string' ? m.name.trim() : '');
     if (!label) return [];

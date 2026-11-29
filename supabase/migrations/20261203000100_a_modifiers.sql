@@ -415,7 +415,7 @@ BEGIN
       'group_id', v_grp.id, 'group_name', v_grp.name,
       'option_id', v_opt.id, 'name', v_opt.name, 'name_bs', v_opt.name_bs, 'name_ar', v_opt.name_ar,
       'quantity', v_qty, 'price_delta_minor', v_opt.price_delta_minor,
-      'kitchen_label', v_opt.kitchen_label, 'is_removal', v_opt.is_removal,
+      'kitchen_label', v_opt.kitchen_label, 'is_removal', v_opt.is_removal, 'is_default', v_opt.is_default,
       '_g', v_grp.sort_order, '_o', v_opt.sort_order));
   END LOOP;
 

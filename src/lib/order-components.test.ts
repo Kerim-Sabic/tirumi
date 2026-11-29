@@ -61,6 +61,18 @@ describe('formatModifiers', () => {
     ]);
   });
 
+  it('leaves out the dish as it comes: a default with no kitchen label is not an instruction', () => {
+    const regular = { name: 'Regular', quantity: 1, is_default: true, kitchen_label: null };
+    const cow = { name: 'Cow milk', quantity: 1, is_default: true };
+    const house = { name: 'House blend', quantity: 1, is_default: true, kitchen_label: 'HOUSE' };
+    expect(formatModifiers([regular, cow, oat]).map((l) => l.text)).toEqual(['OAT']);
+    // a default the menu gave a kitchen label is printed: the owner asked for it
+    expect(formatModifiers([house]).map((l) => l.text)).toEqual(['HOUSE']);
+    // an older snapshot does not say which option was the default: everything is shown
+    expect(formatModifiers([{ name: 'Regular', quantity: 1 }]).map((l) => l.text)).toEqual(['Regular']);
+    expect(formatModifiers([regular, cow])).toEqual([]);
+  });
+
   it('is empty for a line without options, a missing column, or junk', () => {
     expect(formatModifiers([])).toEqual([]);
     expect(formatModifiers(null)).toEqual([]);

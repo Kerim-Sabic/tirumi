@@ -85,6 +85,9 @@ export function parseModifiers(raw: unknown): OrderModifier[] {
     const name = typeof x.name === 'string' ? x.name.trim() : '';
     if (!name) return [];
     const label = typeof x.kitchen_label === 'string' ? x.kitchen_label.trim() : '';
+    // The dish as it comes (a group's default, with no kitchen label of its own) is not an
+    // instruction: on a board of six coffees, "Regular, Cow milk" six times hides the one OAT.
+    if (x.is_default === true && !label) return [];
     const quantity = typeof x.quantity === 'number' && Number.isFinite(x.quantity) ? Math.trunc(x.quantity) : 1;
     return [{
       name,

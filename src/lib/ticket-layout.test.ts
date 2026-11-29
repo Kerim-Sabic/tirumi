@@ -280,6 +280,11 @@ describe('options on the line', () => {
     expect(ticketModifierLines(undefined)).toEqual([]);
     expect(ticketModifierLines([null, 3, { name: '  ' }, { name: 'Vanilla', quantity: 0 }] as never)).toEqual([{ text: 'Vanilla', removal: false }]);
     expect(ticketModifierLines([{ name: 'Oat milk', kitchen_label: 'OAT', quantity: 3, is_removal: true }])).toEqual([{ text: '3 x OAT', removal: true }]);
+    // The dish as it comes is not printed, unless the menu gave that default a kitchen label.
+    expect(ticketModifierLines([
+      { name: 'Regular', is_default: true }, { name: 'Cow milk', is_default: true, kitchen_label: ' ' },
+      { name: 'Large', kitchen_label: 'LARGE' }, { name: 'House blend', is_default: true, kitchen_label: 'HOUSE' },
+    ])).toEqual([{ text: 'LARGE', removal: false }, { text: 'HOUSE', removal: false }]);
   });
 
   it('ESC/POS and StarPRNT carry the removal band, and the ePOS XML bands it too', () => {

@@ -15,7 +15,6 @@ import type { DemoBackend } from '../backend/router';
 import type { Identity } from '../backend/types';
 import { ACCOUNTS, RESTAURANT, tableQrToken } from '../brand';
 import { chooseLines } from './history';
-import { requiredModifiers } from './phase1/modifiers';
 import { COMBO, ITEM } from './menu';
 import { TABLE_COUNT } from './restaurant';
 import { Random } from './util';
@@ -78,10 +77,7 @@ export async function seatTable(backend: DemoBackend, plan: TablePlan, rng: Rand
     const placed = await must<{ order_id: string; held?: boolean }>(backend, 'guest_place_order', {
       _session_id: sessionId, _session_token: started.session_token, _guest_name: plan.guest,
       _payment_method: order.stage === 'paid' ? 'cash' : rng.pick(['cash', 'pos_terminal']),
-      // A dish with a required option group (a coffee's size) is refused without one.
-      _items: await Promise.all(lines.map(async (l) => ({
-        menu_item_id: l.id, quantity: l.quantity, notes: l.notes ?? null, modifiers: await requiredModifiers(backend.db, l.id),
-      }))),
+      _items: lines.map((l) => ({ menu_item_id: l.id, quantity: l.quantity, notes: l.notes ?? null })),
       _tip: 0, _client_order_id: rng.uuid(),
     }, GUEST);
     const target = order.stage === 'paid' ? 'served' : order.stage;
