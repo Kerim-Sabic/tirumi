@@ -29,6 +29,7 @@ import type { RestaurantPack } from '../../restaurants/types';
 import type { PackSetup, VenueSetup } from '../../restaurants/types-data';
 import { checkSetup } from './check';
 import { nameId } from './ids';
+import { modifierSteps } from './modifiers.mjs';
 
 export interface ProvisionInput {
   pack: RestaurantPack;
@@ -87,6 +88,7 @@ const SIGNS_OF_LIFE: [string, string][] = [
 
 /** What holds a venue's menu, children first. */
 const MENU_TABLES = [
+  'menu_item_modifier_groups', 'modifier_options', 'modifier_groups',
   'menu_item_recommendations', 'menu_combo_options', 'menu_combo_slots', 'suggestion_priors',
   'menu_item_availability_log', 'menu_items', 'subcategories', 'categories',
 ];
@@ -373,6 +375,8 @@ SELECT x.id, x.subcategory_id, x.name, x.name_bs, x.name_ar, x.description, x.de
          featured_note text, featured_note_bs text, featured_note_ar text, margin_score smallint)
  WHERE ${filling};`);
     }
+    // The menu's option groups (scripts/provision/modifiers.mjs), once its dishes are there.
+    steps.push(...modifierSteps({ packId: pack.id, slug, nameId, venue, menu }));
   }
 
   // ---- 6. Whose functions the database calls
