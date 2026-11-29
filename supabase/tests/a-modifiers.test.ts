@@ -268,6 +268,23 @@ describe('A. the server enforces the option rules', () => {
     const e = await failure(() => place([{ menu_item_id: LATTE, quantity: 1, modifiers: 'oat' }]));
     expect(e.message).toMatch(/Invalid options: Latte \(not a list\)/);
     expect(e.code).toBe('P0002');
+    for (const bad of [3, { option_id: O_OAT }]) {
+      expect((await failure(() => place([{ menu_item_id: LATTE, quantity: 1, modifiers: bad }]))).message).toMatch(/not a list/);
+    }
+  });
+
+  it('JSON null is the same as no key; explicit options win over the defaults; the ticket shows applied defaults', async () => {
+    await db.exec(`UPDATE public.modifier_options SET is_default = true WHERE id = '${O_OAT}'`);
+    const viaNull = await place([{ menu_item_id: LATTE, quantity: 1, modifiers: null }]);
+    expect((await lines(viaNull.order_id))[0].modifiers.map((m) => m.name)).toEqual(['Small', 'Oat milk']);
+    const { rows } = await db.query<{ payload: { items: { modifiers?: { name: string }[] }[] } }>(
+      `SELECT payload FROM public.order_ticket_events WHERE order_id = $1 AND ticket_type = 'bar'`, [viaNull.order_id]);
+    expect(rows[0].payload.items[0].modifiers!.map((m) => m.name)).toEqual(['Small', 'Oat milk']);
+    // Large is chosen: neither default (Small, Oat) applies
+    const explicit = await place([line(LATTE, [{ option_id: O_LARGE }])]);
+    const [row] = await lines(explicit.order_id);
+    expect(row.modifiers.map((m) => m.name)).toEqual(['Large']);
+    expect(Number(row.unit_price)).toBeCloseTo(3.8, 2);
   });
 
   it('refuses more options in a group than it allows', async () => {
