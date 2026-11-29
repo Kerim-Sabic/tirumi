@@ -1,0 +1,28 @@
+import type { ImageMetadata } from 'astro';
+import type { ScreenId } from '../content/types';
+
+const files = import.meta.glob<{ default: ImageMetadata }>('../assets/screens/*.webp', { eager: true });
+
+export function screen(id: ScreenId): ImageMetadata {
+  const f = files[`../assets/screens/${id}.webp`];
+  if (!f) throw new Error(`Missing screen ${id}; run npm run assets`);
+  return f.default;
+}
+
+/** The phone-sized crop shown below 720 px wide, if there is one ("<id>--m"). */
+export function mobileCrop(id: ScreenId): ImageMetadata | null {
+  return files[`../assets/screens/${id}--m.webp`]?.default ?? null;
+}
+
+const PANELS: ScreenId[] = ['admin-11-cash', 'admin-03-flag', 'admin-02-why', 'admin-01-kpis', 'admin-04-tiles', 'kitchen-01-ticket', 'floor-02-crop', 'tv-02-board'];
+
+/** phone: a guest or waiter capture; panel: a crop of one part of a screen; desk: a whole desktop screen. */
+export function kindOf(id: ScreenId): 'phone' | 'panel' | 'desk' {
+  if (PANELS.includes(id)) return 'panel';
+  if (id.startsWith('guest-') || id.startsWith('waiter-')) return 'phone';
+  return 'desk';
+}
+
+export function isPhone(id: ScreenId): boolean {
+  return kindOf(id) === 'phone';
+}

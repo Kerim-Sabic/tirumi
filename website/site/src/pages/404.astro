@@ -1,0 +1,30 @@
+---
+import Base from '../layouts/Base.astro';
+import { copy } from '../content';
+import { path } from '../routes';
+const en = copy('en').ui.notFound;
+const bs = copy('bs').ui.notFound;
+---
+<Base id="404" lang="en" title={`${en.title} | tirumi`} description={en.text}>
+  <section class="section">
+    <div class="wrap box">
+      <span class="code" aria-hidden="true">404</span>
+      <h1>{en.title}</h1>
+      <p class="lede">{en.text}</p>
+      <p><a class="btn btn--primary" href={path('home', 'en')}>{en.home}</a></p>
+      <div lang="bs" class="alt">
+        <p class="h">{bs.title}</p>
+        <p class="muted">{bs.text}</p>
+        <p><a class="link-arrow" href={path('home', 'bs')}>{bs.home}</a></p>
+      </div>
+    </div>
+  </section>
+</Base>
+<style>
+  .box { max-width: 760px; }
+  .code { font-size: 6rem; font-weight: 800; letter-spacing: -0.06em; color: var(--tomato-deep); line-height: 1; }
+  h1 { margin: 10px 0 16px; font-size: clamp(2.2rem, 1.4rem + 3vw, 3.6rem); }
+  .lede { margin-bottom: 26px; }
+  .alt { margin-top: 48px; padding-top: 28px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+  .h { font-weight: 800; font-size: 1.2rem; }
+</style>

@@ -1,0 +1,211 @@
+{
+  "source": "Made up for the fixture pack: no restaurant serves this menu at these prices.",
+  "categories": [
+    {
+      "name": "Grill",
+      "name_bs": "Roštilj",
+      "name_ar": "المشاوي",
+      "sections": [
+        {
+          "name": "From the Grill",
+          "name_bs": "S roštilja",
+          "name_ar": "من الشواية",
+          "items": [
+            {
+              "name": "Ćevapi (10 pieces)",
+              "name_bs": "Ćevapi (10 komada)",
+              "name_ar": "تشيفابي (10 قطع)",
+              "description": "Ten grilled minced-beef fingers in somun flatbread with chopped onion.",
+              "description_bs": "Deset ćevapa s roštilja u somunu, uz sjeckani luk.",
+              "description_ar": "عشر أصابع من لحم البقر المفروم المشوي في خبز السومون مع البصل المفروم.",
+              "price": 12,
+              "cost": 4.6,
+              "station": "kitchen",
+              "meal_role": "main",
+              "allergens": ["gluten"],
+              "dietary_tags": [],
+              "prep_minutes": 15,
+              "portion_note": "10 komada",
+              "featured_rank": 1,
+              "featured_note": "Grilled over beech charcoal",
+              "featured_note_bs": "Pečeni na bukovom ćumuru",
+              "featured_note_ar": "مشوية على فحم الزان"
+            },
+            {
+              "name": "Chicken Skewers",
+              "name_bs": "Pileći ražnjići",
+              "name_ar": "أسياخ الدجاج",
+              "description": "Marinated chicken skewers with grilled peppers.",
+              "description_bs": "Marinirani pileći ražnjići s pečenom paprikom.",
+              "description_ar": "أسياخ دجاج متبّل مع فلفل مشوي.",
+              "price": 14,
+              "cost": 5.2,
+              "station": "kitchen",
+              "meal_role": "main",
+              "allergens": [],
+              "dietary_tags": ["gluten_free", "dairy_free"],
+              "prep_minutes": 18
+            },
+            {
+              "name": "Veal Pljeskavica",
+              "name_bs": "Teleća pljeskavica",
+              "name_ar": "بليسكافيتسا لحم العجل",
+              "description": "A hand-pressed veal patty from the grill, with kajmak.",
+              "description_bs": "Ručno rađena teleća pljeskavica s roštilja, uz kajmak.",
+              "description_ar": "قرص لحم عجل مشوي يُقدَّم مع القيمق.",
+              "price": 13,
+              "station": "kitchen",
+              "meal_role": "main",
+              "allergens": ["gluten", "dairy"],
+              "prep_minutes": 16
+            }
+          ]
+        },
+        {
+          "name": "Sides",
+          "name_bs": "Prilozi",
+          "name_ar": "الأطباق الجانبية",
+          "items": [
+            {
+              "name": "Fries",
+              "name_bs": "Pomfrit",
+              "name_ar": "بطاطا مقلية",
+              "price": 4,
+              "cost": 0.9,
+              "station": "kitchen",
+              "meal_role": "side",
+              "dietary_tags": ["vegan", "vegetarian"],
+              "prep_minutes": 8
+            },
+            {
+              "name": "Shopska Salad",
+              "name_bs": "Šopska salata",
+              "name_ar": "سلطة شوبسكا",
+              "description": "Tomato, cucumber, pepper and onion under grated white cheese.",
+              "description_bs": "Paradajz, krastavac, paprika i luk pod ribanim bijelim sirom.",
+              "description_ar": "طماطم وخيار وفلفل وبصل مع جبن أبيض مبشور.",
+              "price": 6,
+              "station": "kitchen",
+              "meal_role": "side",
+              "allergens": ["dairy"],
+              "dietary_tags": ["vegetarian", "gluten_free"],
+              "prep_minutes": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Desserts",
+      "name_bs": "Deserti",
+      "name_ar": "الحلويات",
+      "sections": [
+        {
+          "name": "House Desserts",
+          "name_bs": "Domaći kolači",
+          "name_ar": "حلويات البيت",
+          "items": [
+            {
+              "name": "Tufahija",
+              "name_bs": "Tufahija",
+              "name_ar": "توفاهيا",
+              "description": "A poached apple filled with walnuts, under whipped cream.",
+              "description_bs": "Kuhana jabuka punjena orasima, sa šlagom.",
+              "description_ar": "تفاحة مسلوقة محشوة بالجوز مع كريمة مخفوقة.",
+              "price": 5,
+              "cost": 1.4,
+              "station": "kitchen",
+              "meal_role": "dessert",
+              "allergens": ["nuts", "dairy"],
+              "dietary_tags": ["vegetarian", "contains_nuts"],
+              "prep_minutes": 4
+            },
+            {
+              "name": "Hurmašica",
+              "name_bs": "Hurmašica",
+              "name_ar": "هورماشيتسا",
+              "description": "A butter biscuit soaked in syrup.",
+              "description_bs": "Kolač od maslaca natopljen agdom.",
+              "description_ar": "بسكويت بالزبدة مشرّب بالقطر.",
+              "price": 4,
+              "station": "kitchen",
+              "meal_role": "dessert",
+              "allergens": ["gluten", "dairy", "eggs"],
+              "dietary_tags": ["vegetarian"],
+              "prep_minutes": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Drinks",
+      "name_bs": "Pića",
+      "name_ar": "المشروبات",
+      "sections": [
+        {
+          "name": "Hot Drinks",
+          "name_bs": "Topli napici",
+          "name_ar": "المشروبات الساخنة",
+          "items": [
+            {
+              "name": "Bosnian Coffee",
+              "name_bs": "Bosanska kafa",
+              "name_ar": "قهوة بوسنية",
+              "description": "Served in a džezva with a sugar cube and rahat lokum.",
+              "description_bs": "Služi se u džezvi, uz kocku šećera i rahat-lokum.",
+              "description_ar": "تُقدَّم في الجزوة مع مكعب سكر وراحة الحلقوم.",
+              "price": 3,
+              "cost": 0.5,
+              "station": "bar",
+              "meal_role": "hot_drink",
+              "prep_minutes": 6
+            },
+            {
+              "name": "Mint Tea",
+              "name_bs": "Čaj od nane",
+              "name_ar": "شاي بالنعناع",
+              "price": 3,
+              "station": "bar",
+              "meal_role": "hot_drink",
+              "dietary_tags": ["vegan", "vegetarian"],
+              "prep_minutes": 4
+            }
+          ]
+        },
+        {
+          "name": "Cold Drinks",
+          "name_bs": "Hladna pića",
+          "name_ar": "المشروبات الباردة",
+          "items": [
+            {
+              "name": "Lemonade",
+              "name_bs": "Limunada",
+              "name_ar": "ليموناضة",
+              "description": "Fresh lemon juice, water and a little sugar.",
+              "description_bs": "Svježe cijeđeni limun, voda i malo šećera.",
+              "description_ar": "عصير ليمون طازج وماء وقليل من السكر.",
+              "price": 4,
+              "cost": 0.7,
+              "station": "bar",
+              "meal_role": "cold_drink",
+              "dietary_tags": ["vegan", "vegetarian"],
+              "prep_minutes": 3,
+              "portion_note": "0.3 l"
+            },
+            {
+              "name": "Mineral Water",
+              "name_bs": "Mineralna voda",
+              "name_ar": "مياه معدنية",
+              "price": 2.5,
+              "station": "bar",
+              "meal_role": "cold_drink",
+              "prep_minutes": 1,
+              "portion_note": "0.25 l"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "source": "Imported from menu.template.csv.",
+  "categories": [
+    {
+      "name": "Food",
+      "name_bs": "Hrana",
+      "name_ar": "الطعام",
+      "sections": [
+        {
+          "name": "Soups",
+          "name_bs": "Supe",
+          "name_ar": "الشوربات",
+          "items": [
+            {
+              "name": "Tomato Soup",
+              "name_bs": "Paradajz supa",
+              "name_ar": "شوربة الطماطم",
+              "description": "Slow-cooked tomatoes with basil, served with toasted bread.",
+              "description_bs": "Lagano kuhani paradajz s bosiljkom, uz prepečeni hljeb.",
+              "description_ar": "طماطم مطهوة على مهل مع الريحان وخبز محمّص.",
+              "price": 6.5,
+              "cost": 1.8,
+              "station": "kitchen",
+              "meal_role": "starter",
+              "allergens": [
+                "gluten"
+              ],
+              "dietary_tags": [
+                "vegetarian",
+                "vegan"
+              ],
+              "prep_minutes": 10,
+              "portion_note": "300 ml"
+            }
+          ]
+        },
+        {
+          "name": "Mains",
+          "name_bs": "Glavna jela",
+          "name_ar": "الأطباق الرئيسية",
+          "items": [
+            {
+              "name": "Grilled Chicken",
+              "name_bs": "Piletina sa žara",
+              "name_ar": "دجاج مشوي",
+              "description": "Chicken breast from the grill with seasonal vegetables.",
+              "description_bs": "Pileća prsa sa žara uz sezonsko povrće.",
+              "description_ar": "صدر دجاج مشوي مع خضار الموسم.",
+              "price": 14,
+              "cost": 5.2,
+              "station": "kitchen",
+              "meal_role": "main",
+              "dietary_tags": [
+                "gluten_free"
+              ],
+              "prep_minutes": 18
+            },
+            {
+              "name": "Cheese Omelette",
+              "name_bs": "Omlet sa sirom",
+              "name_ar": "أومليت بالجبن",
+              "price": 8,
+              "station": "kitchen",
+              "meal_role": "main",
+              "allergens": [
+                "eggs",
+                "dairy"
+              ],
+              "dietary_tags": [
+                "vegetarian"
+              ],
+              "prep_minutes": 8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Drinks",
+      "name_bs": "Pića",
+      "name_ar": "المشروبات",
+      "sections": [
+        {
+          "name": "Hot drinks",
+          "name_bs": "Topli napici",
+          "name_ar": "المشروبات الساخنة",
+          "items": [
+            {
+              "name": "Espresso",
+              "name_bs": "Espresso",
+              "name_ar": "إسبريسو",
+              "price": 2.5,
+              "cost": 0.4,
+              "station": "bar",
+              "meal_role": "hot_drink",
+              "prep_minutes": 2
+            }
+          ]
+        },
+        {
+          "name": "Cold drinks",
+          "name_bs": "Hladna pića",
+          "name_ar": "المشروبات الباردة",
+          "items": [
+            {
+              "name": "Lemonade",
+              "name_bs": "Limunada",
+              "name_ar": "ليموناضة",
+              "description": "Fresh lemon juice, water and a little sugar.",
+              "price": 4,
+              "cost": 0.7,
+              "station": "bar",
+              "meal_role": "cold_drink",
+              "dietary_tags": [
+                "vegan",
+                "vegetarian"
+              ],
+              "prep_minutes": 3,
+              "portion_note": "0.3 l"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

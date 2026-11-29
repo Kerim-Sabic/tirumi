@@ -1,0 +1,761 @@
+{
+  "_about": "A made-up Italian menu for the SQL tests (Stari Mlin, the fixture pack's second restaurant): 4 categories, 8 sections, 25 dishes and 15 house pairings, as rows ready to insert (supabase/tests/harness/fixture-menu.ts). `slugs` names each dish for the tests. Names, prices and ids are invented for tests.",
+  "slugs": {
+    "bruschetta": "b7a1d000-0000-4000-8000-000000000001",
+    "feta-dip": "b7a1d000-0000-4000-8000-000000000002",
+    "caprese": "b7a1d000-0000-4000-8000-000000000003",
+    "grilled-vegetables": "b7a1d000-0000-4000-8000-000000000004",
+    "arrabbiata": "b7a1d000-0000-4000-8000-000000000005",
+    "pesto-fettuccine": "b7a1d000-0000-4000-8000-000000000006",
+    "alfredo-fettuccine": "b7a1d000-0000-4000-8000-000000000007",
+    "truffle-pasta": "b7a1d000-0000-4000-8000-000000000008",
+    "eggplant-spaghetti": "b7a1d000-0000-4000-8000-000000000009",
+    "pesto-risotto": "b7a1d000-0000-4000-8000-000000000010",
+    "mushroom-risotto": "b7a1d000-0000-4000-8000-000000000011",
+    "truffle-risotto": "b7a1d000-0000-4000-8000-000000000012",
+    "pink-risotto": "b7a1d000-0000-4000-8000-000000000013",
+    "grilled-chicken": "b7a1d000-0000-4000-8000-000000000014",
+    "margherita": "b7a1d000-0000-4000-8000-000000000015",
+    "pepperoni": "b7a1d000-0000-4000-8000-000000000016",
+    "quattro-formaggi": "b7a1d000-0000-4000-8000-000000000017",
+    "burrata-pizza": "b7a1d000-0000-4000-8000-000000000018",
+    "truffle-pizza": "b7a1d000-0000-4000-8000-000000000019",
+    "ricotta-honey-pizza": "b7a1d000-0000-4000-8000-000000000020",
+    "short-rib-pizza": "b7a1d000-0000-4000-8000-000000000021",
+    "spiced-chicken-pizza": "b7a1d000-0000-4000-8000-000000000022",
+    "herb-pizza": "b7a1d000-0000-4000-8000-000000000023",
+    "egg-spinach-pizza": "b7a1d000-0000-4000-8000-000000000024",
+    "ribeye-platter": "b7a1d000-0000-4000-8000-000000000025"
+  },
+  "categories": [
+    {
+      "id": "b7a1c000-0000-4000-8000-000000000001",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Antipasti & Insalate",
+      "sort_order": 1
+    },
+    {
+      "id": "b7a1c000-0000-4000-8000-000000000002",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Pasta & Risotto",
+      "sort_order": 2
+    },
+    {
+      "id": "b7a1c000-0000-4000-8000-000000000003",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Pizza Napoletana",
+      "sort_order": 3
+    },
+    {
+      "id": "b7a1c000-0000-4000-8000-000000000004",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Carne",
+      "sort_order": 4
+    }
+  ],
+  "subcategories": [
+    {
+      "id": "b7a15000-0000-4000-8000-000000000011",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "category_id": "b7a1c000-0000-4000-8000-000000000001",
+      "name": "Antipasti",
+      "sort_order": 1
+    },
+    {
+      "id": "b7a15000-0000-4000-8000-000000000012",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "category_id": "b7a1c000-0000-4000-8000-000000000001",
+      "name": "Insalate",
+      "sort_order": 2
+    },
+    {
+      "id": "b7a15000-0000-4000-8000-000000000021",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "category_id": "b7a1c000-0000-4000-8000-000000000002",
+      "name": "Pasta",
+      "sort_order": 1
+    },
+    {
+      "id": "b7a15000-0000-4000-8000-000000000022",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "category_id": "b7a1c000-0000-4000-8000-000000000002",
+      "name": "Risotto",
+      "sort_order": 2
+    },
+    {
+      "id": "b7a15000-0000-4000-8000-000000000023",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "category_id": "b7a1c000-0000-4000-8000-000000000002",
+      "name": "Extras",
+      "sort_order": 3
+    },
+    {
+      "id": "b7a15000-0000-4000-8000-000000000031",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "category_id": "b7a1c000-0000-4000-8000-000000000003",
+      "name": "Classiche",
+      "sort_order": 1
+    },
+    {
+      "id": "b7a15000-0000-4000-8000-000000000032",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "category_id": "b7a1c000-0000-4000-8000-000000000003",
+      "name": "Speciali",
+      "sort_order": 2
+    },
+    {
+      "id": "b7a15000-0000-4000-8000-000000000041",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "category_id": "b7a1c000-0000-4000-8000-000000000004",
+      "name": "Bistecca",
+      "sort_order": 1
+    }
+  ],
+  "menu_items": [
+    {
+      "id": "b7a1d000-0000-4000-8000-000000000001",
+      "subcategory_id": "b7a15000-0000-4000-8000-000000000011",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Bruschetta",
+      "price": 13,
+      "is_available": true,
+      "station": "kitchen",
+      "meal_role": "starter",
+      "dietary_tags": [
+        "vegetarian"
+      ],
+      "allergens": [
+        "gluten",
+        "dairy",
+        "sulphites"
+      ],
+      "margin_score": 0,
+      "sort_order": 1,
+      "merchandising_tags": []
+    },
+    {
+      "id": "b7a1d000-0000-4000-8000-000000000002",
+      "subcategory_id": "b7a15000-0000-4000-8000-000000000011",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Baked Feta Dip",
+      "price": 15,
+      "is_available": true,
+      "station": "kitchen",
+      "meal_role": "starter",
+      "dietary_tags": [
+        "vegetarian"
+      ],
+      "allergens": [
+        "gluten",
+        "dairy"
+      ],
+      "margin_score": 0,
+      "sort_order": 2,
+      "merchandising_tags": []
+    },
+    {
+      "id": "b7a1d000-0000-4000-8000-000000000003",
+      "subcategory_id": "b7a15000-0000-4000-8000-000000000012",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Insalata Caprese",
+      "price": 17,
+      "is_available": true,
+      "station": "kitchen",
+      "meal_role": "starter",
+      "dietary_tags": [
+        "vegetarian",
+        "gluten_free"
+      ],
+      "allergens": [
+        "dairy",
+        "sulphites"
+      ],
+      "margin_score": 0,
+      "sort_order": 1,
+      "merchandising_tags": []
+    },
+    {
+      "id": "b7a1d000-0000-4000-8000-000000000004",
+      "subcategory_id": "b7a15000-0000-4000-8000-000000000012",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Grilled Vegetable Salad",
+      "price": 12,
+      "is_available": true,
+      "station": "kitchen",
+      "meal_role": "starter",
+      "dietary_tags": [
+        "vegetarian",
+        "gluten_free"
+      ],
+      "allergens": [
+        "dairy",
+        "sulphites"
+      ],
+      "margin_score": 0,
+      "sort_order": 2,
+      "merchandising_tags": []
+    },
+    {
+      "id": "b7a1d000-0000-4000-8000-000000000005",
+      "subcategory_id": "b7a15000-0000-4000-8000-000000000021",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Penne all'Arrabbiata",
+      "price": 8.5,
+      "is_available": true,
+      "station": "kitchen",
+      "meal_role": "main",
+      "dietary_tags": [
+        "vegetarian",
+        "spicy"
+      ],
+      "allergens": [
+        "gluten",
+        "dairy"
+      ],
+      "margin_score": 0,
+      "sort_order": 1,
+      "merchandising_tags": []
+    },
+    {
+      "id": "b7a1d000-0000-4000-8000-000000000006",
+      "subcategory_id": "b7a15000-0000-4000-8000-000000000021",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Pesto Cream Fettuccine",
+      "price": 15.5,
+      "is_available": true,
+      "station": "kitchen",
+      "meal_role": "main",
+      "dietary_tags": [
+        "vegetarian"
+      ],
+      "allergens": [
+        "gluten",
+        "dairy",
+        "nuts"
+      ],
+      "margin_score": 0,
+      "sort_order": 2,
+      "merchandising_tags": []
+    },
+    {
+      "id": "b7a1d000-0000-4000-8000-000000000007",
+      "subcategory_id": "b7a15000-0000-4000-8000-000000000021",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Mushroom Cream Fettuccine",
+      "price": 12.5,
+      "is_available": true,
+      "station": "kitchen",
+      "meal_role": "main",
+      "dietary_tags": [
+        "vegetarian"
+      ],
+      "allergens": [
+        "gluten",
+        "dairy"
+      ],
+      "margin_score": 0,
+      "sort_order": 3,
+      "merchandising_tags": []
+    },
+    {
+      "id": "b7a1d000-0000-4000-8000-000000000008",
+      "subcategory_id": "b7a15000-0000-4000-8000-000000000021",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Truffle Pasta",
+      "price": 15.5,
+      "is_available": true,
+      "station": "kitchen",
+      "meal_role": "main",
+      "dietary_tags": [
+        "vegetarian"
+      ],
+      "allergens": [
+        "gluten",
+        "dairy"
+      ],
+      "margin_score": 0,
+      "sort_order": 4,
+      "featured_rank": 3,
+      "merchandising_tags": [],
+      "featured_note": "Folded through a cream sauce"
+    },
+    {
+      "id": "b7a1d000-0000-4000-8000-000000000009",
+      "subcategory_id": "b7a15000-0000-4000-8000-000000000021",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Aubergine & Truffle Spaghetti",
+      "price": 17,
+      "is_available": true,
+      "station": "kitchen",
+      "meal_role": "main",
+      "dietary_tags": [
+        "vegetarian"
+      ],
+      "allergens": [
+        "gluten",
+        "dairy"
+      ],
+      "margin_score": 0,
+      "sort_order": 5,
+      "merchandising_tags": []
+    },
+    {
+      "id": "b7a1d000-0000-4000-8000-000000000010",
+      "subcategory_id": "b7a15000-0000-4000-8000-000000000022",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Pesto Risotto",
+      "price": 18,
+      "is_available": true,
+      "station": "kitchen",
+      "meal_role": "main",
+      "dietary_tags": [
+        "vegetarian"
+      ],
+      "allergens": [
+        "dairy",
+        "nuts"
+      ],
+      "margin_score": 0,
+      "sort_order": 1,
+      "merchandising_tags": []
+    },
+    {
+      "id": "b7a1d000-0000-4000-8000-000000000011",
+      "subcategory_id": "b7a15000-0000-4000-8000-000000000022",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Mushroom Risotto",
+      "price": 17,
+      "is_available": true,
+      "station": "kitchen",
+      "meal_role": "main",
+      "dietary_tags": [
+        "vegetarian"
+      ],
+      "allergens": [
+        "dairy"
+      ],
+      "margin_score": 0,
+      "sort_order": 2,
+      "merchandising_tags": []
+    },
+    {
+      "id": "b7a1d000-0000-4000-8000-000000000012",
+      "subcategory_id": "b7a15000-0000-4000-8000-000000000022",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Truffle Risotto",
+      "price": 18,
+      "is_available": true,
+      "station": "kitchen",
+      "meal_role": "main",
+      "dietary_tags": [
+        "vegetarian"
+      ],
+      "allergens": [
+        "dairy"
+      ],
+      "margin_score": 0,
+      "sort_order": 3,
+      "merchandising_tags": []
+    },
+    {
+      "id": "b7a1d000-0000-4000-8000-000000000013",
+      "subcategory_id": "b7a15000-0000-4000-8000-000000000022",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Tomato Cream Risotto",
+      "price": 18,
+      "is_available": true,
+      "station": "kitchen",
+      "meal_role": "main",
+      "dietary_tags": [
+        "vegetarian"
+      ],
+      "allergens": [
+        "dairy",
+        "sulphites"
+      ],
+      "margin_score": 0,
+      "sort_order": 4,
+      "merchandising_tags": []
+    },
+    {
+      "id": "b7a1d000-0000-4000-8000-000000000014",
+      "subcategory_id": "b7a15000-0000-4000-8000-000000000023",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Grilled Chicken",
+      "price": 2.5,
+      "is_available": true,
+      "station": "kitchen",
+      "meal_role": "side",
+      "dietary_tags": [
+        "gluten_free",
+        "dairy_free"
+      ],
+      "allergens": [],
+      "margin_score": 0,
+      "sort_order": 1,
+      "merchandising_tags": []
+    },
+    {
+      "id": "b7a1d000-0000-4000-8000-000000000015",
+      "subcategory_id": "b7a15000-0000-4000-8000-000000000031",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Margherita",
+      "price": 18,
+      "is_available": true,
+      "station": "kitchen",
+      "meal_role": "main",
+      "dietary_tags": [
+        "vegetarian"
+      ],
+      "allergens": [
+        "gluten",
+        "dairy"
+      ],
+      "margin_score": 0,
+      "sort_order": 1,
+      "merchandising_tags": []
+    },
+    {
+      "id": "b7a1d000-0000-4000-8000-000000000016",
+      "subcategory_id": "b7a15000-0000-4000-8000-000000000031",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Pepperoni",
+      "price": 18,
+      "is_available": true,
+      "station": "kitchen",
+      "meal_role": "main",
+      "dietary_tags": [],
+      "allergens": [
+        "gluten",
+        "dairy"
+      ],
+      "margin_score": 0,
+      "sort_order": 2,
+      "merchandising_tags": []
+    },
+    {
+      "id": "b7a1d000-0000-4000-8000-000000000017",
+      "subcategory_id": "b7a15000-0000-4000-8000-000000000031",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Quattro Formaggi",
+      "price": 18,
+      "is_available": true,
+      "station": "kitchen",
+      "meal_role": "main",
+      "dietary_tags": [
+        "vegetarian"
+      ],
+      "allergens": [
+        "gluten",
+        "dairy"
+      ],
+      "margin_score": 0,
+      "sort_order": 3,
+      "merchandising_tags": []
+    },
+    {
+      "id": "b7a1d000-0000-4000-8000-000000000018",
+      "subcategory_id": "b7a15000-0000-4000-8000-000000000031",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Burrata Pizza",
+      "price": 29.5,
+      "is_available": true,
+      "station": "kitchen",
+      "meal_role": "main",
+      "dietary_tags": [
+        "vegetarian"
+      ],
+      "allergens": [
+        "gluten",
+        "dairy",
+        "nuts"
+      ],
+      "margin_score": 0,
+      "sort_order": 4,
+      "featured_rank": 2,
+      "merchandising_tags": [],
+      "featured_note": "With fresh burrata"
+    },
+    {
+      "id": "b7a1d000-0000-4000-8000-000000000019",
+      "subcategory_id": "b7a15000-0000-4000-8000-000000000032",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Truffle Pizza",
+      "price": 30,
+      "is_available": true,
+      "station": "kitchen",
+      "meal_role": "main",
+      "dietary_tags": [
+        "vegetarian"
+      ],
+      "allergens": [
+        "gluten",
+        "dairy"
+      ],
+      "margin_score": 0,
+      "sort_order": 1,
+      "featured_rank": 1,
+      "merchandising_tags": [],
+      "featured_note": "From the wood oven"
+    },
+    {
+      "id": "b7a1d000-0000-4000-8000-000000000020",
+      "subcategory_id": "b7a15000-0000-4000-8000-000000000032",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Ricotta & Honey Pizza",
+      "price": 21,
+      "is_available": true,
+      "station": "kitchen",
+      "meal_role": "main",
+      "dietary_tags": [
+        "vegetarian",
+        "contains_nuts"
+      ],
+      "allergens": [
+        "gluten",
+        "dairy",
+        "nuts"
+      ],
+      "margin_score": 0,
+      "sort_order": 2,
+      "merchandising_tags": []
+    },
+    {
+      "id": "b7a1d000-0000-4000-8000-000000000021",
+      "subcategory_id": "b7a15000-0000-4000-8000-000000000032",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Short Rib Pizza",
+      "price": 30,
+      "is_available": true,
+      "station": "kitchen",
+      "meal_role": "main",
+      "dietary_tags": [],
+      "allergens": [
+        "gluten",
+        "dairy"
+      ],
+      "margin_score": 0,
+      "sort_order": 3,
+      "merchandising_tags": []
+    },
+    {
+      "id": "b7a1d000-0000-4000-8000-000000000022",
+      "subcategory_id": "b7a15000-0000-4000-8000-000000000032",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Spiced Chicken Pizza",
+      "price": 27,
+      "is_available": true,
+      "station": "kitchen",
+      "meal_role": "main",
+      "dietary_tags": [],
+      "allergens": [
+        "gluten",
+        "dairy"
+      ],
+      "margin_score": 0,
+      "sort_order": 4,
+      "merchandising_tags": []
+    },
+    {
+      "id": "b7a1d000-0000-4000-8000-000000000023",
+      "subcategory_id": "b7a15000-0000-4000-8000-000000000032",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Herb & Olive Pizza",
+      "price": 17.5,
+      "is_available": true,
+      "station": "kitchen",
+      "meal_role": "main",
+      "dietary_tags": [
+        "vegetarian"
+      ],
+      "allergens": [
+        "gluten",
+        "dairy",
+        "sesame"
+      ],
+      "margin_score": 0,
+      "sort_order": 5,
+      "merchandising_tags": []
+    },
+    {
+      "id": "b7a1d000-0000-4000-8000-000000000024",
+      "subcategory_id": "b7a15000-0000-4000-8000-000000000032",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Egg & Spinach Pizza",
+      "price": 14.5,
+      "is_available": true,
+      "station": "kitchen",
+      "meal_role": "main",
+      "dietary_tags": [
+        "vegetarian"
+      ],
+      "allergens": [
+        "gluten",
+        "dairy",
+        "eggs"
+      ],
+      "margin_score": 0,
+      "sort_order": 6,
+      "merchandising_tags": []
+    },
+    {
+      "id": "b7a1d000-0000-4000-8000-000000000025",
+      "subcategory_id": "b7a15000-0000-4000-8000-000000000041",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "name": "Rib-eye Steak Platter",
+      "price": 77,
+      "is_available": true,
+      "station": "kitchen",
+      "meal_role": "main",
+      "dietary_tags": [
+        "contains_nuts"
+      ],
+      "allergens": [
+        "gluten",
+        "dairy",
+        "eggs",
+        "nuts"
+      ],
+      "margin_score": 0,
+      "sort_order": 1,
+      "merchandising_tags": []
+    }
+  ],
+  "menu_item_recommendations": [
+    {
+      "id": "b7a1e000-0000-4000-8000-000000000001",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "source_subcategory_id": "b7a15000-0000-4000-8000-000000000021",
+      "recommended_item_id": "b7a1d000-0000-4000-8000-000000000014",
+      "recommendation_type": "add_on",
+      "priority": 95,
+      "enabled": true
+    },
+    {
+      "id": "b7a1e000-0000-4000-8000-000000000002",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "source_subcategory_id": "b7a15000-0000-4000-8000-000000000021",
+      "recommended_item_id": "b7a1d000-0000-4000-8000-000000000004",
+      "recommendation_type": "pair_with",
+      "priority": 40,
+      "enabled": true
+    },
+    {
+      "id": "b7a1e000-0000-4000-8000-000000000003",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "source_subcategory_id": "b7a15000-0000-4000-8000-000000000021",
+      "recommended_item_id": "b7a1d000-0000-4000-8000-000000000003",
+      "recommendation_type": "pair_with",
+      "priority": 35,
+      "enabled": true
+    },
+    {
+      "id": "b7a1e000-0000-4000-8000-000000000004",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "source_subcategory_id": "b7a15000-0000-4000-8000-000000000022",
+      "recommended_item_id": "b7a1d000-0000-4000-8000-000000000014",
+      "recommendation_type": "add_on",
+      "priority": 95,
+      "enabled": true
+    },
+    {
+      "id": "b7a1e000-0000-4000-8000-000000000005",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "source_subcategory_id": "b7a15000-0000-4000-8000-000000000022",
+      "recommended_item_id": "b7a1d000-0000-4000-8000-000000000004",
+      "recommendation_type": "pair_with",
+      "priority": 40,
+      "enabled": true
+    },
+    {
+      "id": "b7a1e000-0000-4000-8000-000000000006",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "source_subcategory_id": "b7a15000-0000-4000-8000-000000000022",
+      "recommended_item_id": "b7a1d000-0000-4000-8000-000000000003",
+      "recommendation_type": "pair_with",
+      "priority": 35,
+      "enabled": true
+    },
+    {
+      "id": "b7a1e000-0000-4000-8000-000000000007",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "source_subcategory_id": "b7a15000-0000-4000-8000-000000000031",
+      "recommended_item_id": "b7a1d000-0000-4000-8000-000000000004",
+      "recommendation_type": "pair_with",
+      "priority": 75,
+      "enabled": true
+    },
+    {
+      "id": "b7a1e000-0000-4000-8000-000000000008",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "source_subcategory_id": "b7a15000-0000-4000-8000-000000000031",
+      "recommended_item_id": "b7a1d000-0000-4000-8000-000000000001",
+      "recommendation_type": "pair_with",
+      "priority": 65,
+      "enabled": true
+    },
+    {
+      "id": "b7a1e000-0000-4000-8000-000000000009",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "source_subcategory_id": "b7a15000-0000-4000-8000-000000000031",
+      "recommended_item_id": "b7a1d000-0000-4000-8000-000000000002",
+      "recommendation_type": "pair_with",
+      "priority": 55,
+      "enabled": true
+    },
+    {
+      "id": "b7a1e000-0000-4000-8000-000000000010",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "source_subcategory_id": "b7a15000-0000-4000-8000-000000000032",
+      "recommended_item_id": "b7a1d000-0000-4000-8000-000000000003",
+      "recommendation_type": "pair_with",
+      "priority": 75,
+      "enabled": true
+    },
+    {
+      "id": "b7a1e000-0000-4000-8000-000000000011",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "source_subcategory_id": "b7a15000-0000-4000-8000-000000000032",
+      "recommended_item_id": "b7a1d000-0000-4000-8000-000000000004",
+      "recommendation_type": "pair_with",
+      "priority": 65,
+      "enabled": true
+    },
+    {
+      "id": "b7a1e000-0000-4000-8000-000000000012",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "source_subcategory_id": "b7a15000-0000-4000-8000-000000000032",
+      "recommended_item_id": "b7a1d000-0000-4000-8000-000000000001",
+      "recommendation_type": "pair_with",
+      "priority": 60,
+      "enabled": true
+    },
+    {
+      "id": "b7a1e000-0000-4000-8000-000000000013",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "source_subcategory_id": "b7a15000-0000-4000-8000-000000000041",
+      "recommended_item_id": "b7a1d000-0000-4000-8000-000000000002",
+      "recommendation_type": "pair_with",
+      "priority": 45,
+      "enabled": true
+    },
+    {
+      "id": "b7a1e000-0000-4000-8000-000000000014",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "source_subcategory_id": "b7a15000-0000-4000-8000-000000000041",
+      "recommended_item_id": "b7a1d000-0000-4000-8000-000000000001",
+      "recommendation_type": "pair_with",
+      "priority": 55,
+      "enabled": true
+    },
+    {
+      "id": "b7a1e000-0000-4000-8000-000000000015",
+      "venue_id": "a5000000-0000-4000-8000-000000000002",
+      "source_subcategory_id": "b7a15000-0000-4000-8000-000000000041",
+      "recommended_item_id": "b7a1d000-0000-4000-8000-000000000003",
+      "recommendation_type": "pair_with",
+      "priority": 75,
+      "enabled": true
+    }
+  ]
+}

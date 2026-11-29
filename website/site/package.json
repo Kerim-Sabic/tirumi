@@ -1,0 +1,30 @@
+{
+  "name": "tirumi-site",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "node scripts/check.mjs",
+    "assets": "python scripts/prepare-assets.py",
+    "shots": "node scripts/shots.mjs",
+    "lighthouse": "node scripts/lighthouse.mjs",
+    "test:grader": "node --test \"tests/grader/*.test.ts\"",
+    "grader": "node scripts/grader-run.mjs",
+    "grader:serve": "node scripts/grader-serve.mjs"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.12",
+    "astro": "^7.3.8",
+    "node-html-parser": "^9.0.7",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "lighthouse": "^12.8.2",
+    "playwright-core": "^1.65.1",
+    "satori": "^0.63.2"
+  }
+}

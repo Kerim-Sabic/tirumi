@@ -1,0 +1,29 @@
+---
+/** Every page in every live language, generated from routes.ts. */
+import Home from '../templates/Home.astro';
+import Service from '../templates/Service.astro';
+import Demo from '../templates/Demo.astro';
+import Contact from '../templates/Contact.astro';
+import Prose from '../templates/Prose.astro';
+import Thanks from '../templates/Thanks.astro';
+import Tool from '../templates/Tool.astro';
+import { allPages, path, routes, type Lang, type RouteId, type ServiceId } from '../routes';
+
+export function getStaticPaths() {
+  return allPages().map(({ id, lang }) => {
+    const p = path(id, lang).replace(/^\/|\/$/g, '');
+    return { params: { path: p === '' ? undefined : p }, props: { id, lang } };
+  });
+}
+
+interface Props { id: RouteId; lang: Lang }
+const { id, lang } = Astro.props;
+const tpl = routes[id].template;
+---
+{tpl === 'home' && <Home lang={lang} />}
+{tpl === 'service' && <Service id={id as ServiceId} lang={lang} />}
+{tpl === 'demo' && <Demo lang={lang} />}
+{tpl === 'contact' && <Contact lang={lang} />}
+{(tpl === 'about' || tpl === 'legal') && <Prose id={id as 'about' | 'privacy' | 'imprint'} lang={lang} />}
+{tpl === 'thanks' && <Thanks lang={lang} />}
+{tpl === 'tool' && <Tool lang={lang} />}

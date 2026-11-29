@@ -1,0 +1,65 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Local environment (never commit real values)
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+.playwright/
+
+# Menu photo working folder (npm run photos:export). Improved photos that
+# matter are copied into scripts/image-sources/ by photos:import.
+assets/menu-photos/
+
+# Agent worktrees (parallel work branches; merged through git, never committed)
+.claude/worktrees/
+
+# Sales material (pitch deck, generated slides)
+assets/pitch/
+
+# Website imagery working folder: prompts, raw generations, screenshots.
+# The shipped WebP ladders are built from it by scripts/site-images.mjs.
+assets/site-src/
+assets/category-photos/
+
+# The offline demo build (npm run build:demo, docs/demo-mode.md)
+dist-demo
+
+# The restaurant pack that is switched on (restaurants/README.md): written by
+# scripts/pack/active.mjs for whichever pack this checkout builds.
+restaurants/active/
+.restaurant
+
+# Other builds (a pack, an e2e run, the demo into another folder)
+dist-*/
+
+# Demo screenshots and recordings (scripts/demo-screens.mjs, demo-capture.mjs)
+demo-pitch/

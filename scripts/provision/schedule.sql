@@ -1,0 +1,17 @@
+-- The scheduled jobs, for a project where pg_cron was not there when the
+-- migrations ran (docs/new-restaurant-database.md, "Check it": scheduled_jobs
+-- is 0). The migrations schedule these themselves wherever pg_cron exists;
+-- this is the same list, to run once after switching pg_cron on. Scheduling
+-- a job that is there already replaces it, so running this twice is safe.
+-- (supabase/tests/provisioning.test.ts fails if a migration schedules a job
+-- that is missing here.)
+DO $schedule$
+BEGIN
+  CREATE EXTENSION IF NOT EXISTS pg_cron;
+  PERFORM cron.schedule('tirumi-daily-maintenance', '30 2 * * *', 'SELECT public.run_scheduled_maintenance()');
+  PERFORM cron.schedule('tirumi-learning-refresh', '*/15 * * * *', 'SELECT public.run_scheduled_learning_refresh()');
+  PERFORM cron.schedule('tirumi-close-tables', '10 3 * * *', 'SELECT public.run_scheduled_table_close()');
+  PERFORM cron.schedule('tirumi-reservations', '* * * * *', 'SELECT public.run_scheduled_reservation_sweep()');
+  PERFORM cron.schedule('tirumi-reco-measuring', '*/15 * * * *', 'SELECT public.run_scheduled_reco_measuring()');
+END
+$schedule$;

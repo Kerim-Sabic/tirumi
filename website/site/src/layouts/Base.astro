@@ -1,0 +1,42 @@
+---
+import '../styles/global.css';
+import Seo from '../components/Seo.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { copy } from '../content';
+import { languages, type Lang, type RouteId } from '../routes';
+
+interface Props {
+  id: RouteId | '404';
+  lang: Lang;
+  title: string;
+  description: string;
+  jsonld?: object | null;
+  /** responsive hero image to preload (LCP) */
+  preload?: { srcset: string; sizes: string; type: string; media?: string }[] | null;
+}
+const { id, lang, title, description, jsonld = null, preload = null } = Astro.props;
+const t = copy(lang);
+---
+<!doctype html>
+<html lang={languages[lang].htmlLang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preload" href="/fonts/plus-jakarta-sans-latin-ext.woff2" as="font" type="font/woff2" crossorigin />
+    {preload && preload.map((p) => <link rel="preload" as="image" imagesrcset={p.srcset} imagesizes={p.sizes} type={p.type} media={p.media} fetchpriority="high" />)}
+    <Seo id={id} lang={lang} title={title} description={description} jsonld={jsonld} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#EDE2D6" />
+  </head>
+  <body>
+    <a class="skip" href="#main">{t.ui.skip}</a>
+    <Header id={id} lang={lang} />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer id={id} lang={lang} />
+  </body>
+</html>

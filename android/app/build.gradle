@@ -1,0 +1,150 @@
+/*
+ * The staff apps: one project, one app per entry of the restaurant pack's
+ * list (README.md). A restaurant has a waiter app, a kitchen app, or both.
+ *
+ * Each app opens one screen of its restaurant's site (https://<site>/waiter
+ * or https://<site>/kitchen) full screen in Chrome, as a Trusted Web
+ * Activity: it is the same web app the browser shows, so a new version of
+ * the screen reaches every tablet by itself, with nothing to reinstall. What
+ * the waiter APK adds is what a browser tab cannot do: the alerts for orders,
+ * calls and bills ring on the tablet's own loud channel with the screen off
+ * (TableAlertService).
+ *
+ * Which apps, under which names and packages, opening which site, all come
+ * from the pack (restaurants/<id>/android/apps.json and the sites in its
+ * pack.ts), read through ../tools/pack-apps.mjs. The pack is the one switched
+ * on in the repository (the RESTAURANT environment variable, else the
+ * .restaurant file `npm run use` writes, else restaurants/packs.json), or the
+ * one named with -Ppack=<id>.
+ */
+plugins {
+    id 'com.android.application'
+}
+
+// The signing key lives outside the repository (README.md → "The signing key").
+// WAITER_KEYSTORE_PROPERTIES names the file; without it the release is unsigned.
+def keystoreProps = new Properties()
+def keystorePropsPath = System.getenv('WAITER_KEYSTORE_PROPERTIES')
+def keystorePropsFile = keystorePropsPath ? file(keystorePropsPath) : rootProject.file('keystore.properties')
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+
+/*
+ * The pack's apps, from Node (the pack's facts are TypeScript): needs Node and
+ * `npm ci` at the repository root, as the website does.
+ */
+def packQuery
+try {
+    packQuery = providers.exec {
+        workingDir rootProject.projectDir.parentFile
+        commandLine(['node', 'android/tools/pack-apps.mjs'] + (project.findProperty('pack') ? ['--pack', project.findProperty('pack')] : []))
+        ignoreExitValue = true
+    }
+    packQuery.result.get()
+} catch (Exception e) {
+    throw new GradleException('The staff apps are read from the restaurant pack with Node: install Node.js and run `npm ci` at the repository root. (' + e.message + ')')
+}
+if (packQuery.result.get().exitValue != 0) {
+    throw new GradleException('android/tools/pack-apps.mjs could not read the restaurant pack: ' + packQuery.standardError.asText.get().trim())
+}
+def pack = new groovy.json.JsonSlurper().parseText(packQuery.standardOutput.asText.get())
+if (!pack.apps) {
+    throw new GradleException("The restaurant pack \"${pack.pack}\" has no Android staff apps (restaurants/${pack.pack}/android/apps.json).")
+}
+
+/** The page of the site that proves this app may show it without an address bar (/.well-known/assetlinks.json in the pack's public/). */
+def assetStatements = { String host ->
+    '[{ \\"relation\\": [\\"delegate_permission/common.handle_all_urls\\"], ' +
+        '\\"target\\": { \\"namespace\\": \\"web\\", \\"site\\": \\"https://' + host + '\\" } }]'
+}
+
+/*
+ * For testing only: -PpreviewHost=deploy-preview-NN--<site>.netlify.app builds the apps of the
+ * pack's main restaurant (its default venue; -PpreviewVenue=<slug> for another) against a pull
+ * request's preview site, which serves the same assetlinks.json, so the whole hand-off (full
+ * screen, alerts as the app's own) can be tried before a merge (README.md, "Testing before a
+ * release"). Never hand such a build to a waiter.
+ */
+def previewHost = project.findProperty('previewHost')
+def previewVenue = project.findProperty('previewVenue') ?: pack.defaultVenue
+def hostOf = { app -> previewHost && app.venue == previewVenue ? previewHost : app.host }
+
+android {
+    // The Java package of TableAlertService and of the generated R class, not any app's identity:
+    // each app's own id is its applicationId below. Changing it means moving the Java source with it.
+    namespace 'ba.tirumi.waiter'
+    compileSdk 36
+
+    defaultConfig {
+        minSdk 24
+        targetSdk 36
+        // Raise both for every APK handed out: Android refuses to install a lower versionCode over a higher one.
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    // One flavour per app, named after its restaurant: "<venue>" for the waiter app, "<venue>Kitchen" for the kitchen app.
+    flavorDimensions 'app'
+    productFlavors {
+        pack.apps.each { app ->
+            def host = hostOf(app)
+            create(app.flavour) {
+                dimension 'app'
+                applicationId app.packageName
+                resValue 'string', 'launcherName', app.label
+                resValue 'string', 'hostName', host
+                resValue 'string', 'launchUrl', 'https://' + host + '/' + app.kind
+                resValue 'string', 'providerAuthority', app.packageName + '.fileprovider'
+                resValue 'string', 'assetStatements', assetStatements(host)
+            }
+        }
+    }
+
+    sourceSets {
+        pack.apps.each { app ->
+            maybeCreate(app.flavour).with {
+                // Its icons, splash and colours are the pack's (../tools/make-assets.mjs writes them).
+                res.srcDirs = [app.res]
+                // The kitchen apps show no notifications: one manifest takes the alert service out of all of them.
+                if (app.kind == 'kitchen') manifest.srcFile 'src/kitchen/AndroidManifest.xml'
+            }
+        }
+    }
+
+    signingConfigs {
+        release {
+            if (keystoreProps['storeFile']) {
+                storeFile file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            // Almost no code of its own: nothing worth shrinking, and nothing to break by shrinking.
+            minifyEnabled false
+            if (keystoreProps['storeFile']) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        // A release build must not stop on a lint opinion; `gradlew lint` still reports them.
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    // Trusted Web Activity launcher, notification delegation and the permission prompt.
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.7.4'
+}

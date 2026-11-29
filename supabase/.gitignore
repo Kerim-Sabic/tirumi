@@ -1,0 +1,6 @@
+# The Supabase CLI's own working files
+.temp/
+.branches/
+
+# What scripts/provision writes for one project (docs/new-restaurant-database.md)
+provision/

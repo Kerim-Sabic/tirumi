@@ -1,0 +1,7 @@
+[
+  {"id": "lora", "family": "Lora", "character": "soft book serif", "files": ["/fonts/lora.woff2"], "weights": "400 700", "italic": false, "fallback": "Georgia, serif"},
+  {"id": "cormorant", "family": "Cormorant Garamond", "character": "elegant high-contrast serif, with italic", "files": ["/fonts/cormorant.woff2", "/fonts/cormorant-italic.woff2"], "weights": "300 700", "italic": true, "fallback": "Georgia, serif"},
+  {"id": "playfair", "family": "Playfair Display", "character": "high-contrast display serif", "files": ["/fonts/playfair.woff2"], "weights": "400 800", "italic": false, "fallback": "Georgia, serif"},
+  {"id": "fraunces", "family": "Fraunces", "character": "soft modern serif", "files": ["/fonts/fraunces.woff2"], "weights": "400 700", "italic": false, "fallback": "Georgia, serif"},
+  {"id": "outfit", "family": "Outfit", "character": "geometric sans", "files": ["/fonts/outfit.woff2"], "weights": "400 700", "italic": false, "fallback": "ui-sans-serif, system-ui, sans-serif"}
+]

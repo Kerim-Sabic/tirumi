@@ -1,0 +1,10 @@
+User-agent: PerplexityBot
+User-agent: Claude-SearchBot
+Disallow: /
+
+User-agent: googlebot
+Allow: /
+
+User-agent: *
+Disallow: /private
+Crawl-delay: 5

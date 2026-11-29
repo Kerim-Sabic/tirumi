@@ -1,0 +1,474 @@
+@import './fonts.css';
+/* The product's own look on its own screens (restaurants/_base/chrome.css); before the
+   pack's theme so a restaurant's colours win on the screens that are its room. */
+@import '../restaurants/active/chrome.css';
+/* The look of the restaurant pack that is switched on (restaurants/README.md). */
+@import '../restaurants/active/theme.css';
+/*
+ * The @font-face rules live in fonts.css and are inlined here at build time.
+ *
+ * This reverses an earlier decision, and the earlier reasoning was right for
+ * the situation it described. When the fonts came from fonts.googleapis.com,
+ * an @import meant three serial round trips before any text rendered in the
+ * right face: fetch index.css, parse it, fetch Google's stylesheet, parse
+ * that, fetch the woff2. A <link> in index.html started the chain in parallel
+ * with the CSS instead.
+ *
+ * Both halves of that problem are now gone. Vite inlines this @import into the
+ * CSS bundle, so there is no second stylesheet to fetch, and index.html
+ * carries an explicit `<link rel="preload" as="font">` for each of the two
+ * local files — so the font bytes are already in flight before this file has
+ * even been parsed. Discovery is no longer the CSS's job.
+ *
+ * See scripts/build-fonts.py for why the fonts are local at all.
+ */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 40 33% 97%;
+    --foreground: 150 10% 15%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 150 10% 15%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 150 10% 15%;
+
+    /*
+     * Sage, darkened from `140 12% 53%` to reach AA.
+     *
+     * The original was 3.2:1 on white — failing for text AND for the white
+     * text sitting on top of it as a fill, which covers most prices, most
+     * buttons, and the whole running-tab screen. This is 4.73:1 both ways.
+     *
+     * The brand tokens below (--sage, --hero-sage) keep the original lighter
+     * value, so large decorative fills are unchanged; only things that have to
+     * be READ moved.
+     */
+    --primary: 140 14% 42%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 40 25% 92%;
+    --secondary-foreground: 150 10% 20%;
+
+    --muted: 40 15% 94%;
+    /* 4.37:1 on cream at 10-11px was below AA. Now 5.5:1. */
+    --muted-foreground: 150 6% 38%;
+
+    /*
+     * Gold, darkened from `38 60% 55%` (3.19:1) to 5.2:1.
+     *
+     * Accent is the colour of every warning and every allergen note — the text
+     * that most has to be readable across a room in bad light was the least
+     * readable thing on the screen. --gold below keeps the brighter original
+     * for decorative fills.
+     */
+    --accent: 38 70% 40%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    /*
+     * Sale: terracotta, 5.1:1 with white text and 4.8:1 as text on cream.
+     * Not the accent gold, which already means "allergen" and "popular", and
+     * not red, which means something went wrong.
+     */
+    --sale: 12 65% 45%;
+    --sale-foreground: 0 0% 100%;
+
+    --border: 40 12% 90%;
+    --input: 40 12% 88%;
+    --ring: 140 12% 53%;
+
+    --radius: 0.75rem;
+
+    /* [ART] The band colour: the top of the menu, the table-number page, the
+       staff sign-in panel, the TV board's head. The default look's sage. */
+    --hero-sage: 140 12% 53%;
+    --hero-sage-dark: 140 14% 42%;
+    --hero-sage-light: 140 10% 62%;
+
+    --sidebar-background: 150 10% 12%;
+    --sidebar-foreground: 40 20% 90%;
+    --sidebar-primary: 140 12% 53%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 150 10% 18%;
+    --sidebar-accent-foreground: 40 20% 90%;
+    --sidebar-border: 150 10% 20%;
+    --sidebar-ring: 140 12% 53%;
+
+    /* Custom tokens */
+    --gold: 38 60% 55%;
+    --gold-light: 38 50% 75%;
+    --sage: 140 12% 53%;
+    --sage-dark: 140 14% 42%;
+    --sage-light: 140 10% 85%;
+    --cream: 40 33% 97%;
+    --cream-dark: 40 25% 92%;
+    --charcoal: 150 10% 15%;
+
+    /* What the soft shadows and the band's shading are tinted with. */
+    --shadow-tint: 150 10% 15%;
+    --shadow-tint-strong: 140 14% 30%;
+    --hero-shade: 150 14% 20%;
+
+    /* Headings and dish names; a pack's theme.css may swap it for its venue. */
+    --font-serif: 'Lora';
+    /* Body text; the product chrome (restaurants/_base/chrome.css) swaps it on staff screens. */
+    --font-sans: 'Inter';
+  }
+
+  .dark {
+    --background: 150 10% 8%;
+    --foreground: 40 20% 90%;
+
+    --card: 150 10% 12%;
+    --card-foreground: 40 20% 90%;
+
+    --popover: 150 10% 12%;
+    --popover-foreground: 40 20% 90%;
+
+    --primary: 140 12% 53%;
+    --primary-foreground: 150 10% 8%;
+
+    --secondary: 150 10% 18%;
+    --secondary-foreground: 40 20% 90%;
+
+    --muted: 150 10% 18%;
+    --muted-foreground: 40 10% 60%;
+
+    --accent: 38 60% 55%;
+    --accent-foreground: 150 10% 8%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 100%;
+
+    --sale: 12 60% 58%;
+    --sale-foreground: 150 10% 8%;
+
+    --border: 150 10% 20%;
+    --input: 150 10% 20%;
+    --ring: 140 12% 53%;
+
+    --sidebar-background: 150 10% 6%;
+    --sidebar-foreground: 40 20% 90%;
+    --sidebar-primary: 140 12% 53%;
+    --sidebar-primary-foreground: 150 10% 8%;
+    --sidebar-accent: 150 10% 12%;
+    --sidebar-accent-foreground: 40 20% 90%;
+    --sidebar-border: 150 10% 15%;
+    --sidebar-ring: 140 12% 53%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-serif), serif;
+  }
+}
+
+@layer utilities {
+  .font-serif { font-family: var(--font-serif), serif; }
+  .font-sans { font-family: var(--font-sans), sans-serif; }
+
+  /* ---- The 'ristorante' look ---------------------------------------------
+     The arched niche, the brass hairline, the label caps. Its colours
+     (--vi-*) are set by the theme of each venue that wears it. */
+  .vi-arch {
+    /* A semicircle on a 3:4 box: the top radius is half the width (37.5% of the height). */
+    border-radius: 50% 50% 0.375rem 0.375rem / 37.5% 37.5% 0.375rem 0.375rem;
+  }
+  .vi-arch-square {
+    border-radius: 50% 50% 0.375rem 0.375rem / 50% 50% 0.375rem 0.375rem;
+  }
+  .vi-caps {
+    font-family: 'Inter', sans-serif;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+  }
+  html:lang(ar) .vi-caps { letter-spacing: normal; font-size: 14px; }
+  .vi-hairline {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, hsl(var(--vi-brass)) 18%, hsl(var(--vi-brass)) 82%, transparent);
+  }
+
+  /* Arabic. Lora and Inter have no Arabic letters, so headings fell back to
+     the platform's serif and body text to its sans: two unrelated Arabic
+     faces on one screen. One Arabic system face for both instead, with Inter
+     first so prices, codes and brand names keep their Latin shapes. Small
+     uppercase-style labels get a readable minimum: Arabic at 10px is a smudge. */
+  html:lang(ar) body,
+  html:lang(ar) h1, html:lang(ar) h2, html:lang(ar) h3, html:lang(ar) h4,
+  html:lang(ar) .font-serif,
+  html:lang(ar) .font-sans {
+    font-family: 'Inter', 'SF Arabic', 'Geeza Pro', 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+  }
+  html:lang(ar) .text-\[10px\], html:lang(ar) .text-\[11px\] { font-size: 12px; }
+  /* Arabic has no italic: the browser would slant the letters, which reads as broken. */
+  html:lang(ar) .italic { font-style: normal; }
+  /* [ART] Frosted glass effect */
+  .glass {
+    @apply bg-card/80 backdrop-blur-xl border-b border-border/50;
+  }
+  .glass-sage {
+    background: hsl(var(--hero-sage) / 0.85);
+    backdrop-filter: blur(20px);
+  }
+  .text-gold { color: hsl(var(--gold)); }
+  /* [UX] Hide scrollbar for tabs */
+  .scrollbar-hide::-webkit-scrollbar { display: none; }
+  .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+  /* [UX] Respect the iOS home-indicator / notch for fixed bottom bars & sheets */
+  .pb-safe { padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); }
+
+  /* [UX] Tactile tap feedback — apply to any interactive element.
+     .tap for cards and full-width bars (0.97), .tap-sm for icon buttons (0.92).
+     100 ms = the `press` duration in src/lib/motion.ts. */
+  .tap {
+    @apply transition-transform duration-100 ease-out active:scale-[0.97];
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .tap-sm {
+    @apply transition-transform duration-100 ease-out active:scale-[0.92];
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  /* [UX] Image shimmer — sweeps left to right, perceptually faster than pulse */
+  .shimmer {
+    background: linear-gradient(
+      90deg,
+      hsl(var(--muted)) 0%,
+      hsl(var(--muted) / 0.5) 40%,
+      hsl(var(--muted) / 0.8) 50%,
+      hsl(var(--muted) / 0.5) 60%,
+      hsl(var(--muted)) 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer-sweep 1.2s linear infinite;
+  }
+
+  @keyframes shimmer-sweep {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+  }
+
+  /* [UX] Page transition */
+  .page-enter {
+    animation: page-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes page-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* [ART] Luxury elevation — soft, layered shadows, faintly tinted with the
+     theme's colour (--shadow-tint). Reads as expensive because it's diffuse
+     rather than hard. */
+  .shadow-lux {
+    box-shadow:
+      0 1px 2px -1px hsl(var(--shadow-tint) / 0.06),
+      0 4px 12px -2px hsl(var(--shadow-tint) / 0.07);
+  }
+  .shadow-lux-lg {
+    box-shadow:
+      0 2px 4px -2px hsl(var(--shadow-tint) / 0.08),
+      0 12px 32px -6px hsl(var(--shadow-tint-strong) / 0.12);
+  }
+
+  /* [ART] Shared card language — gentle lift + sage border on hover. */
+  .card-lux {
+    @apply rounded-2xl border border-border bg-card shadow-lux transition-all duration-300 ease-out;
+  }
+  .card-lux-hover {
+    @apply hover:-translate-y-0.5 hover:shadow-lux-lg hover:border-primary/30;
+  }
+
+  /* [ART] Hero depth — faint radial sheen + soft vignette for premium depth.
+     Apply to a relatively-positioned hero; sits above the base color,
+     below the content (content should be position:relative z-10). */
+  .hero-depth::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(120% 80% at 50% -10%, hsl(0 0% 100% / 0.16), transparent 60%),
+      radial-gradient(100% 100% at 50% 120%, hsl(var(--hero-shade) / 0.28), transparent 70%);
+  }
+
+  /* [UX] Calm breathing ring — replaces harsh pulse for urgent items.
+     A slow, low-amplitude glow that draws the eye without flashing.
+
+     The colour is a variable, not baked in. This class was hard-coded to
+     --destructive and then reused on the GUEST order timeline, so an order
+     that was merely being cooked throbbed red at the person waiting for it.
+     Anything urgent sets --breathe-color to destructive itself; the default
+     is the neutral primary. */
+  .breathe {
+    --breathe-color: var(--primary);
+    animation: breathe 2.4s ease-in-out infinite;
+  }
+  .breathe-urgent {
+    --breathe-color: var(--destructive);
+  }
+  /* Guest screens: glow three times, then rest (WCAG 2.2.2 — nothing moves on
+     its own for more than five seconds). Staff screens keep the endless loop. */
+  .breathe-thrice {
+    animation-iteration-count: 3;
+  }
+  @keyframes breathe {
+    0%, 100% { box-shadow: 0 0 0 0 hsl(var(--breathe-color) / 0.0), 0 0 0 1px hsl(var(--breathe-color) / 0.25); }
+    50% { box-shadow: 0 0 16px -2px hsl(var(--breathe-color) / 0.35), 0 0 0 1px hsl(var(--breathe-color) / 0.45); }
+  }
+
+  /* [KDS] The new-order banner flashes six times, then holds still: enough to
+     catch an eye across a kitchen, not a strobe for the rest of the shift.
+     Reduced-motion users get the solid colour (see below). */
+  .kds-flash {
+    animation: kds-flash 0.9s ease-in-out 6;
+  }
+  @keyframes kds-flash {
+    0%, 100% { filter: none; transform: scale(1); }
+    50% { filter: brightness(1.18) saturate(1.15); transform: scale(1.01); }
+  }
+}
+
+/* [UX] An indeterminate progress line: a short bar gliding across its
+   track. Used where something loads with nothing yet to show a skeleton of
+   (the table being set up, a page's code arriving). Outside any @layer so
+   the arbitrary animate-[…] utilities that name them always find them. */
+@keyframes progress-indeterminate {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(330%); }
+}
+@keyframes progress-appear {
+  to { opacity: 1; }
+}
+
+/* [a11y] Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* [i18n] RTL support */
+[dir="rtl"] {
+  text-align: right;
+}
+
+[dir="rtl"] .flex-row-reverse-rtl {
+  flex-direction: row-reverse;
+}
+
+/* Print styles for QR codes */
+@media print {
+  @page { size: A4; margin: 10mm; }
+
+  body * { visibility: hidden; }
+  .no-print, [data-sidebar], nav, header, .sidebar { display: none !important; }
+
+  /* ===== Sheet mode (multi-up A4) ===== */
+  .qr-sheet, .qr-sheet * { visibility: visible !important; }
+  .qr-sheet {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    grid-auto-rows: 1fr;
+    gap: 0 !important;
+    width: 100%;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .qr-cell {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    border: 1px dashed #999 !important;
+    padding: 6mm !important;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background: #fff !important;
+  }
+  .qr-cell .qr-brand {
+    font-size: 12px !important;
+    letter-spacing: 0.28em !important;
+    margin-bottom: 4mm !important;
+    color: #000 !important;
+    font-weight: 600;
+  }
+  .qr-cell svg { width: 42mm !important; height: 42mm !important; }
+  .qr-cell .qr-table-label {
+    font-size: 18px !important;
+    margin-top: 4mm !important;
+    color: #000 !important;
+    font-weight: 700;
+  }
+  .qr-cell .qr-subtitle {
+    font-size: 9px !important;
+    color: #555 !important;
+    margin-top: 1mm !important;
+  }
+
+  /* ===== Single mode (one big sticker per page) ===== */
+  .qr-card.print-hidden, .qr-card.print-hidden * { display: none !important; }
+  .qr-print-grid:not(.qr-sheet) { display: block !important; padding: 0 !important; margin: 0 !important; }
+  .qr-print-grid:not(.qr-sheet) .qr-card {
+    visibility: visible !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    page-break-after: always;
+    break-after: page;
+    page-break-inside: avoid;
+    break-inside: avoid;
+    width: 100% !important;
+    height: 100vh;
+  }
+  .qr-print-grid:not(.qr-sheet) .qr-card * { visibility: visible !important; }
+  .qr-print-grid:not(.qr-sheet) .qr-card .border-border {
+    border: 2px dashed #ccc !important;
+    border-radius: 16px !important;
+    box-shadow: none !important;
+    max-width: 320px;
+    margin: 0 auto;
+    padding: 32px 24px !important;
+  }
+  .qr-print-grid:not(.qr-sheet) .qr-card svg { width: 200px !important; height: 200px !important; }
+  .qr-print-grid:not(.qr-sheet) .qr-brand { font-size: 14px !important; letter-spacing: 0.25em !important; margin-bottom: 12px !important; color: #000 !important; }
+  .qr-print-grid:not(.qr-sheet) .qr-table-label { font-size: 28px !important; color: #000 !important; }
+  .qr-print-grid:not(.qr-sheet) .qr-divider { background: #999 !important; width: 40px !important; margin: 10px auto !important; }
+  .qr-print-grid:not(.qr-sheet) .qr-subtitle { font-size: 12px !important; color: #555 !important; }
+  .qr-print-grid:not(.qr-sheet) .qr-card:last-child { page-break-after: auto; break-after: auto; }
+}
+
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(6px); }
+}
+.animate-shake { animation: shake 0.4s ease-in-out; }

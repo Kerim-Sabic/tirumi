@@ -1,0 +1,50 @@
+name: CI
+
+# Every push to main and every pull request: the same checks as `npm run
+# verify`, plus the white-label proof (`npm run leaks`: the made-up restaurant's
+# site must show no trace of another restaurant) and the offline demo's build.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Types
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit and SQL tests
+        run: npm test
+
+      - name: No committed credentials
+        run: npm run scan:secrets
+
+      - name: White-label proof (fixture pack, zero traces)
+        run: npm run leaks
+
+      - name: The offline demo builds
+        run: npm run build:demo

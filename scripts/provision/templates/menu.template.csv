@@ -1,0 +1,6 @@
+category,category_bs,category_ar,section,section_bs,section_ar,name,name_bs,name_ar,description,description_bs,description_ar,price,cost,station,meal_role,allergens,dietary_tags,image,prep_minutes,portion_note
+Food,Hrana,الطعام,Soups,Supe,الشوربات,Tomato Soup,Paradajz supa,شوربة الطماطم,"Slow-cooked tomatoes with basil, served with toasted bread.","Lagano kuhani paradajz s bosiljkom, uz prepečeni hljeb.",طماطم مطهوة على مهل مع الريحان وخبز محمّص.,6.50,1.80,kitchen,starter,gluten,"vegetarian, vegan",,10,300 ml
+,,,Mains,Glavna jela,الأطباق الرئيسية,Grilled Chicken,Piletina sa žara,دجاج مشوي,Chicken breast from the grill with seasonal vegetables.,Pileća prsa sa žara uz sezonsko povrće.,صدر دجاج مشوي مع خضار الموسم.,14,5.20,kitchen,main,,gluten_free,,18,
+,,,,,,Cheese Omelette,Omlet sa sirom,أومليت بالجبن,,,,8,,kitchen,main,"eggs, dairy",vegetarian,,8,
+Drinks,Pića,المشروبات,Hot drinks,Topli napici,المشروبات الساخنة,Espresso,Espresso,إسبريسو,,,,2.50,0.40,bar,hot_drink,,,,2,
+,,,Cold drinks,Hladna pića,المشروبات الباردة,Lemonade,Limunada,ليموناضة,"Fresh lemon juice, water and a little sugar.",,,4,0.70,bar,cold_drink,,"vegan, vegetarian",,3,0.3 l

@@ -1,0 +1,53 @@
+# The name of the local stack (`supabase start`), nothing more. The project
+# these files are deployed to is the one `supabase link --project-ref <ref>`
+# names, kept outside the repository (docs/new-restaurant-database.md).
+project_id = "tirumi"
+
+# translate-menu requires a valid JWT (and an admin role check inside the
+# function). seed-data has been removed (was unauthenticated + hardcoded creds).
+[functions.translate-menu]
+verify_jwt = true
+
+[functions.waiter-login]
+verify_jwt = false
+
+# Monri's servers call the webhook with `Authorization: WP3-callback <digest>`,
+# not a Supabase JWT, so the gateway must let them through; the function
+# verifies Monri's digest against MONRI_MERCHANT_KEY itself and refuses
+# anything else (401). With verify_jwt on, every payment confirmation bounced.
+[functions.monri-webhook]
+verify_jwt = false
+
+# Guests start a card payment with the anon key; the function checks their
+# table session token itself (monri_register_attempt).
+[functions.monri-create-payment]
+verify_jwt = true
+
+# manage-admins (Admin -> Team) appoints and revokes restaurant admins, and
+# removes any account but the caller's own. It
+# requires a valid JWT, and inside checks that the caller is the owner (an
+# admin of no one restaurant) before using the service role.
+[functions.manage-admins]
+verify_jwt = true
+
+# cloudprnt is polled by a network thermal printer (no Supabase JWT); each
+# printer is identified by the secret last path segment of its own poll URL
+# (printers.poll_token, made in Admin -> Printing).
+[functions.cloudprnt]
+verify_jwt = false
+
+# notify-staff (lock-screen alerts) is called by the database through pg_net,
+# which sends no Supabase JWT. The call names a row and nothing else: the
+# function reads it itself and sends each alert once
+# (20261112090000_staff_push.sql). Its test alert checks the waiter's sign-in
+# inside.
+[functions.notify-staff]
+verify_jwt = false
+
+# reservation-messages (WhatsApp messages about a reservation) is called by
+# the database through pg_net, which sends no Supabase JWT. The call names a
+# reservation and nothing else: the function reads it itself and sends each
+# message once (20261114090000_reservation_messages.sql). An admin's own
+# calls (status, set up, test) are checked for that restaurant's admin inside.
+[functions.reservation-messages]
+verify_jwt = false

@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.astro/
+_work/
+_shots/
+__pycache__/

@@ -1,0 +1,154 @@
+---
+/** The free website check: form and results (WebsiteCheck island), how we grade, FAQ. */
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import Faq from '../components/Faq.astro';
+import WebsiteCheck from '../components/WebsiteCheck.astro';
+import { brand } from '../brand';
+import { copy } from '../content';
+import { languages, path, url, type Lang } from '../routes';
+import { graph, webPage, breadcrumbs, faqPage, organization } from '../lib/schema';
+import { CATEGORY_ORDER, CATEGORY_WEIGHTS } from '../grader/contract';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = copy(lang);
+const c = t['website-check'];
+const pageUrl = url('website-check', lang);
+const crumbs = [{ name: t.ui.breadcrumbHome, id: 'home' as const }, { name: c.name, id: 'website-check' as const }];
+const REVIEWED = '2026-11-29';
+// The review date in words, written out per language (Intl gives "29. novembar 2026." in Bosnian; the genitive reads right).
+const REVIEWED_WORDS: Record<string, string> = { en: '29 November 2026', bs: '29. novembra 2026' };
+const reviewedText = c.method.reviewed.replace('{date}', REVIEWED_WORDS[lang] ?? REVIEWED);
+const jsonld = graph([
+  webPage(pageUrl, c.meta.title, c.meta.description, lang),
+  {
+    '@type': 'WebApplication',
+    '@id': `${pageUrl}#tool`,
+    name: c.name,
+    url: pageUrl,
+    description: c.meta.description,
+    applicationCategory: 'BusinessApplication',
+    operatingSystem: 'Web browser',
+    isAccessibleForFree: true,
+    inLanguage: languages[lang].hreflang,
+    publisher: { '@id': `${brand.site}/#organization` },
+  },
+  organization(lang),
+  breadcrumbs(crumbs, lang),
+  faqPage(c.faq, pageUrl, lang),
+]);
+---
+<Base id="website-check" lang={lang} title={c.meta.title} description={c.meta.description} jsonld={jsonld}>
+  <section class="intro">
+    <span class="orb orb--butter" style="width:64px;height:64px;right:8%;top:40px" aria-hidden="true"></span>
+    <span class="orb orb--mint" style="width:38px;height:38px;right:22%;top:170px" aria-hidden="true"></span>
+    <div class="wrap">
+      <Breadcrumbs items={crumbs} lang={lang} />
+      <div class="intro-copy">
+        <span class="chip">{c.eyebrow}</span>
+        <h1>{c.h1}</h1>
+        <p class="lede">{c.lede}</p>
+      </div>
+      <WebsiteCheck lang={lang} c={c} ctaHref={path('contact', lang)} serviceHref={path('website', lang)} selfHref={path('website-check', lang)} />
+      <ul class="facts">{c.facts.map((f) => <li>{f}</li>)}</ul>
+    </div>
+  </section>
+
+  <section class="section method" id="method" aria-labelledby="method-title">
+    <div class="wrap">
+      <div class="head">
+        <h2 id="method-title">{c.method.h2}</h2>
+        <p class="lede">{c.method.intro}</p>
+      </div>
+      <div class="mgrid">
+        <div class="card table-card">
+          <table>
+            <caption>{c.method.tableCaption}</caption>
+            <thead><tr><th scope="col">{c.method.colCategory}</th><th scope="col" class="pts">{c.method.colPoints}</th><th scope="col">{c.method.colWhat}</th></tr></thead>
+            <tbody>
+              {CATEGORY_ORDER.map((cat) => (
+                <tr>
+                  <th scope="row">{c.categories[cat].name}</th>
+                  <td class="pts"><span>{CATEGORY_WEIGHTS[cat]}</span></td>
+                  <td>{c.categories[cat].text}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div class="side">
+          <h3>{c.method.scoringTitle}</h3>
+          <ul class="dots">{c.method.scoring.map((p) => <li>{p}</li>)}</ul>
+          <h3>{c.method.gradesTitle}</h3>
+          <ul class="grades">
+            {c.method.grades.map((g) => (
+              <li><span class="g" data-g={g.grade}>{g.grade}</span><span class="r">{g.range}</span><span class="tx">{g.text}</span></li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <div class="limits card card--flat">
+        <h3>{c.method.limitsTitle}</h3>
+        <ul class="dots">{c.method.limits.map((p) => <li>{p}</li>)}</ul>
+        <p class="small muted reviewed"><time datetime={REVIEWED}>{reviewedText}</time></p>
+      </div>
+    </div>
+  </section>
+
+  <Faq items={c.faq} title={c.faqTitle} />
+  <div class="section--tight"></div>
+</Base>
+<style>
+  .intro { position: relative; overflow: hidden; padding: clamp(24px, 4vw, 48px) 0 clamp(40px, 6vw, 72px); }
+  .intro-copy { max-width: 860px; margin-bottom: clamp(24px, 4vw, 36px); }
+  h1 { font-size: clamp(2.2rem, 1.3rem + 3.2vw, 4.1rem); margin: 20px 0; max-width: 16em; }
+  .facts { list-style: none; display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 20px; padding: 0; font-weight: 600; color: var(--slate); font-size: 0.95rem; }
+  .facts li { display: inline-flex; gap: 8px; align-items: center; }
+  .facts li::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--mint); box-shadow: inset 0 0 0 2px #8dbfa5; }
+  @media (max-width: 700px) { .intro .orb { display: none; } }
+
+  .method { background: var(--oat-light); }
+  .method .head { max-width: 780px; margin-bottom: clamp(28px, 4vw, 44px); }
+  .method h2 { font-size: clamp(1.9rem, 1.3rem + 2vw, 3rem); margin-bottom: 16px; }
+  .mgrid { display: grid; gap: 28px; align-items: start; }
+  @media (min-width: 1000px) { .mgrid { grid-template-columns: 1.25fr 1fr; gap: 40px; } }
+  .table-card { padding: clamp(16px, 2.4vw, 26px); overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+  caption { text-align: left; font-weight: 800; font-size: 0.85rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tomato-deep); padding-bottom: 12px; }
+  th, td { text-align: left; padding: 12px 10px; border-top: 1px solid var(--line); vertical-align: top; }
+  thead th { border-top: 0; font-size: 0.82rem; color: var(--muted); font-weight: 700; }
+  tbody th { font-weight: 800; }
+  td { color: var(--slate); }
+  .pts { text-align: center; width: 70px; }
+  .pts span { display: inline-grid; place-items: center; min-width: 40px; height: 40px; border-radius: 50%; background: var(--butter); color: #3d2e0e; font-weight: 800; }
+  @media (max-width: 640px) {
+    thead { display: none; }
+    tbody tr { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; border-top: 1px solid var(--line); padding: 10px 0; }
+    tbody th, tbody td { border-top: 0; padding: 2px 4px; }
+    tbody td:last-child { grid-column: 1 / -1; font-size: 0.92rem; }
+    .pts { grid-row: 1; grid-column: 2; width: auto; }
+  }
+  .side h3, .limits h3 { font-size: 1.2rem; margin-bottom: 12px; }
+  .side h3 + ul { margin-bottom: 26px; }
+  .dots { list-style: none; padding: 0; display: grid; gap: 10px; }
+  .dots li { position: relative; padding-left: 22px; color: var(--slate); }
+  .dots li::before { content: ''; position: absolute; left: 0; top: 0.6em; width: 8px; height: 8px; border-radius: 50%; background: var(--tomato); }
+  .grades { list-style: none; padding: 0; display: grid; gap: 8px; }
+  .grades li { display: grid; grid-template-columns: 40px 72px 1fr; gap: 10px; align-items: center; }
+  .g { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: var(--oat-2); }
+  .g[data-g='A'], .g[data-g='B'] { background: var(--mint); color: var(--mint-ink); }
+  .g[data-g='C'] { background: var(--butter); color: #3d2e0e; }
+  .g[data-g='D'], .g[data-g='F'] { background: #fde3da; color: #8a2a12; }
+  .r { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tx { color: var(--slate); font-size: 0.95rem; }
+  .limits { margin-top: 28px; }
+  .reviewed { margin-top: 16px; }
+  /* print or save as PDF: only the result (WebsiteCheck.astro opens every check before printing) */
+  @media print {
+    :global(.site-header), :global(.site-footer), :global(.skip), :global(.crumbs), :global(.faq-section), :global(.section--tight),
+    .intro-copy, .facts, .method, .intro .orb { display: none !important; }
+    :global(body) { background: #fff !important; }
+    .intro { padding: 0; }
+  }
+</style>

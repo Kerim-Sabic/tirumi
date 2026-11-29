@@ -1,0 +1,132 @@
+{
+  "hero-wide": {
+    "width": 2048,
+    "height": 1152,
+    "widths": [
+      960,
+      1280,
+      1600,
+      2048
+    ]
+  },
+  "hero-tall": {
+    "width": 1152,
+    "height": 2048,
+    "widths": [
+      480,
+      720,
+      960,
+      1152
+    ]
+  },
+  "story-burger": {
+    "width": 1024,
+    "height": 1536,
+    "widths": [
+      360,
+      540,
+      720,
+      1024
+    ]
+  },
+  "story-cake": {
+    "width": 1024,
+    "height": 1536,
+    "widths": [
+      360,
+      540,
+      720,
+      1024
+    ]
+  },
+  "cat-drinks": {
+    "width": 1024,
+    "height": 1536,
+    "widths": [
+      400,
+      600,
+      800,
+      1024
+    ]
+  },
+  "cat-drinks-phone": {
+    "width": 1024,
+    "height": 768,
+    "widths": [
+      600,
+      800,
+      1024
+    ]
+  },
+  "cat-food": {
+    "width": 1024,
+    "height": 1536,
+    "widths": [
+      400,
+      600,
+      800,
+      1024
+    ]
+  },
+  "cat-food-phone": {
+    "width": 1024,
+    "height": 768,
+    "widths": [
+      600,
+      800,
+      1024
+    ]
+  },
+  "cat-desserts": {
+    "width": 1024,
+    "height": 1536,
+    "widths": [
+      400,
+      600,
+      800,
+      1024
+    ]
+  },
+  "cat-desserts-phone": {
+    "width": 1024,
+    "height": 768,
+    "widths": [
+      600,
+      800,
+      1024
+    ]
+  },
+  "order-table": {
+    "width": 1536,
+    "height": 1024,
+    "widths": [
+      640,
+      960,
+      1088,
+      1280,
+      1536
+    ]
+  },
+  "promise": {
+    "width": 1536,
+    "height": 1024,
+    "widths": [
+      640,
+      960,
+      1088,
+      1280,
+      1536
+    ]
+  },
+  "visit": {
+    "width": 1536,
+    "height": 1024,
+    "widths": [
+      640,
+      960,
+      1088,
+      1280,
+      1536
+    ]
+  }
+}

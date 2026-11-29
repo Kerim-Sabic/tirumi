@@ -1,0 +1,4 @@
+// The staff apps for Android: a waiter app and a kitchen app for each restaurant of the pack (see README.md).
+plugins {
+    id 'com.android.application' version '8.13.0' apply false
+}

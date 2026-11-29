@@ -1,0 +1,168 @@
+{
+  "source": "Made up for the fixture pack: no restaurant serves this menu at these prices.",
+  "categories": [
+    {
+      "name": "Antipasti",
+      "name_bs": "Predjela",
+      "name_ar": "المقبلات",
+      "sections": [
+        {
+          "name": "To Start",
+          "name_bs": "Za početak",
+          "name_ar": "للبداية",
+          "items": [
+            {
+              "name": "Bruschetta al Pomodoro",
+              "name_bs": "Bruschetta s paradajzom",
+              "name_ar": "بروسكيتا بالطماطم",
+              "description": "Grilled bread with tomato, garlic and basil.",
+              "description_bs": "Pečeni hljeb s paradajzom, bijelim lukom i bosiljkom.",
+              "description_ar": "خبز محمص مع الطماطم والثوم والريحان.",
+              "price": 8,
+              "cost": 2.1,
+              "station": "kitchen",
+              "meal_role": "starter",
+              "allergens": ["gluten"],
+              "dietary_tags": ["vegetarian", "vegan"],
+              "prep_minutes": 8,
+              "featured_rank": 2,
+              "featured_note": "Bread baked in the house each morning",
+              "featured_note_bs": "Hljeb pečemo svako jutro",
+              "featured_note_ar": "خبز نخبزه كل صباح"
+            },
+            {
+              "name": "Trout Carpaccio",
+              "name_bs": "Carpaccio od pastrmke",
+              "name_ar": "كارباتشيو السلمون المرقط",
+              "description": "Thin slices of river trout with lemon and capers.",
+              "description_bs": "Tanko rezana riječna pastrmka s limunom i kaparima.",
+              "description_ar": "شرائح رقيقة من سمك السلمون المرقط النهري مع الليمون والكبر.",
+              "price": 13,
+              "cost": 5,
+              "station": "kitchen",
+              "meal_role": "starter",
+              "allergens": ["fish"],
+              "dietary_tags": ["gluten_free", "dairy_free"],
+              "prep_minutes": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Primi",
+      "name_bs": "Tjestenine i rižoto",
+      "name_ar": "المعكرونة والريزوتو",
+      "sections": [
+        {
+          "name": "Pasta and Risotto",
+          "name_bs": "Tjestenina i rižoto",
+          "name_ar": "معكرونة وريزوتو",
+          "items": [
+            {
+              "name": "Tagliatelle ai Funghi",
+              "name_bs": "Tagliatelle s gljivama",
+              "name_ar": "تالياتيلي بالفطر",
+              "description": "Fresh egg pasta with forest mushrooms and parmesan.",
+              "description_bs": "Svježa tjestenina s jajima, šumskim gljivama i parmezanom.",
+              "description_ar": "معكرونة طازجة بالبيض مع فطر الغابة والبارميزان.",
+              "price": 16,
+              "cost": 5.4,
+              "station": "kitchen",
+              "meal_role": "main",
+              "allergens": ["gluten", "eggs", "dairy"],
+              "dietary_tags": ["vegetarian"],
+              "prep_minutes": 15,
+              "featured_rank": 1,
+              "featured_note": "Pasta rolled by hand",
+              "featured_note_bs": "Tjestenina se razvlači ručno",
+              "featured_note_ar": "معكرونة تُفرد باليد"
+            },
+            {
+              "name": "Risotto al Limone",
+              "name_bs": "Rižoto s limunom",
+              "name_ar": "ريزوتو بالليمون",
+              "description": "Carnaroli rice with lemon, butter and parmesan.",
+              "description_bs": "Carnaroli riža s limunom, maslacem i parmezanom.",
+              "description_ar": "أرز كارنارولي مع الليمون والزبدة والبارميزان.",
+              "price": 15,
+              "cost": 4.8,
+              "station": "kitchen",
+              "meal_role": "main",
+              "allergens": ["dairy"],
+              "dietary_tags": ["vegetarian", "gluten_free"],
+              "prep_minutes": 20
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Dolci",
+      "name_bs": "Deserti",
+      "name_ar": "الحلويات",
+      "sections": [
+        {
+          "name": "Desserts",
+          "name_bs": "Deserti",
+          "name_ar": "حلويات",
+          "items": [
+            {
+              "name": "Panna Cotta",
+              "name_bs": "Panna cotta",
+              "name_ar": "بانا كوتا",
+              "description": "Vanilla cream with a sauce of forest berries.",
+              "description_bs": "Krema od vanilije sa sosom od šumskog voća.",
+              "description_ar": "كريمة الفانيليا مع صلصة توت الغابة.",
+              "price": 7,
+              "cost": 1.9,
+              "station": "kitchen",
+              "meal_role": "dessert",
+              "allergens": ["dairy"],
+              "dietary_tags": ["vegetarian", "gluten_free"],
+              "prep_minutes": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Drinks",
+      "name_bs": "Pića",
+      "name_ar": "المشروبات",
+      "sections": [
+        {
+          "name": "Coffee and Water",
+          "name_bs": "Kafa i voda",
+          "name_ar": "القهوة والماء",
+          "items": [
+            {
+              "name": "Espresso",
+              "name_bs": "Espresso",
+              "name_ar": "إسبريسو",
+              "price": 2.5,
+              "cost": 0.5,
+              "station": "bar",
+              "meal_role": "hot_drink",
+              "allergens": [],
+              "dietary_tags": ["vegan", "gluten_free"],
+              "prep_minutes": 2
+            },
+            {
+              "name": "Still Water",
+              "name_bs": "Negazirana voda",
+              "name_ar": "مياه غير غازية",
+              "price": 3,
+              "cost": 0.6,
+              "station": "bar",
+              "meal_role": "cold_drink",
+              "allergens": [],
+              "dietary_tags": ["vegan", "gluten_free"],
+              "prep_minutes": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

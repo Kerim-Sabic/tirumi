@@ -1,0 +1,38 @@
+{
+  "captchaResult": "CAPTCHA_NOT_NEEDED",
+  "kind": "pagespeedonline#result",
+  "id": "https://www.trattoria-lucca.test/",
+  "loadingExperience": {
+    "id": "https://www.trattoria-lucca.test/",
+    "metrics": {
+      "CUMULATIVE_LAYOUT_SHIFT_SCORE": { "percentile": 12, "distributions": [], "category": "AVERAGE" },
+      "EXPERIMENTAL_TIME_TO_FIRST_BYTE": { "percentile": 1400, "distributions": [], "category": "AVERAGE" },
+      "FIRST_CONTENTFUL_PAINT_MS": { "percentile": 2100, "distributions": [], "category": "AVERAGE" },
+      "INTERACTION_TO_NEXT_PAINT": { "percentile": 180, "distributions": [], "category": "FAST" },
+      "LARGEST_CONTENTFUL_PAINT_MS": { "percentile": 3120, "distributions": [], "category": "AVERAGE" }
+    },
+    "overall_category": "AVERAGE",
+    "initial_url": "https://www.trattoria-lucca.test/"
+  },
+  "lighthouseResult": {
+    "requestedUrl": "https://www.trattoria-lucca.test/",
+    "finalUrl": "https://www.trattoria-lucca.test/",
+    "lighthouseVersion": "12.8.2",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/140.0.0.0 Safari/537.36",
+    "configSettings": { "emulatedFormFactor": "mobile", "formFactor": "mobile", "locale": "en-US", "onlyCategories": ["performance", "accessibility", "best-practices", "seo"] },
+    "audits": {
+      "largest-contentful-paint": { "id": "largest-contentful-paint", "score": 0.31, "numericValue": 5234.7, "displayValue": "5.2 s" },
+      "cumulative-layout-shift": { "id": "cumulative-layout-shift", "score": 0.95, "numericValue": 0.0412, "displayValue": "0.041" },
+      "total-blocking-time": { "id": "total-blocking-time", "score": 0.52, "numericValue": 455.5, "displayValue": "460 ms" },
+      "first-contentful-paint": { "id": "first-contentful-paint", "score": 0.6, "numericValue": 2810.2, "displayValue": "2.8 s" },
+      "speed-index": { "id": "speed-index", "score": 0.7, "numericValue": 4400.1, "displayValue": "4.4 s" }
+    },
+    "categories": {
+      "performance": { "id": "performance", "title": "Performance", "score": 0.47 },
+      "accessibility": { "id": "accessibility", "title": "Accessibility", "score": 0.86 },
+      "best-practices": { "id": "best-practices", "title": "Best Practices", "score": 0.96 },
+      "seo": { "id": "seo", "title": "SEO", "score": 0.92 }
+    }
+  },
+  "analysisUTCTimestamp": "2026-11-29T10:00:00.000Z"
+}

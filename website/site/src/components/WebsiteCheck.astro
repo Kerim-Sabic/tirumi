@@ -1,0 +1,503 @@
+---
+/**
+ * The website check's form and results: the site's one island. Without JavaScript the
+ * form shows a message instead (<noscript>). The words come from the page's copy as an
+ * inert JSON block; the server returns ids and values only (src/grader/contract.ts).
+ *
+ * Results, top to bottom: the overall score ring with the grade; a ring per category with
+ * what it means for guests; "Fix these first" (the failing checks that would raise the score
+ * most, each with its points); every check, grouped and expandable, with Core Web Vitals as
+ * gauges. One colour scale everywhere (green good, amber improve, red fix), always with an
+ * icon and a word. Printable (the page's print styles keep only the result).
+ */
+import type { Lang } from '../routes';
+import { languages } from '../routes';
+import type { ToolPage } from '../content/types';
+
+interface Props { lang: Lang; c: ToolPage; ctaHref: string; serviceHref: string; selfHref: string }
+const { lang, c, ctaHref, serviceHref, selfHref } = Astro.props;
+const data = JSON.stringify({
+  lang: lang === 'en' ? 'en-GB' : languages[lang].htmlLang,
+  progress: c.progress,
+  results: c.results,
+  errors: c.errors,
+  categories: c.categories,
+  checks: c.checks,
+});
+---
+<div class="wc" data-wc>
+  <form class="wc-form card" action={selfHref} method="get" novalidate data-wc-form>
+    <label for="wc-url" class="wc-label">{c.form.label}</label>
+    <div class="wc-row">
+      <input
+        id="wc-url" name="url" type="text" inputmode="url" autocomplete="url" spellcheck="false" autocapitalize="off"
+        placeholder={c.form.placeholder} required maxlength="2048" aria-describedby="wc-hint wc-error"
+      />
+      <button class="btn btn--primary" type="submit" data-wc-submit>
+        <span class="wc-spin" aria-hidden="true"></span>
+        <span data-wc-label data-idle={c.form.submit} data-busy={c.form.checking}>{c.form.submit}</span>
+      </button>
+    </div>
+    <p id="wc-hint" class="wc-hint">{c.form.hint}</p>
+    <p id="wc-error" class="wc-error" role="alert" data-wc-error hidden></p>
+    <noscript><p class="wc-nojs">{c.form.noJs}</p></noscript>
+    <p class="wc-privacy">{c.form.privacy}</p>
+  </form>
+
+  <p class="visually-hidden" role="status" aria-live="polite" data-wc-live></p>
+
+  <section class="wc-results" aria-labelledby="wc-results-title" data-wc-results hidden>
+    <div class="wc-top card">
+      <div class="wc-ring-big" data-wc-big></div>
+      <div class="wc-head">
+        <h2 id="wc-results-title" tabindex="-1">{c.results.title}</h2>
+        <p class="wc-site" data-wc-site></p>
+        <p class="wc-summary" data-wc-summary></p>
+        <p class="wc-meta" data-wc-meta></p>
+        <p class="wc-note" data-wc-note hidden></p>
+        <div class="wc-actions">
+          <button type="button" class="btn btn--soft btn--sm" data-wc-print>{c.results.print}</button>
+          <button type="button" class="btn btn--soft btn--sm" data-wc-share data-copied={c.results.copied}>{c.results.share}</button>
+          <button type="button" class="btn btn--soft btn--sm" data-wc-again>{c.results.again}</button>
+        </div>
+      </div>
+    </div>
+    <ul class="wc-cats" data-wc-cats></ul>
+    <section class="wc-first card" aria-labelledby="wc-first-title">
+      <h2 id="wc-first-title">{c.results.fixFirst}</h2>
+      <p class="wc-first-intro">{c.results.fixFirstIntro}</p>
+      <ol class="wc-first-list" data-wc-first></ol>
+    </section>
+    <h2 class="wc-all-title">{c.results.allChecks}</h2>
+    <div class="wc-groups" data-wc-groups></div>
+    <aside class="wc-cta" aria-labelledby="wc-cta-title">
+      <span class="orb orb--tomato" style="width:70px;height:70px;right:6%;top:-26px" aria-hidden="true"></span>
+      <h2 id="wc-cta-title">{c.cta.title}</h2>
+      <p>{c.cta.text}</p>
+      <div class="btns">
+        <a class="btn btn--primary" href={ctaHref}>{c.cta.primary}</a>
+        <a class="btn btn--soft" href={serviceHref}>{c.cta.secondary}</a>
+      </div>
+    </aside>
+  </section>
+  <script type="application/json" id="wc-copy" set:html={data.replace(/</g, '\\u003c')} />
+</div>
+
+<script>
+  import { CHECKS, CATEGORY_ORDER, scoreOf } from '../grader/contract';
+  import type { CategoryId, CheckResult, ErrorBody, SiteReport, SpeedReport, Status } from '../grader/contract';
+
+  type Words = { name: string; why: string; pass: string; improve: string; fail: string; steps: string[] };
+  type Tone = 'good' | 'mid' | 'bad' | 'none';
+  interface Copy {
+    lang: string;
+    progress: Record<'site' | 'speed' | 'speedSlow' | 'done', string>;
+    results: Record<string, string> & {
+      status: Record<Status, string>; fields: Record<string, string>; menuKinds: Record<string, string>; months: string[];
+      gain: { one: string; few: string; many: string }; gauge: { good: string; mid: string; poor: string };
+    };
+    errors: Record<string, string>;
+    categories: Record<CategoryId, { name: string; text: string; guests: Record<'good' | 'mid' | 'bad', string> }>;
+    checks: Record<string, Words>;
+  }
+
+  const root = document.querySelector<HTMLElement>('[data-wc]');
+  if (root) start(root);
+
+  function start(root: HTMLElement) {
+    const copy = JSON.parse(document.getElementById('wc-copy')!.textContent!) as Copy;
+    const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const form = $<HTMLFormElement>('[data-wc-form]');
+    const input = $<HTMLInputElement>('#wc-url');
+    const submit = $<HTMLButtonElement>('[data-wc-submit]');
+    const label = $('[data-wc-label]');
+    const errorEl = $('[data-wc-error]');
+    const live = $('[data-wc-live]');
+    const results = $('[data-wc-results]');
+    const R = copy.results;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''));
+    const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
+    const dec = (n: number, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toString().replace('.', R.decimal);
+    const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${R.and} ${xs[xs.length - 1]}`);
+    const stamp = (iso: string) => {
+      const d = new Date(iso);
+      const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      return fill(R.dateFormat, { d: d.getDate(), month: R.months[d.getMonth()], y: d.getFullYear(), time });
+    };
+    // Bosnian has three plural forms (1 bod, 2 boda, 5 bodova); English uses one/many.
+    const gainText = (n: number) => {
+      const one = n % 10 === 1 && n % 100 !== 11;
+      const few = n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14);
+      return fill(one ? R.gain.one : few ? R.gain.few : R.gain.many, { n });
+    };
+    const toneOfScore = (v: number): Tone => (v >= 80 ? 'good' : v >= 50 ? 'mid' : 'bad');
+    const toneOfStatus: Record<Status, Tone> = { pass: 'good', improve: 'mid', fail: 'bad', skip: 'none' };
+    const wordOfTone: Record<Tone, string> = { good: R.status.pass, mid: R.status.improve, bad: R.status.fail, none: R.status.skip };
+    const ICON: Record<Tone, string> = {
+      good: '<path d="M4 8.5l2.6 2.6L12.2 5.4"/>',
+      mid: '<path d="M8 3.8v5.4"/><circle cx="8" cy="12" r=".6"/>',
+      bad: '<path d="M4.8 4.8l6.4 6.4M11.2 4.8l-6.4 6.4"/>',
+      none: '<path d="M4.5 8h7"/>',
+    };
+    const chip = (t: Tone, word = wordOfTone[t]) =>
+      `<span class="st" data-t="${t}"><svg viewBox="0 0 16 16" aria-hidden="true">${ICON[t]}</svg>${esc(word)}</span>`;
+    /** an SVG ring; `v` 0-100 or null while pending */
+    const ring = (v: number | null, size: number, stroke: number, inner: string) => {
+      const r = (size - stroke) / 2;
+      const c = 2 * Math.PI * r;
+      const t = v === null ? 'none' : toneOfScore(v);
+      const off = v === null ? c : c * (1 - v / 100);
+      return `<span class="ring" data-t="${t}" style="width:${size}px;height:${size}px"><svg viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle class="trk" cx="${size / 2}" cy="${size / 2}" r="${r}" stroke-width="${stroke}"/><circle class="val" cx="${size / 2}" cy="${size / 2}" r="${r}" stroke-width="${stroke}" stroke-dasharray="${c}" stroke-dashoffset="${reduced ? off : c}" data-off="${off}" transform="rotate(-90 ${size / 2} ${size / 2})"/></svg><span class="in">${inner}</span></span>`;
+    };
+    /** fill rings once they are in the page: from empty to their value (static with reduced motion) */
+    const animate = (scope: HTMLElement) => {
+      if (reduced) return;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        scope.querySelectorAll<SVGCircleElement>('circle.val[data-off]').forEach((el) => {
+          el.style.strokeDashoffset = el.dataset.off!;
+          el.removeAttribute('data-off');
+        });
+      }));
+    };
+
+    function valueText(c: CheckResult): string {
+      if (c.value === undefined) return '';
+      if (c.unit === 's') return `${dec(c.value)} s`;
+      if (c.unit === 'ms') return `${Math.round(c.value)} ms`;
+      if (c.unit === undefined) return dec(c.value, 2);
+      return String(Math.round(c.value));
+    }
+    const itemsText = (c: CheckResult) => list((c.items ?? []).map((x) => R.fields[x] ?? R.menuKinds[x] ?? x));
+    const sentence = (c: CheckResult) => (c.status === 'skip' ? R.status.skip : fill(copy.checks[c.id][c.status], { value: valueText(c), items: itemsText(c) }));
+
+    // Core Web Vitals as gauges: good / needs work / poor zones on a fixed scale.
+    function gauge(c: CheckResult, field: boolean): string {
+      if (c.value === undefined) return '';
+      const spec = c.id === 'speed-lcp' ? { a: 2.5, b: 4, max: 6, f: (n: number) => `${dec(n)} s` }
+        : c.id === 'speed-cls' ? { a: 0.1, b: 0.25, max: 0.4, f: (n: number) => dec(n, 2) }
+        : c.id === 'speed-responsiveness' ? (field ? { a: 200, b: 500, max: 800, f: (n: number) => `${n} ms` } : { a: 200, b: 600, max: 1000, f: (n: number) => `${n} ms` })
+        : null;
+      if (!spec) return '';
+      const pct = (n: number) => Math.min(100, (n / spec.max) * 100);
+      const at = Math.max(1.5, Math.min(98.5, pct(c.value)));
+      return `<div class="gauge" aria-hidden="true"><div class="zones"><i data-t="good" style="width:${pct(spec.a)}%"></i><i data-t="mid" style="width:${pct(spec.b) - pct(spec.a)}%"></i><i data-t="bad" style="width:${100 - pct(spec.b)}%"></i><b style="left:${at}%"></b></div><div class="glabels"><span style="width:${pct(spec.a)}%">${esc(R.gauge.good)} ≤ ${spec.f(spec.a)}</span><span style="width:${pct(spec.b) - pct(spec.a)}%">${esc(R.gauge.mid)}</span><span>${esc(R.gauge.poor)} &gt; ${spec.f(spec.b)}</span></div></div>`;
+    }
+
+    let run = 0;
+    let site: SiteReport | null = null;
+    let speed: SpeedReport | null = null;
+    let speedState: 'pending' | 'done' | 'failed' = 'pending';
+    let slowTimer = 0;
+    let controller: AbortController | null = null;
+
+    function setBusy(busy: boolean) {
+      submit.disabled = busy;
+      submit.toggleAttribute('data-busy', busy);
+      label.textContent = busy ? label.dataset.busy! : label.dataset.idle!;
+      input.setAttribute('aria-busy', String(busy));
+    }
+    function showError(body: ErrorBody | null) {
+      const code = body?.error ?? 'server_error';
+      errorEl.textContent = fill(copy.errors[code] ?? copy.errors.server_error, { status: body?.status ?? '' });
+      errorEl.hidden = false;
+      input.setAttribute('aria-invalid', 'true');
+    }
+    async function getJson<T>(url: string, signal: AbortSignal): Promise<{ ok: true; data: T } | { ok: false; body: ErrorBody | null }> {
+      try {
+        const res = await fetch(url, { signal, headers: { Accept: 'application/json' } });
+        const body = await res.json().catch(() => null);
+        if (res.ok && body && !body.error) return { ok: true, data: body as T };
+        return { ok: false, body: body as ErrorBody | null };
+      } catch (e) {
+        if ((e as Error).name === 'AbortError') throw e;
+        return { ok: false, body: null };
+      }
+    }
+
+    async function check(raw: string) {
+      const value = raw.trim();
+      errorEl.hidden = true;
+      input.removeAttribute('aria-invalid');
+      if (!value) { showError({ error: 'invalid_url' }); input.focus(); return; }
+      controller?.abort();
+      controller = new AbortController();
+      const mine = ++run;
+      site = null; speed = null; speedState = 'pending';
+      window.clearTimeout(slowTimer);
+      setBusy(true);
+      live.textContent = copy.progress.site;
+      const q = encodeURIComponent(value);
+      const page = new URL(location.href);
+      page.searchParams.set('url', value);
+      history.replaceState(null, '', page);
+
+      const speedP = getJson<SpeedReport>(`/api/website-check/speed?url=${q}`, controller.signal);
+      let siteRes;
+      try { siteRes = await getJson<SiteReport>(`/api/website-check?url=${q}`, controller.signal); } catch { return; }
+      if (mine !== run) return;
+      if (!siteRes.ok) {
+        controller.abort();
+        setBusy(false);
+        results.hidden = true;
+        showError(siteRes.body);
+        live.textContent = errorEl.textContent ?? '';
+        input.focus();
+        return;
+      }
+      site = siteRes.data;
+      results.hidden = false;
+      render();
+      $('#wc-results-title').focus();
+      live.textContent = copy.progress.speed;
+      slowTimer = window.setTimeout(() => { if (speedState === 'pending' && mine === run) live.textContent = copy.progress.speedSlow; }, 12000);
+
+      let speedRes;
+      try { speedRes = await speedP; } catch { return; }
+      if (mine !== run) return;
+      window.clearTimeout(slowTimer);
+      if (speedRes.ok) { speed = speedRes.data; speedState = 'done'; } else { speedState = 'failed'; }
+      render();
+      setBusy(false);
+      live.textContent = `${copy.progress.done} ${$('[data-wc-summary]').textContent}`;
+    }
+
+    function render() {
+      if (!site) return;
+      const checks = [...site.checks, ...(speed?.checks ?? [])];
+      const settled = speedState !== 'pending';
+      const score = scoreOf(checks);
+      const field = !!speed?.fieldData;
+
+      // the overall ring
+      $('[data-wc-big]').innerHTML = ring(settled ? score.total : null, 168, 16,
+        settled ? `<b class="letter">${score.grade}</b><small><b>${score.total}</b> ${esc(R.scoreOutOf)}</small>` : '<b class="letter">…</b>');
+      $('[data-wc-site]').textContent = site.finalUrl;
+      $('[data-wc-summary]').textContent = settled ? fill(R.summary, { grade: score.grade, score: score.total }) : R.speedPending;
+      const meta = [fill(R.checkedAt, { date: stamp(site.checkedAt) })];
+      if (speed) meta.push(field ? R.fieldData : R.labData);
+      $('[data-wc-meta]').textContent = meta.join(' · ');
+      const note = $('[data-wc-note]');
+      const notes: string[] = [];
+      if (site.cached) notes.push(R.cached);
+      if (speedState === 'failed') notes.push(copy.errors.speed_unavailable);
+      note.textContent = notes.join(' ');
+      note.hidden = notes.length === 0;
+
+      // a ring per category, with what it means for guests
+      $('[data-wc-cats]').innerHTML = CATEGORY_ORDER.map((cat) => {
+        const v = score.categories[cat];
+        const C = copy.categories[cat];
+        const pending = cat === 'speed' && !settled;
+        if (v === undefined) {
+          return `<li class="cat"><a href="#wc-g-${cat}">${ring(null, 64, 7, pending ? '…' : '–')}<span class="cn">${esc(C.name)}</span><span class="cg">${esc(pending ? R.speedPending : copy.errors.speed_unavailable)}</span></a></li>`;
+        }
+        const t = toneOfScore(v);
+        return `<li class="cat"><a href="#wc-g-${cat}">${ring(v, 64, 7, `<b>${v}</b>`)}<span class="cn">${esc(C.name)}</span>${chip(t)}<span class="cg">${esc(C.guests[t as 'good' | 'mid' | 'bad'])}</span></a></li>`;
+      }).join('');
+
+      // fix these first: what each failing check would add to the total if it passed
+      const gainOf = (c: CheckResult) => scoreOf(checks.map((x) => (x === c ? { ...x, status: 'pass' as Status } : x))).total - score.total;
+      const todo = checks.filter((c) => c.status === 'fail' || c.status === 'improve').map((c) => ({ c, g: gainOf(c) }));
+      const first = todo.filter((x) => x.g > 0).sort((a, b) => b.g - a.g || (a.c.status === 'fail' ? -1 : 1)).slice(0, 5);
+      const gains = new Map(todo.map((x) => [x.c.id, x.g]));
+      $('[data-wc-first]').innerHTML = first.length
+        ? first.map(({ c, g }, i) => {
+          const w = copy.checks[c.id];
+          return `<li class="fx" data-t="${toneOfStatus[c.status]}"><span class="fx-n" aria-hidden="true">${i + 1}</span><div class="fx-b"><div class="fx-h"><h3>${esc(w.name)}</h3><span class="gain">${esc(gainText(g))}</span></div>${chip(toneOfStatus[c.status], R.status[c.status])}<p class="fx-what">${esc(sentence(c))}</p><p class="why"><b>${esc(R.whyLabel)}:</b> ${esc(w.why)}</p><p class="steps-t">${esc(R.stepsLabel)}</p><ol class="steps">${w.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol></div></li>`;
+        }).join('')
+        : `<li class="fx none">${chip('good')} <p>${esc(R.nothingToFix)}</p></li>`;
+
+      // every check, grouped, the ones to fix first; passes closed
+      const order: Record<Status, number> = { fail: 0, improve: 1, pass: 2, skip: 3 };
+      $('[data-wc-groups]').innerHTML = CATEGORY_ORDER.map((cat) => {
+        const mine = checks.filter((c) => CHECKS[c.id].category === cat).sort((a, b) => order[a.status] - order[b.status]);
+        const pending = cat === 'speed' && !settled;
+        const v = score.categories[cat];
+        const toFix = mine.filter((c) => c.status === 'fail' || c.status === 'improve').length;
+        const rows = mine.map((c) => {
+          const w = copy.checks[c.id];
+          const t = toneOfStatus[c.status];
+          const g = gains.get(c.id) ?? 0;
+          // timings and scores read at a glance; counts and lengths are in the sentence
+          const val = c.unit === 's' || c.unit === 'ms' || c.unit === 'score' || (c.unit === undefined && c.value !== undefined) ? valueText(c) : '';
+          return `<details class="chk" data-t="${t}"${c.status === 'pass' || c.status === 'skip' ? '' : ' open'}><summary>${chip(t, R.status[c.status])}<span class="cname">${esc(w.name)}</span>${val ? `<span class="cval">${esc(val)}</span>` : ''}</summary><div class="cbody"><p>${esc(sentence(c))}</p>${gauge(c, field)}<p class="why"><b>${esc(R.whyLabel)}:</b> ${esc(w.why)}</p>${c.status === 'fail' || c.status === 'improve' ? `<p class="steps-t">${esc(R.stepsLabel)}${g > 0 ? ` <span class="gain">${esc(gainText(g))}</span>` : ''}</p><ol class="steps">${w.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}</div></details>`;
+        }).join('');
+        const extra = pending ? `<p class="pending"><span class="wc-dots" aria-hidden="true"><i></i><i></i><i></i></span> ${esc(R.speedPending)}</p>`
+          : (!mine.length ? `<p class="pending">${esc(copy.errors.speed_unavailable)}</p>` : '');
+        return `<section class="grp card" id="wc-g-${cat}"><header>${ring(v ?? null, 44, 5, v === undefined ? '–' : `<b>${v}</b>`)}<div><h3>${esc(copy.categories[cat].name)}</h3><p class="grp-text">${esc(copy.categories[cat].text)}</p></div>${toFix ? `<span class="tofix">${esc(fill(R.toFix, { n: toFix }))}</span>` : ''}</header>${rows}${extra}</section>`;
+      }).join('');
+      animate(results);
+    }
+
+    form.addEventListener('submit', (e) => { e.preventDefault(); void check(input.value); });
+    $('[data-wc-again]').addEventListener('click', () => {
+      controller?.abort(); run++; setBusy(false); results.hidden = true; input.value = '';
+      const page = new URL(location.href); page.searchParams.delete('url'); history.replaceState(null, '', page);
+      input.focus(); form.scrollIntoView({ block: 'center' });
+    });
+    $('[data-wc-print]').addEventListener('click', () => window.print());
+    // a printed result shows every check open
+    addEventListener('beforeprint', () => root.querySelectorAll('details').forEach((d) => { d.dataset.wasOpen = String(d.open); d.open = true; }));
+    addEventListener('afterprint', () => root.querySelectorAll('details').forEach((d) => { d.open = d.dataset.wasOpen === 'true'; }));
+    const share = $<HTMLButtonElement>('[data-wc-share]');
+    share.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(location.href); const t = share.textContent; share.textContent = share.dataset.copied!; live.textContent = share.dataset.copied!; setTimeout(() => { share.textContent = t; }, 2000); } catch { /* clipboard off: the address bar has the link */ }
+    });
+    const pre = new URL(location.href).searchParams.get('url');
+    if (pre) { input.value = pre; void check(pre); }
+  }
+</script>
+
+<style>
+  .wc { position: relative; z-index: 1; }
+  .wc [hidden] { display: none !important; }
+  .wc-form { padding: clamp(20px, 3vw, 30px); max-width: 760px; }
+  .wc-label { display: block; font-weight: 800; font-size: 1.05rem; margin-bottom: 10px; }
+  .wc-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .wc-row input {
+    flex: 1 1 260px; min-width: 0; font: inherit; font-weight: 600; font-size: 1.05rem; color: var(--ink); background: #fff;
+    border: 2px solid var(--line); border-radius: 999px; padding: 0 22px; min-height: 56px;
+  }
+  .wc-row input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4px rgba(242, 100, 61, 0.25); }
+  .wc-row input[aria-invalid='true'] { border-color: var(--tomato-deep); }
+  .wc-row .btn { min-height: 56px; flex: 0 0 auto; }
+  @media (max-width: 520px) { .wc-row .btn { flex: 1 1 100%; } }
+  .wc-spin { display: none; width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid rgba(255, 255, 255, 0.45); border-top-color: #fff; animation: wc-spin 0.8s linear infinite; }
+  [data-busy] .wc-spin { display: inline-block; }
+  .btn[disabled] { opacity: 0.85; cursor: progress; transform: none; }
+  @keyframes wc-spin { to { transform: rotate(360deg); } }
+  .wc-hint { margin-top: 10px; font-size: 0.9rem; color: var(--muted); }
+  .wc-error { margin-top: 12px; font-weight: 700; color: #8a2a12; background: #fde3da; padding: 10px 14px; border-radius: 14px; }
+  .wc-nojs { margin-top: 12px; font-weight: 700; background: var(--butter); color: #3d2e0e; padding: 12px 16px; border-radius: 14px; }
+  .wc-privacy { margin-top: 14px; font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; }
+
+  /* one colour scale everywhere: good / improve / fix (text colours reach WCAG AA on their chips) */
+  .wc-results {
+    --good: #3e9a6f; --good-ink: #1d5c3f; --good-bg: #d8efe2;
+    --mid: #b8790f; --mid-ink: #6e4600; --mid-bg: #ffe9b0; /* amber 3.4:1 on cream, as graphics need 3:1 */
+    --bad: #c23e1c; --bad-ink: #94290f; --bad-bg: #fde0d6;
+    margin-top: clamp(32px, 5vw, 56px); display: grid; gap: 18px;
+  }
+  .wc-results :global(.st) { display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; font-weight: 800; padding: 3px 10px 3px 6px; border-radius: 999px; background: var(--oat); color: var(--slate); line-height: 1.4; white-space: nowrap; }
+  .wc-results :global(.st svg) { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .wc-results :global(.st circle) { fill: currentColor; }
+  .wc-results :global(.st[data-t='good']) { background: var(--good-bg); color: var(--good-ink); }
+  .wc-results :global(.st[data-t='mid']) { background: var(--mid-bg); color: var(--mid-ink); }
+  .wc-results :global(.st[data-t='bad']) { background: var(--bad-bg); color: var(--bad-ink); }
+
+  .wc-results :global(.ring) { position: relative; display: inline-grid; place-items: center; flex: none; }
+  .wc-results :global(.ring svg) { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .wc-results :global(.ring .trk) { fill: none; stroke: var(--oat-2); }
+  .wc-results :global(.ring .val) { fill: none; stroke: var(--muted); stroke-linecap: round; transition: stroke-dashoffset 1.1s cubic-bezier(0.22, 0.8, 0.3, 1); }
+  .wc-results :global(.ring[data-t='good'] .val) { stroke: var(--good); }
+  .wc-results :global(.ring[data-t='mid'] .val) { stroke: var(--mid); }
+  .wc-results :global(.ring[data-t='bad'] .val) { stroke: var(--bad); }
+  .wc-results :global(.ring .in) { position: relative; text-align: center; line-height: 1; font-weight: 800; color: var(--ink); }
+
+  .wc-top { display: grid; gap: 22px 36px; align-items: center; }
+  @media (min-width: 760px) { .wc-top { grid-template-columns: auto 1fr; } }
+  .wc-ring-big { justify-self: start; }
+  .wc-ring-big :global(.letter) { display: block; font-size: 3.6rem; letter-spacing: -0.04em; }
+  .wc-ring-big :global(small) { display: block; margin-top: 6px; font-size: 0.85rem; font-weight: 600; color: var(--slate); }
+  .wc-ring-big :global(small b) { font-size: 1.05rem; font-weight: 800; color: var(--ink); }
+  .wc-head h2 { font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.2rem); }
+  .wc-head h2:focus { outline: none; }
+  .wc-site { margin-top: 6px; font-weight: 700; overflow-wrap: anywhere; }
+  .wc-summary { margin-top: 6px; font-size: 1.15rem; font-weight: 700; }
+  .wc-meta { margin-top: 6px; font-size: 0.88rem; color: var(--muted); }
+  .wc-note { margin-top: 10px; font-size: 0.9rem; background: var(--oat-light); padding: 10px 14px; border-radius: 14px; }
+  .wc-actions { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .wc-cats { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+  .wc-cats :global(.cat a) {
+    display: grid; grid-template-columns: 64px 1fr; grid-template-rows: auto auto 1fr; column-gap: 14px; row-gap: 4px; height: 100%;
+    background: var(--cream); border-radius: 22px; padding: 16px; box-shadow: var(--shadow-sm); text-decoration: none; color: inherit;
+  }
+  .wc-cats :global(.cat a:hover) { box-shadow: var(--shadow-sm), inset 0 0 0 2px var(--line); }
+  .wc-cats :global(.cat .ring) { grid-row: 1 / span 3; align-self: start; font-size: 1.15rem; }
+  .wc-cats :global(.cn) { font-weight: 800; line-height: 1.25; }
+  .wc-cats :global(.cat .st) { justify-self: start; }
+  .wc-cats :global(.cg) { font-size: 0.88rem; color: var(--slate); line-height: 1.45; }
+
+  .wc-first { padding: clamp(20px, 3vw, 32px); }
+  .wc-first h2, .wc-all-title { font-size: clamp(1.5rem, 1.15rem + 1vw, 2rem); }
+  .wc-all-title { margin-top: 18px; }
+  .wc-first-intro { margin-top: 6px; color: var(--muted); }
+  .wc-first-list { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 14px; }
+  .wc-first-list :global(.fx) { display: grid; grid-template-columns: 40px 1fr; gap: 14px; padding: 18px; border-radius: 20px; background: var(--oat-light); border-left: 6px solid var(--muted); }
+  .wc-first-list :global(.fx[data-t='bad']) { border-left-color: var(--bad); }
+  .wc-first-list :global(.fx[data-t='mid']) { border-left-color: var(--mid); }
+  .wc-first-list :global(.fx.none) { display: flex; align-items: center; gap: 10px; border-left-color: var(--good); }
+  .wc-first-list :global(.fx-n) { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--cream); font-weight: 800; }
+  .wc-first-list :global(.fx-h) { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; margin-bottom: 6px; }
+  .wc-first-list :global(.fx-h h3) { font-size: 1.12rem; }
+  .wc-first-list :global(.fx-what) { margin-top: 8px; font-weight: 600; font-size: 1rem; line-height: 1.5; }
+  @media (max-width: 520px) { .wc-first-list :global(.fx) { grid-template-columns: 1fr; padding: 16px; } .wc-first-list :global(.fx-n) { width: 30px; height: 30px; font-size: 0.9rem; } .wc-first-list :global(.fx-what) { font-size: 0.95rem; } }
+  .wc-results :global(.gain) { text-transform: none; letter-spacing: 0; font-size: 0.85rem; font-weight: 800; color: var(--good-ink); background: var(--good-bg); padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+  .wc-results :global(.why) { margin-top: 6px; font-size: 0.9rem; color: var(--slate); }
+  .wc-results :global(.steps-t) { margin-top: 10px; font-size: 0.82rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tomato-deep); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .wc-results :global(.steps) { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; font-size: 0.92rem; color: var(--ink); }
+
+  .wc-groups { display: grid; gap: 18px; }
+  @media (min-width: 1000px) { .wc-groups { grid-template-columns: 1fr 1fr; align-items: start; } }
+  .wc-groups :global(.grp) { padding: clamp(18px, 2.6vw, 26px); scroll-margin-top: 110px; }
+  .wc-groups :global(.grp header) { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; }
+  @media (max-width: 520px) { .wc-groups :global(.grp header) { display: grid; grid-template-columns: 44px 1fr; column-gap: 12px; row-gap: 6px; } .wc-groups :global(.grp header .tofix) { grid-column: 2; justify-self: start; } }
+  .wc-groups :global(.grp header > div) { flex: 1; min-width: 0; }
+  .wc-groups :global(.grp header .ring) { font-size: 0.9rem; }
+  .wc-groups :global(.grp h3) { font-size: 1.15rem; }
+  .wc-groups :global(.tofix) { font-size: 0.78rem; font-weight: 800; color: var(--bad-ink); background: var(--bad-bg); padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+  .wc-groups :global(.grp-text) { margin-top: 2px; font-size: 0.88rem; color: var(--muted); }
+  .wc-groups :global(.chk) { border-top: 1px solid var(--line); }
+  .wc-groups :global(.chk summary) { list-style: none; cursor: pointer; display: flex; gap: 10px; align-items: center; padding: 12px 28px 12px 0; position: relative; font-weight: 700; }
+  .wc-groups :global(.chk summary::-webkit-details-marker) { display: none; }
+  .wc-groups :global(.chk summary::after) { content: ''; position: absolute; right: 6px; top: 50%; width: 8px; height: 8px; border-right: 2px solid var(--slate); border-bottom: 2px solid var(--slate); transform: translateY(-70%) rotate(45deg); transition: transform 0.2s; }
+  .wc-groups :global(.chk[open] summary::after) { transform: translateY(-30%) rotate(-135deg); }
+  .wc-groups :global(.chk summary:focus-visible) { outline: 3px solid var(--tomato-deep); outline-offset: 2px; border-radius: 8px; }
+  .wc-groups :global(.cname) { flex: 1; min-width: 0; font-size: 0.97rem; }
+  .wc-groups :global(.cval) { font-size: 0.85rem; font-weight: 800; color: var(--slate); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .wc-groups :global(.cbody) { padding: 0 0 14px; font-size: 0.93rem; color: var(--slate); }
+  .wc-groups :global(.pending) { padding: 12px 0 2px; border-top: 1px solid var(--line); color: var(--slate); display: flex; gap: 10px; align-items: center; }
+  .wc-groups :global(.wc-dots) { display: inline-flex; gap: 5px; align-items: center; }
+  .wc-groups :global(.wc-dots i) { width: 9px; height: 9px; border-radius: 50%; background: var(--tomato); animation: wc-pulse 1.2s ease-in-out infinite; }
+  .wc-groups :global(.wc-dots i:nth-child(2)) { background: var(--butter); animation-delay: 0.15s; }
+  .wc-groups :global(.wc-dots i:nth-child(3)) { background: var(--mint); animation-delay: 0.3s; }
+  @keyframes wc-pulse { 0%, 100% { opacity: 0.35; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1); } }
+  @media (max-width: 520px) { .wc-groups :global(.chk summary) { flex-wrap: wrap; } .wc-groups :global(.cname) { flex-basis: 100%; order: 3; } }
+
+  /* Core Web Vitals gauge */
+  .wc-groups :global(.gauge) { margin: 12px 0 6px; }
+  .wc-groups :global(.zones) { position: relative; display: flex; height: 12px; border-radius: 99px; overflow: visible; }
+  .wc-groups :global(.zones i) { display: block; height: 100%; }
+  .wc-groups :global(.zones i:first-child) { border-radius: 99px 0 0 99px; }
+  .wc-groups :global(.zones i:nth-child(3)) { border-radius: 0 99px 99px 0; }
+  .wc-groups :global(.zones i[data-t='good']) { background: var(--good); }
+  .wc-groups :global(.zones i[data-t='mid']) { background: var(--mid); }
+  .wc-groups :global(.zones i[data-t='bad']) { background: var(--bad); }
+  .wc-groups :global(.zones b) { position: absolute; top: -5px; width: 6px; height: 22px; margin-left: -3px; border-radius: 3px; background: var(--ink); box-shadow: 0 0 0 2px var(--cream); }
+  .wc-groups :global(.glabels) { display: flex; margin-top: 6px; font-size: 0.75rem; font-weight: 700; color: var(--slate); }
+  .wc-groups :global(.glabels span) { flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 4px; }
+  .wc-groups :global(.glabels span:last-child) { flex: 1; text-align: right; padding-right: 0; }
+
+  .wc-cta { position: relative; background: var(--butter); border-radius: 32px; padding: clamp(28px, 4vw, 48px); box-shadow: var(--shadow), inset 0 -6px 0 rgba(0, 0, 0, 0.05); }
+  .wc-cta h2 { font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.3rem); max-width: 22em; }
+  .wc-cta p { margin: 14px 0 24px; color: #3d3420; max-width: 44em; }
+  @media (max-width: 600px) { .wc-cta .orb { display: none; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wc-results :global(.ring .val), .wc-groups :global(.chk summary::after) { transition: none; }
+    .wc-spin, .wc-groups :global(.wc-dots i) { animation: none; }
+  }
+
+  /* print: the result only, every check open (the page's print rules hide the rest) */
+  @media print {
+    .wc-form, .wc-actions, .wc-cta { display: none !important; }
+    .wc-results { margin-top: 0; }
+    .wc-results :global(.card), .wc-cats :global(.cat a) { box-shadow: none !important; border: 1px solid #ccc; break-inside: avoid; }
+    .wc-groups { grid-template-columns: 1fr !important; }
+    .wc-groups :global(.chk summary::after) { display: none; }
+    .wc-first-list :global(.fx), .wc-groups :global(.chk) { break-inside: avoid; }
+  }
+</style>

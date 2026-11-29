@@ -1,0 +1,46 @@
+---
+/**
+ * <Seo>: title, description, absolute self canonical, reciprocal hreflang incl. x-default,
+ * Open Graph and Twitter per language, robots, JSON-LD.
+ */
+import { brand } from '../brand';
+import { alternates, languages, routes, url, type Lang, type RouteId } from '../routes';
+
+interface Props {
+  id: RouteId | '404';
+  lang: Lang;
+  title: string;
+  description: string;
+  jsonld?: object | null;
+}
+const { id, lang, title, description, jsonld } = Astro.props;
+const indexable = id !== '404' && routes[id].index;
+const canonical = id === '404' ? null : url(id, lang);
+const alts = id === '404' ? [] : alternates(id);
+const ogImage = indexable ? `${brand.site}/og/${lang}/${id}.jpg` : `${brand.site}/og/${lang}/home.jpg`;
+const otherLocales = id === '404' ? [] : alts.filter((a) => a.hreflang !== 'x-default' && a.href !== canonical);
+const localeOf = (href: string) =>
+  Object.values(languages).find((l) => l.live && href.startsWith(`${brand.site}${l.prefix}/`) && l.prefix !== '')?.ogLocale ??
+  languages.en.ogLocale;
+---
+<title>{title}</title>
+<meta name="description" content={description} />
+{indexable ? <meta name="robots" content="index, follow, max-image-preview:large" /> : <meta name="robots" content="noindex, follow" />}
+{canonical && indexable && <link rel="canonical" href={canonical} />}
+{indexable && alts.map((a) => <link rel="alternate" hreflang={a.hreflang} href={a.href} />)}
+<meta property="og:type" content={id === 'home' ? 'website' : 'article'} />
+<meta property="og:site_name" content={brand.name} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+{canonical && <meta property="og:url" content={canonical} />}
+<meta property="og:locale" content={languages[lang].ogLocale} />
+{otherLocales.map((a) => <meta property="og:locale:alternate" content={localeOf(a.href)} />)}
+<meta property="og:image" content={ogImage} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content={title} />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={ogImage} />
+{jsonld && <script type="application/ld+json" set:html={JSON.stringify(jsonld).replace(/</g, String.fromCharCode(92) + 'u003c')} />}

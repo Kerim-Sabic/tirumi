@@ -1,0 +1,26 @@
+# Netlify settings for the site (base directory: website/site/). Not deployed yet.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# The website check (src/grader, README). Env: PSI_API_KEY (optional), GRADER_DAILY_CAP, GRADER_SALT.
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+[[headers]]
+  for = "/_astro/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"

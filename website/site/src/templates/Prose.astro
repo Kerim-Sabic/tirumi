@@ -1,0 +1,115 @@
+---
+/** About, privacy and imprint. */
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import { copy } from '../content';
+import { path, url, type Lang } from '../routes';
+import { graph, webPage, breadcrumbs, organization } from '../lib/schema';
+import { brand } from '../brand';
+
+interface Props { id: 'about' | 'privacy' | 'imprint'; lang: Lang }
+const { id, lang } = Astro.props;
+const t = copy(lang);
+const page = t[id];
+const pageUrl = url(id, lang);
+const crumbs = [{ name: t.ui.breadcrumbHome, id: 'home' as const }, { name: page.name, id }];
+const nodes: object[] = [
+  { ...webPage(pageUrl, page.meta.title, page.meta.description, lang), '@type': id === 'about' ? 'AboutPage' : 'WebPage' },
+  breadcrumbs(crumbs, lang),
+];
+if (id === 'about') nodes.push(organization(lang));
+const jsonld = graph(nodes);
+const imprint = id === 'imprint' ? t.imprint : null;
+const prose = id !== 'imprint' ? t[id] : null;
+---
+<Base id={id} lang={lang} title={page.meta.title} description={page.meta.description} jsonld={jsonld}>
+  <section class="intro">
+    <div class="wrap">
+      <Breadcrumbs items={crumbs} lang={lang} />
+      <div class="layout" data-kind={id}>
+        <div class="main">
+          <h1>{page.h1}</h1>
+          {prose?.lede && <p class="lede">{prose.lede}</p>}
+          {imprint && <p class="lede">{imprint.lede}</p>}
+          {prose?.updated && <p class="updated small muted">{prose.updated}</p>}
+          {imprint && (
+            <>
+              <dl class="card fields">
+                {imprint.fields.map((f) => (
+                  <div>
+                    <dt>{f.label}</dt>
+                    <dd>{f.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          )}
+          <div class="prose">
+            {(prose?.sections ?? imprint?.sections ?? []).map((s) => (
+              <>
+                <h2>{s.h2}</h2>
+                {s.paras.map((p) => <p>{p}</p>)}
+              </>
+            ))}
+          </div>
+          {id === 'about' && (
+            <p class="cta"><a class="btn btn--primary" href={path('contact', lang)}>{t.ui.bookDemo}</a></p>
+          )}
+        </div>
+        {id === 'about' && (
+          <aside class="name-card" aria-label={t.about.sections[0].h2}>
+            <div class="pair-orbs" aria-hidden="true">
+              <span class="o o-ti"><b>ti</b></span>
+              <span class="o o-mi"><b>mi</b></span>
+            </div>
+            <p class="word" aria-hidden="true">ti<span> + </span>mi<span> = </span>tirumi</p>
+            <dl>
+              <div><dt>ti</dt><dd>{lang === 'bs' ? 'ti, gost' : 'you, the guest'}</dd></div>
+              <div><dt>mi</dt><dd>{lang === 'bs' ? 'mi, lokal' : 'we, the venue'}</dd></div>
+            </dl>
+            <dl class="facts">
+              <div><dt>{lang === 'bs' ? 'Napravljeno u' : 'Built in'}</dt><dd>{brand.builtIn[lang]}</dd></div>
+              <div><dt>{lang === 'bs' ? 'Jezici menija' : 'Menu languages'}</dt><dd>Bosanski · English · <span lang="ar" dir="rtl">العربية</span></dd></div>
+              <div><dt>{lang === 'bs' ? 'Kontakt' : 'Talk to'}</dt><dd>{brand.contact.person} · <a href={`mailto:${brand.contact.email}`}>{brand.contact.email}</a></dd></div>
+            </dl>
+          </aside>
+        )}
+      </div>
+    </div>
+  </section>
+  <div class="section--tight"></div>
+</Base>
+<style>
+  .intro { padding: clamp(24px, 4vw, 48px) 0 0; }
+  h1 { font-size: clamp(2.3rem, 1.4rem + 3.2vw, 4.2rem); margin-bottom: 20px; max-width: 16em; }
+  .updated { margin-top: 10px; }
+  .layout { display: grid; gap: 40px; }
+  @media (min-width: 980px) { .layout[data-kind='about'] { grid-template-columns: 1.5fr 1fr; gap: 56px; } }
+  .fields { display: grid; gap: 0; max-width: 720px; padding: 8px 26px; margin: 26px 0 0; }
+  .fields div { display: grid; gap: 4px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .fields div:last-child { border-bottom: 0; }
+  @media (min-width: 640px) { .fields div { grid-template-columns: 15em 1fr; gap: 16px; } }
+  dt { font-weight: 700; } dd { margin: 0; color: var(--slate); }
+  .cta { margin-top: 36px; }
+  .name-card {
+    background: var(--cream); border-radius: 32px; padding: 40px 36px 32px; box-shadow: var(--shadow);
+    align-self: start; position: sticky; top: 120px;
+  }
+  .pair-orbs { display: flex; justify-content: center; margin-bottom: 28px; }
+  .o { width: 132px; height: 132px; border-radius: 50%; display: grid; place-items: center; font-size: 2.6rem; font-weight: 800; letter-spacing: -0.04em; }
+  .o-ti { background: radial-gradient(circle at 32% 28%, #ffffff, #f6ecdf 55%, #dccbb8); color: var(--ink); box-shadow: 0 18px 30px -14px rgba(120, 90, 60, 0.45); z-index: 1; }
+  .o-mi { background: radial-gradient(circle at 32% 28%, #ff9a78, #f2643d 55%, #c94a28); color: #fff; margin-left: -26px; box-shadow: 0 18px 30px -14px rgba(160, 60, 30, 0.6); }
+  .name-card dl { margin: 0; display: grid; gap: 0; }
+  .name-card dl div { display: grid; grid-template-columns: 56px 1fr; padding: 12px 0; border-top: 1px solid var(--line); align-items: baseline; }
+  .name-card dt { font-weight: 800; font-size: 1.2rem; }
+  .name-card dd { margin: 0; color: var(--slate); font-weight: 600; }
+  .word { margin: -6px 0 22px; font-weight: 800; font-size: 1.6rem; letter-spacing: -0.045em; text-align: center; line-height: 1; }
+  .word span { color: var(--muted); font-weight: 600; }
+  .name-card .facts { margin-top: 22px; padding: 6px 20px; background: var(--oat-light); border-radius: 20px; }
+  .name-card .facts div { grid-template-columns: 1fr; gap: 2px; padding: 12px 0; }
+  .name-card .facts div:first-child { border-top: 0; }
+  .name-card .facts dt { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tomato-deep); }
+  .name-card .facts dd { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+  .name-card .facts a { text-decoration-color: var(--line); }
+  @media (max-width: 979px) { .name-card { position: static; max-width: 420px; } }
+</style>

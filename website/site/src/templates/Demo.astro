@@ -1,0 +1,83 @@
+---
+import Base from '../layouts/Base.astro';
+import Screen from '../components/Screen.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import { copy } from '../content';
+import { path, url, type Lang } from '../routes';
+import { graph, webPage, breadcrumbs } from '../lib/schema';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = copy(lang);
+const d = t.demo;
+const pageUrl = url('demo', lang);
+const crumbs = [{ name: t.ui.breadcrumbHome, id: 'home' as const }, { name: d.name, id: 'demo' as const }];
+const jsonld = graph([webPage(pageUrl, d.meta.title, d.meta.description, lang), breadcrumbs(crumbs, lang)]);
+---
+<Base id="demo" lang={lang} title={d.meta.title} description={d.meta.description} jsonld={jsonld}>
+  <section class="intro">
+    <div class="wrap">
+      <Breadcrumbs items={crumbs} lang={lang} />
+      <div class="intro-copy">
+        <span class="chip">{d.eyebrow}</span>
+        <h1>{d.h1}</h1>
+        <p class="lede">{d.lede}</p>
+        <div class="btns"><a class="btn btn--primary" href={path('contact', lang)}>{d.cta}</a></div>
+      </div>
+      <figure class="pair">
+        <div class="pa"><Screen shot={d.pairs[0].a} lang={lang} eager caption={false} sizes="(min-width: 720px) 260px, 60vw" /></div>
+        <div class="pb"><Screen shot={d.pairs[0].b} lang={lang} eager caption={false} sizes="(min-width: 1240px) 820px, 92vw" /></div>
+        <figcaption>{d.pairs[0].caption} <span class="demo-tag">{t.ui.demoLabel}</span></figcaption>
+      </figure>
+    </div>
+  </section>
+  <section class="section">
+    <div class="wrap cols">
+      <div class="card">
+        <h2>{d.tryTitle}</h2>
+        <ol class="try">{d.tryList.map((x) => <li>{x}</li>)}</ol>
+      </div>
+      <div class="how">
+        <h2>{d.howTitle}</h2>
+        {d.howParas.map((p) => <p class="lede">{p}</p>)}
+        <a class="btn btn--primary" href={path('contact', lang)}>{d.cta}</a>
+      </div>
+    </div>
+  </section>
+  <section class="section--tight">
+    <div class="wrap">
+      <figure class="pair rev">
+        <div class="pa"><Screen shot={d.pairs[1].a} lang={lang} caption={false} sizes="(min-width: 720px) 260px, 60vw" /></div>
+        <div class="pb"><Screen shot={d.pairs[1].b} lang={lang} caption={false} sizes="(min-width: 1240px) 820px, 92vw" /></div>
+        <figcaption>{d.pairs[1].caption} <span class="demo-tag">{t.ui.demoLabel}</span></figcaption>
+      </figure>
+    </div>
+  </section>
+  <div class="section--tight"></div>
+</Base>
+<style>
+  .intro { padding: clamp(24px, 4vw, 48px) 0 0; }
+  .intro-copy { max-width: 860px; }
+  h1 { font-size: clamp(2.3rem, 1.4rem + 3.4vw, 4.4rem); margin: 20px 0; }
+  .intro .lede { margin-bottom: 28px; }
+  .pair { margin: 48px 0 0; display: grid; gap: 24px; align-items: center; }
+  .pair figcaption { font-size: 0.88rem; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .pa :global(.phone) { max-width: 260px; margin: 0 auto; }
+  @media (min-width: 900px) {
+    .pair { grid-template-columns: 260px 1fr; gap: 40px; }
+    .pair.rev .pa { order: 2; }
+    .pair.rev { grid-template-columns: 1fr 260px; }
+    .pair figcaption { grid-column: 1 / -1; order: 3; }
+  }
+  .cols { display: grid; gap: 32px; align-items: start; }
+  @media (min-width: 920px) { .cols { grid-template-columns: 1.1fr 1fr; gap: 56px; } }
+  h2 { font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.3rem); margin-bottom: 18px; }
+  .try { padding: 0; list-style: none; counter-reset: s; display: grid; gap: 14px; }
+  .try li { counter-increment: s; position: relative; padding-left: 46px; font-weight: 600; }
+  .try li::before {
+    content: counter(s); position: absolute; left: 0; top: -2px; width: 32px; height: 32px; border-radius: 50%;
+    display: grid; place-items: center; background: var(--butter); font-weight: 800; font-size: 0.9rem;
+  }
+  .how .lede { margin-bottom: 16px; }
+  .how .btn { margin-top: 12px; }
+</style>

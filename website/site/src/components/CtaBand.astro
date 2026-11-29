@@ -1,0 +1,30 @@
+---
+import { path, type Lang } from '../routes';
+interface Props { lang: Lang; title: string; text: string; primary: string; secondary?: string }
+const { lang, title, text, primary, secondary } = Astro.props;
+---
+<section class="section cta-band" style="padding-top:clamp(16px,3vw,40px)" aria-labelledby="cta-title">
+  <div class="wrap">
+    <div class="box">
+      <span class="orb orb--tomato" style="width:84px;height:84px;right:7%;top:-30px" aria-hidden="true"></span>
+      <span class="orb orb--mint" style="width:46px;height:46px;right:16%;bottom:-18px" aria-hidden="true"></span>
+      <div class="inner">
+        <h2 id="cta-title">{title}</h2>
+        <p class="lede">{text}</p>
+        <div class="btns">
+          <a class="btn btn--primary" href={path('contact', lang)}>{primary}</a>
+          {secondary && <a class="btn btn--soft" href={path('demo', lang)}>{secondary}</a>}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<style>
+  .box {
+    position: relative; background: var(--butter); border-radius: 36px; padding: clamp(36px, 6vw, 72px);
+    box-shadow: var(--shadow), inset 0 -6px 0 rgba(0, 0, 0, 0.05);
+  }
+  .inner { position: relative; z-index: 1; max-width: 640px; }
+  .lede { color: #3d3420; margin: 16px 0 28px; }
+  @media (max-width: 600px) { .orb { display: none; } }
+</style>

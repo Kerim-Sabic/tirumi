@@ -1,0 +1,25 @@
+---
+/** The tirumi mark (a soft tomato tile with two dots: ti and mi) and the lowercase wordmark. */
+import { brand } from '../brand';
+interface Props { size?: number; withWord?: boolean }
+const { size = 26, withWord = true } = Astro.props;
+---
+<span class="logo">
+  <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="lg-tile" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#FF8A63" /><stop offset="1" stop-color="#E4522B" />
+      </linearGradient>
+    </defs>
+    <rect x="1" y="1" width="30" height="30" rx="9" fill="url(#lg-tile)" />
+    <rect x="1" y="1" width="30" height="30" rx="9" fill="none" stroke="rgba(0,0,0,.12)" stroke-width="1" />
+    <circle cx="11.5" cy="17" r="4.2" fill="#FFF7EE" />
+    <circle cx="20.5" cy="17" r="4.2" fill="#FFD36E" />
+  </svg>
+  {withWord && <span class="word">{brand.name}</span>}
+</span>
+<style>
+  .logo { display: inline-flex; align-items: center; gap: 9px; }
+  .word { font-weight: 800; font-size: 1.45rem; letter-spacing: -0.045em; line-height: 1; color: var(--ink); }
+  svg { flex: none; filter: drop-shadow(0 4px 6px rgba(194, 62, 28, 0.3)); }
+</style>

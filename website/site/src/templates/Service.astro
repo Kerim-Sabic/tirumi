@@ -1,0 +1,217 @@
+---
+import Base from '../layouts/Base.astro';
+import Screen from '../components/Screen.astro';
+import Faq from '../components/Faq.astro';
+import CtaBand from '../components/CtaBand.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import Feature from '../components/Feature.astro';
+import Icon, { type IconName } from '../components/Icon.astro';
+import { copy } from '../content';
+import { path, url, type Lang, type ServiceId } from '../routes';
+import { graph, softwareApp, webPage, breadcrumbs, faqPage } from '../lib/schema';
+import { isPhone } from '../lib/screens';
+
+interface Props { id: ServiceId; lang: Lang }
+const { id, lang } = Astro.props;
+const t = copy(lang);
+const s = t.services[id];
+const pageUrl = url(id, lang);
+const crumbs = [
+  { name: t.ui.breadcrumbHome, id: 'home' as const },
+  { name: s.name, id },
+];
+const jsonld = graph([
+  webPage(pageUrl, s.meta.title, s.meta.description, lang),
+  breadcrumbs(crumbs, lang),
+  { ...softwareApp(lang, t.home.meta.description) },
+  faqPage(s.faq, pageUrl, lang),
+]);
+const phone = isPhone(s.shot.screen);
+// Per page: an icon for each point (same order as the copy), how the points are laid out,
+// and the tone of the page's own feature section, so the pages do not share one rhythm.
+const ICONS: Record<ServiceId, IconName[]> = {
+  'digital-menu': ['qr', 'allergen', 'search', 'tag', 'key', 'tv'],
+  languages: ['globe', 'phone', 'rtl', 'translate', 'pencil'],
+  ordering: ['note', 'spark', 'progress', 'bell', 'split', 'card'],
+  kitchen: ['ticket', 'stations', 'list', 'undo', 'history', 'wifi'],
+  waiter: ['bell', 'table', 'monitor', 'map', 'key', 'home'],
+  analytics: ['chart', 'report', 'eye', 'spark', 'users', 'shield'],
+  reservations: ['rules', 'check', 'link', 'phone', 'chat'],
+  website: ['page', 'domain', 'code', 'search', 'bolt'],
+  till: ['receipt', 'check', 'flag', 'card'],
+};
+const LAYOUT: Record<ServiceId, 'cards' | 'list'> = {
+  'digital-menu': 'cards', languages: 'list', ordering: 'cards', kitchen: 'list', waiter: 'cards',
+  analytics: 'list', reservations: 'cards', website: 'list', till: 'cards',
+};
+const TONE: Record<ServiceId, 'plain' | 'mint' | 'ink' | 'butter'> = {
+  'digital-menu': 'plain', languages: 'mint', ordering: 'plain', kitchen: 'ink', waiter: 'mint',
+  analytics: 'plain', reservations: 'butter', website: 'plain', till: 'plain',
+};
+const icons = ICONS[id];
+const layout = LAYOUT[id];
+---
+<Base id={id} lang={lang} title={s.meta.title} description={s.meta.description} jsonld={jsonld}>
+  <section class="intro" data-phone={phone ? 'y' : 'n'}>
+    <div class="wrap">
+      <Breadcrumbs items={crumbs} lang={lang} />
+      <div class="intro-grid">
+        <div class="intro-copy">
+          <span class="chip">{s.eyebrow}</span>
+          <h1>{s.h1}</h1>
+          <p class="lede">{s.lede}</p>
+          <div class="btns">
+            <a class="btn btn--primary" href={path('contact', lang)}>{t.ui.bookDemo}</a>
+            <a class="btn btn--soft" href={path('demo', lang)}>{t.ui.tryDemo}</a>
+          </div>
+        </div>
+        <div class="intro-art">
+          <Screen shot={s.shot} lang={lang} eager sizes={phone ? '(min-width: 720px) 300px, 74vw' : '(min-width: 1240px) 1100px, 92vw'} />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <Feature f={s.feature} lang={lang} tone={TONE[id]} />
+
+  <section class:list={['section', 'points-sec', `pl-${layout}`]} aria-labelledby="points-title">
+    <div class="wrap">
+      <h2 id="points-title" class="sec-title">{s.pointsTitle}</h2>
+      <div class:list={['points', layout === 'cards' && 'grid', layout === 'cards' && (s.points.length === 4 ? 'grid--4' : 'grid--3')]}>
+        {s.points.map((p, i) => (
+          <div class:list={['point', layout === 'cards' && 'card']}>
+            <span class={`ic ic${i % 3}`}><Icon name={icons[i] ?? 'check'} /></span>
+            <div>
+              <h3>{p.title}</h3>
+              <p>{p.text}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  {s.second && (
+    <section class="section--tight second" aria-labelledby="second-title">
+      <div class="wrap second-grid" data-phone={isPhone(s.second.shot.screen) ? 'y' : 'n'}>
+        <div>
+          <h2 id="second-title">{s.second.h2}</h2>
+          <p class="lede">{s.second.text}</p>
+        </div>
+        <Screen shot={s.second.shot} lang={lang} sizes={isPhone(s.second.shot.screen) ? '(min-width: 720px) 300px, 74vw' : '(min-width: 1240px) 760px, 92vw'} />
+      </div>
+    </section>
+  )}
+
+  {s.sections && (
+    <section class="section--tight prose-sec">
+      <div class="wrap">
+        <div class="prose">
+          {s.sections.map((sec) => (
+            <>
+              <h2>{sec.h2}</h2>
+              {sec.paras.map((p) => <p>{p}</p>)}
+            </>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="section--tight limits-sec" aria-labelledby="limits-title">
+    <div class="wrap">
+      <div class="card limits">
+        <h2 id="limits-title">{s.limitsTitle}</h2>
+        <ul>{s.limits.map((l) => <li>{l}</li>)}</ul>
+      </div>
+    </div>
+  </section>
+
+  {id === 'website' && (
+    <section class="section--tight promo-sec" aria-labelledby="promo-title">
+      <div class="wrap">
+        <a class="promo" href={path('website-check', lang)}>
+          <span class="orb orb--mint" style="width:54px;height:54px;right:28px;top:-18px" aria-hidden="true"></span>
+          <span class="promo-k">{t['website-check'].eyebrow}</span>
+          <span id="promo-title" class="promo-t">{t['website-check'].promo.title}</span>
+          <span class="promo-x">{t['website-check'].promo.text}</span>
+          <span class="link-arrow">{t['website-check'].promo.link}</span>
+        </a>
+      </div>
+    </section>
+  )}
+
+  <Faq items={s.faq} title={s.faqTitle} />
+
+  <section class="section--tight related" aria-labelledby="related-title">
+    <div class="wrap">
+      <h2 id="related-title" class="sec-title">{t.ui.related}</h2>
+      <div class="grid grid--3">
+        {s.related.map((r) => (
+          <a class="card rel" href={path(r, lang)}>
+            <span class="ic ic0"><Icon name={ICONS[r][0]} /></span>
+            <h3>{t.services[r].name}</h3>
+            <p>{t.services[r].cardLine}</p>
+            <span class="link-arrow" aria-hidden="true">{t.ui.readMore}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <CtaBand lang={lang} title={t.home.cta.h2} text={t.home.cta.text} primary={t.home.cta.primary} secondary={t.home.cta.secondary} />
+</Base>
+
+<style>
+  .intro { padding: clamp(24px, 4vw, 48px) 0 clamp(24px, 4vw, 40px); }
+  .intro-grid { display: grid; gap: 40px; align-items: center; }
+  .intro h1 { font-size: clamp(2.3rem, 1.4rem + 3.4vw, 4.4rem); margin: 20px 0 20px; }
+  .intro .lede { margin-bottom: 30px; }
+  .intro-art { position: relative; display: flex; justify-content: center; }
+  .intro-art :global(.shot) { width: 100%; }
+  [data-phone='y'] .intro-art :global(.shot) { max-width: 320px; }
+  [data-phone='y'] .intro-art :global(figcaption) { justify-content: center; text-align: center; }
+  @media (min-width: 960px) {
+    [data-phone='y'] .intro-grid { grid-template-columns: 1.25fr 1fr; gap: 64px; }
+  }
+  [data-phone='n'] .intro-copy { max-width: 820px; }
+  [data-phone='n'] .intro-art { margin-top: 12px; }
+  [data-phone='n'] .intro-art .orb { display: none; }
+  .sec-title { margin-bottom: 32px; }
+  .grid--4 { grid-template-columns: 1fr; }
+  @media (min-width: 720px) { .grid--4 { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1100px) { .grid--4 { grid-template-columns: repeat(4, 1fr); } }
+  .point h3 { margin: 14px 0 6px; }
+  .point p { color: var(--slate); font-size: 0.98rem; }
+  .ic { display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; flex: none; }
+  .ic0 { background: #fde0d6; color: var(--tomato-deep); }
+  .ic1 { background: #ffefc4; color: #7a5500; }
+  .ic2 { background: #d9efe3; color: var(--mint-ink); }
+  .pl-list .points { display: grid; gap: 8px 48px; }
+  @media (min-width: 820px) { .pl-list .points { grid-template-columns: 1fr 1fr; } }
+  .pl-list .point { display: flex; gap: 18px; align-items: flex-start; padding: 18px 0; border-top: 1px solid var(--line); }
+  .pl-list .point h3 { margin: 4px 0 6px; }
+  .rel .ic { margin-bottom: 4px; }
+  .second-grid { display: grid; gap: 36px; align-items: center; }
+  .second-grid h2 { margin-bottom: 16px; }
+  @media (min-width: 960px) {
+    .second-grid[data-phone='y'] { grid-template-columns: 1.3fr 1fr; gap: 64px; }
+    .second-grid[data-phone='n'] { grid-template-columns: 1fr 1.7fr; gap: 56px; }
+  }
+  .second-grid[data-phone='y'] :global(.shot) { max-width: 320px; margin: 0 auto; }
+  .promo { position: relative; display: grid; gap: 8px; max-width: 920px; padding: clamp(24px, 3.4vw, 36px); border-radius: 28px; background: var(--ink); color: #e9ecf2; text-decoration: none; box-shadow: var(--shadow); }
+  .promo:hover { background: #26334a; }
+  .promo-k { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--butter); }
+  .promo-t { font-size: clamp(1.4rem, 1.1rem + 1vw, 1.9rem); font-weight: 800; letter-spacing: -0.03em; color: #fff; line-height: 1.15; }
+  .promo-x { color: #c5ccd8; max-width: 40em; }
+  .promo .link-arrow { margin-top: 6px; color: #fff; }
+  .limits { background: var(--oat-light); box-shadow: inset 0 0 0 2px rgba(31, 42, 59, 0.08); max-width: 920px; }
+  .limits h2 { font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); margin-bottom: 18px; }
+  .limits ul { list-style: none; display: grid; gap: 12px; }
+  .limits li { position: relative; padding-left: 30px; color: var(--slate); }
+  .limits li::before { content: ''; position: absolute; left: 0; top: 7px; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #fff1c4, #ffd36e 55%, #e0ab3f); }
+  .rel { text-decoration: none; display: flex; flex-direction: column; gap: 8px; transition: transform 0.15s ease; }
+  .rel:hover { transform: translateY(-3px); }
+  .rel p { color: var(--slate); font-size: 0.97rem; flex: 1; }
+  .rel .link-arrow { color: var(--tomato-deep); }
+</style>

@@ -1,0 +1,131 @@
+/*
+ * The look of this pack's restaurants (restaurants/README.md, "theme.css"):
+ * the colour tokens the app reads, for each venue, scoped by the slug that
+ * <VenueTheme> puts on <html>. Each venue's block is written by
+ * scripts/pack/theme.mjs; the command that made it is in the block.
+ */
+
+/* theme.mjs: zelena-basta — begin */
+/*
+ * Made by scripts/pack/theme.mjs on 2026-11-19 from:
+ *   --primary #b4532a --accent #9a6b14 --background warm --font fraunces --radius soft --look classic
+ * Run it again to change them; edit by hand only what it cannot say.
+ */
+@layer base {
+  :root[data-venue='zelena-basta'] {
+    --background:          40 33% 97%;  /* paper */
+    --foreground:          18 18% 13%;  /* ink */
+    --card:                40 33% 100%;
+    --card-foreground:     18 18% 13%;
+    --popover:             40 33% 100%;
+    --popover-foreground:  18 18% 13%;
+    --primary:             18 62% 44%;  /* buttons and links: 4.9:1 with white, 4.6:1 on paper */
+    --primary-foreground:  0 0% 100%;
+    --secondary:           40 25% 92%;
+    --secondary-foreground: 18 14% 20%;
+    --muted:               40 15% 94%;
+    --muted-foreground:    18 7% 42%;  /* 5.1:1 on paper */
+    --accent:              39 77% 33%;  /* allergens, "popular", warnings: 4.6:1 on paper */
+    --accent-foreground:   0 0% 100%;
+    --sale:                62 28% 32%;  /* 5.8:1 with white */
+    --sale-foreground:     0 0% 100%;
+    --border:              40 13% 89%;
+    --input:               40 13% 85%;
+    --ring:                18 62% 44%;
+
+    --hero-sage:           18 62% 44%;  /* the band: 4.9:1 with white */
+    --hero-sage-dark:      18 62% 34%;
+    --hero-sage-light:     18 62% 54%;
+    --sage:                18 62% 44%;
+    --sage-dark:           18 62% 35%;  /* a button's hover */
+    --sage-light:          18 24% 85%;
+    --gold:                39 77% 34%;
+    --gold-light:          39 67% 54%;
+    --cream:               40 33% 97%;
+    --cream-dark:          40 25% 92%;
+    --charcoal:            18 18% 13%;
+    --shadow-tint:         18 18% 13%;
+    --shadow-tint-strong:  18 14% 30%;
+    --hero-shade:          18 20% 18%;
+
+    --radius: 0.5rem;
+    /* Fraunces: soft modern serif. Fetched only on this venue's pages. */
+    --font-serif: 'Fraunces';
+  }
+}
+/* theme.mjs: zelena-basta — end */
+
+/* stari-mlin — begin */
+/*
+ * Stari Mlin wears the 'ristorante' look, which reads the --vi-* tokens
+ * besides the shared ones: stone, walnut, espresso, terracotta, olive,
+ * ochre, brass and the glow behind its arches. Written by hand: an ivory
+ * page, ink buttons, a river-green accent, square corners.
+ */
+@layer base {
+  :root[data-venue='stari-mlin'] {
+    --background: 42 28% 96%;          /* ivory */
+    --foreground: 210 18% 12%;         /* ink */
+    --card: 42 30% 99%;
+    --card-foreground: 210 18% 12%;
+    --popover: 42 30% 99%;
+    --popover-foreground: 210 18% 12%;
+
+    /* Buttons are ink, as on a printed menu: about 15:1 with ivory. */
+    --primary: 210 18% 14%;
+    --primary-foreground: 42 30% 97%;
+
+    --secondary: 40 22% 91%;
+    --secondary-foreground: 210 16% 15%;
+    --muted: 40 20% 92%;
+    --muted-foreground: 210 8% 36%;
+
+    /* River green for what must catch the eye (allergens, "popular"): about 6:1 on ivory. */
+    --accent: 168 45% 26%;
+    --accent-foreground: 42 30% 97%;
+
+    --sale: 30 55% 32%;
+    --sale-foreground: 42 30% 97%;
+
+    --border: 40 14% 86%;
+    --input: 40 14% 80%;
+    --ring: 210 18% 14%;
+    --radius: 0.25rem;
+
+    --font-serif: 'Cormorant Garamond';
+
+    /* The named colours shared screens use directly (the order bar, every button's hover). */
+    --sage: 210 18% 14%;
+    --sage-dark: 210 20% 9%;
+    --sage-light: 40 22% 91%;
+    --hero-sage: 210 20% 12%;
+    --hero-sage-dark: 210 20% 9%;
+    --hero-sage-light: 210 14% 22%;
+    --gold: 38 38% 55%;
+    --gold-light: 38 38% 75%;
+    --cream: 42 28% 96%;
+    --cream-dark: 40 22% 91%;
+    --charcoal: 210 18% 12%;
+
+    /* The 'ristorante' look's own pieces. */
+    --vi-stone: 38 20% 85%;
+    --vi-walnut: 25 28% 21%;
+    --vi-espresso: 210 20% 11%;
+    --vi-terracotta: 168 45% 28%;
+    --vi-olive: 80 18% 32%;
+    --vi-ochre: 38 58% 47%;
+    --vi-brass: 38 38% 52%;
+    --vi-glow: 42 100% 96%;
+  }
+
+  /* Cormorant's small x-height reads a size smaller than Lora at the same
+     font-size; the shared screens were sized for Lora. */
+  :root[data-venue='stari-mlin'] :is(h1, h2, h3, h4, h5, h6, .font-serif) {
+    font-size-adjust: 0.46;
+    /* Its figures are old-style by default; a price reads evenly in lining ones. */
+    font-variant-numeric: lining-nums;
+  }
+  /* Tailwind's tabular-nums resets the figure style on its own element. */
+  :root[data-venue='stari-mlin'] .tabular-nums { --tw-numeric-figure: lining-nums; }
+}
+/* stari-mlin — end */

@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+import { copy } from '../content';
+import { path, type Lang } from '../routes';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = copy(lang).thanks;
+---
+<Base id="thanks" lang={lang} title={t.meta.title} description={t.meta.description}>
+  <section class="section">
+    <div class="wrap box">
+      <span class="orb orb--mint" style="width:90px;height:90px;position:relative;display:block;margin-bottom:28px" aria-hidden="true"></span>
+      <h1>{t.h1}</h1>
+      <p class="lede">{t.text}</p>
+      <a class="btn btn--soft" href={path('home', lang)}>{t.back}</a>
+    </div>
+  </section>
+</Base>
+<style>
+  .box { max-width: 760px; }
+  h1 { font-size: clamp(2.2rem, 1.4rem + 3vw, 3.8rem); margin-bottom: 18px; }
+  .lede { margin-bottom: 28px; }
+</style>

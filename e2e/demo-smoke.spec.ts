@@ -1,0 +1,83 @@
+import { test, expect, type Page } from '@playwright/test';
+
+/**
+ * The offline demo (docs/demo-mode.md): the app with its database in the
+ * browser (PGlite in a web worker, src/demo/runtime.ts), seeded with Casa
+ * Demo. Opens its five doors one after another and checks each draws its
+ * screen with no error in the console.
+ *
+ * Not part of the normal run: it needs the demo build, not the e2e one, and
+ * runs only when E2E_DEMO_URL says where that build is served:
+ *
+ *   npm run build:demo -- --outDir dist-demo
+ *   npx vite preview --outDir dist-demo --port 4482 --strictPort
+ *   E2E_DEMO_URL=http://localhost:4482 npx playwright test e2e/demo-smoke.spec.ts --project=desktop --project=mobile-chrome
+ *
+ * It uses no stubs: every request the demo makes is answered in the page.
+ */
+const DEMO_URL = process.env.E2E_DEMO_URL ?? '';
+
+test.skip(!DEMO_URL, 'E2E_DEMO_URL is not set');
+test.use({ baseURL: DEMO_URL || undefined });
+
+/** Console errors and uncaught exceptions while the page is open. */
+function collectErrors(page: Page) {
+  const errors: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', (e) => errors.push(String(e)));
+  return errors;
+}
+
+/** Opens an address and waits for the demo's start-up screen to go (the first visit seeds the database). */
+async function open(page: Page, path: string) {
+  await page.goto(path);
+  await expect(page.locator('[data-demo-splash]')).toHaveCount(0, { timeout: 120_000 });
+}
+
+test('the demo opens the website, the menu, the kitchen, the waiter and the admin, with no errors', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors = collectErrors(page);
+
+  await test.step('the website', async () => {
+    await open(page, '/');
+    await expect(page).toHaveTitle(/tirumi/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    expect(errors).toEqual([]);
+    // The database worker writes to IndexedDB lazily (relaxedDurability in
+    // src/demo/backend/db.worker.ts). A full reload in the first second or two
+    // after seeding can cut that write off: the next page then throws
+    // "ErrnoError" and seeds again. A visitor moving by links never reloads;
+    // this test does, so it lets the first write finish.
+    await page.waitForTimeout(5_000);
+  });
+
+  await test.step('the guest menu', async () => {
+    await open(page, '/menu/casademo/');
+    await expect(page).toHaveTitle(/Casa Demo/);
+    await expect(page.getByRole('heading', { level: 1 }).first()).toContainText('Casa Demo');
+    await expect(page.getByRole('heading', { name: 'Our picks' })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  await test.step('the kitchen display, signed in as the demo staff', async () => {
+    await open(page, '/kitchen');
+    await expect(page).toHaveURL(/\/kitchen$/);
+    await expect(page.getByRole('heading', { name: 'New', exact: true })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  await test.step('the waiter screen', async () => {
+    await open(page, '/waiter');
+    await expect(page).toHaveURL(/\/waiter$/);
+    await expect(page.getByRole('heading', { name: 'My tables' })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  await test.step('the admin', async () => {
+    await open(page, '/admin');
+    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page).toHaveTitle(/^Dashboard · Casa Demo/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+});

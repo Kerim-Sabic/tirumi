@@ -1,0 +1,66 @@
+---
+/**
+ * A real product screen (Casa Demo, sample data) in a phone frame, a browser frame, or as a
+ * panel (a crop of one part of a screen). Below 720 px wide, a desktop screen with a
+ * phone-sized crop ("<id>--m") shows that crop instead, so the text stays readable.
+ */
+import { getImage } from 'astro:assets';
+import type { Shot } from '../content/types';
+import { screen, mobileCrop, kindOf } from '../lib/screens';
+import { copy } from '../content';
+import type { Lang } from '../routes';
+
+interface Props {
+  shot: Shot;
+  lang: Lang;
+  /** CSS sizes for the rendered image */
+  sizes?: string;
+  eager?: boolean;
+  caption?: boolean;
+  class?: string;
+}
+const { shot, lang, sizes, eager = false, caption = true, class: cls = '' } = Astro.props;
+const t = copy(lang);
+const kind = kindOf(shot.screen);
+const img = screen(shot.screen);
+const mob = mobileCrop(shot.screen);
+const widths = (kind === 'phone' ? [300, 520, 780] : [400, 640, 900, 1200, 1600]).filter((w) => w <= img.width);
+const mWidths = mob ? [360, 560, 780, 1000].filter((w) => w <= mob.width) : [];
+const defaultSizes = kind === 'phone' ? '(min-width: 720px) 300px, 70vw' : '(min-width: 1240px) 1100px, 92vw';
+const q = 72;
+const MQ = '(max-width: 719.98px)';
+const [avif, webp, mAvif, mWebp] = await Promise.all([
+  getImage({ src: img, format: 'avif', widths, quality: q }),
+  getImage({ src: img, format: 'webp', widths, quality: q }),
+  mob ? getImage({ src: mob, format: 'avif', widths: mWidths, quality: q }) : null,
+  mob ? getImage({ src: mob, format: 'webp', widths: mWidths, quality: q }) : null,
+]);
+const frame = kind === 'phone' ? 'phone' : kind === 'panel' ? 'panel' : 'browser';
+---
+<figure class:list={['shot', `shot--${kind}`, cls]}>
+  <div class={frame}>
+    <picture>
+      {mAvif && <source media={MQ} type="image/avif" srcset={mAvif.srcSet.attribute} sizes="92vw" />}
+      {mWebp && <source media={MQ} type="image/webp" srcset={mWebp.srcSet.attribute} sizes="92vw" />}
+      <source type="image/avif" srcset={avif.srcSet.attribute} sizes={sizes ?? defaultSizes} />
+      <source type="image/webp" srcset={webp.srcSet.attribute} sizes={sizes ?? defaultSizes} />
+      <img
+        src={webp.src}
+        width={img.width}
+        height={img.height}
+        alt={shot.alt}
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+        class:list={[mob && 'has-m']}
+        style={mob ? `--m-ar: ${mob.width} / ${mob.height}` : undefined}
+      />
+    </picture>
+  </div>
+  {caption && (
+    <figcaption><span>{shot.caption}</span> <span class="demo-tag">{t.ui.demoLabel}</span></figcaption>
+  )}
+</figure>
+<style>
+  /* the mobile crop has another aspect ratio than the width/height attributes */
+  @media (max-width: 719.98px) { img.has-m { height: auto; aspect-ratio: var(--m-ar); } }
+</style>

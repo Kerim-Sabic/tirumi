@@ -1,0 +1,12 @@
+---
+import { path, type Lang, type RouteId } from '../routes';
+interface Props { items: { name: string; id: RouteId }[]; lang: Lang; label?: string }
+const { items, lang, label = 'Breadcrumb' } = Astro.props;
+---
+<nav class="crumbs" aria-label={label}>
+  <ol>
+    {items.map((it, i) =>
+      i < items.length - 1 ? <li><a href={path(it.id, lang)}>{it.name}</a></li> : <li aria-current="page">{it.name}</li>,
+    )}
+  </ol>
+</nav>

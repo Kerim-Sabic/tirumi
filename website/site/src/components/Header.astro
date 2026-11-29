@@ -1,0 +1,125 @@
+---
+import Logo from './Logo.astro';
+import { copy } from '../content';
+import { langsOf, languages, path, serviceIds, type Lang, type RouteId } from '../routes';
+
+interface Props { id: RouteId | '404'; lang: Lang }
+const { id, lang } = Astro.props;
+const t = copy(lang);
+const other = (Object.keys(languages) as Lang[]).filter((l) => languages[l].live && l !== lang);
+const switchTo = other.map((l) => ({
+  lang: l,
+  href: id !== '404' && langsOf(id).includes(l) ? path(id, l) : path('home', l),
+  label: languages[l].label,
+  short: languages[l].short,
+}));
+const services = serviceIds.map((s) => ({ href: path(s, lang), name: t.services[s].name, line: t.services[s].cardLine, current: s === id }));
+---
+<header class="site-header">
+  <div class="bar">
+    <a href={path('home', lang)} class="home" aria-label={`tirumi, ${t.ui.breadcrumbHome}`}><Logo /></a>
+    <nav class="desk" aria-label={lang === 'bs' ? 'Glavni meni' : 'Main'}>
+      <details class="dd">
+        <summary>{t.ui.nav.services}</summary>
+        <div class="panel">
+          <p class="panel-title">{t.ui.servicesMenuTitle}</p>
+          <ul>
+            {services.map((s) => (
+              <li><a href={s.href} aria-current={s.current ? 'page' : undefined}><strong>{s.name}</strong><span>{s.line}</span></a></li>
+            ))}
+          </ul>
+        </div>
+      </details>
+      <a href={path('demo', lang)} aria-current={id === 'demo' ? 'page' : undefined}>{t.ui.nav.demo}</a>
+      <a href={path('about', lang)} aria-current={id === 'about' ? 'page' : undefined}>{t.ui.nav.about}</a>
+    </nav>
+    <div class="right">
+      {switchTo.map((s) => (
+        <a class="lang" href={s.href} hreflang={languages[s.lang].hreflang} lang={languages[s.lang].htmlLang}>
+          <span aria-hidden="true">{s.short}</span><span class="visually-hidden">{s.label}</span>
+        </a>
+      ))}
+      <a class="btn btn--dark btn--sm cta" href={path('contact', lang)}>{t.ui.bookDemo}</a>
+      <details class="mob">
+        <summary><span class="burger" aria-hidden="true"></span><span class="visually-hidden">{t.ui.nav.menu}</span></summary>
+        <div class="sheet">
+          <p class="panel-title">{t.ui.servicesMenuTitle}</p>
+          <ul>
+            {services.map((s) => <li><a href={s.href}>{s.name}</a></li>)}
+          </ul>
+          <ul class="sec">
+            <li><a href={path('demo', lang)}>{t.ui.nav.demo}</a></li>
+            <li><a href={path('about', lang)}>{t.ui.nav.about}</a></li>
+            <li><a href={path('contact', lang)}>{t.ui.nav.contact}</a></li>
+            {switchTo.map((s) => <li><a href={s.href} hreflang={languages[s.lang].hreflang} lang={languages[s.lang].htmlLang}>{s.label}</a></li>)}
+          </ul>
+          <a class="btn btn--primary" href={path('contact', lang)}>{t.ui.bookDemo}</a>
+        </div>
+      </details>
+    </div>
+  </div>
+</header>
+
+<style>
+  .site-header { position: sticky; top: 0; z-index: 50; padding: 14px var(--pad) 0; }
+  .bar {
+    max-width: calc(var(--wrap) + 40px); margin: 0 auto; height: 66px; display: flex; align-items: center; gap: 28px;
+    padding: 0 10px 0 22px; border-radius: 999px; background: rgba(255, 250, 244, 0.82);
+    backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2);
+    box-shadow: 0 12px 30px -20px rgba(80, 50, 20, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+  }
+  .home { text-decoration: none; display: inline-flex; }
+  .desk { display: flex; align-items: center; gap: 4px; }
+  .desk > a, .dd > summary {
+    font-weight: 600; font-size: 0.98rem; color: var(--slate); text-decoration: none; padding: 10px 14px; border-radius: 999px; cursor: pointer;
+  }
+  .desk > a:hover, .dd > summary:hover, .desk > a[aria-current='page'] { color: var(--ink); background: rgba(31, 42, 59, 0.06); }
+  .dd { position: relative; }
+  .dd > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; }
+  .dd > summary::-webkit-details-marker { display: none; }
+  .dd > summary::after { content: ''; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); }
+  .panel {
+    position: absolute; top: calc(100% + 14px); left: -20px; width: min(640px, 80vw); background: var(--cream);
+    border-radius: 24px; padding: 20px; box-shadow: var(--shadow), 0 0 0 1px var(--line);
+  }
+  .panel ul { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .panel a { display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px; text-decoration: none; }
+  .panel a:hover, .panel a[aria-current='page'] { background: var(--oat-light); }
+  .panel strong { font-size: 0.98rem; }
+  .panel span { font-size: 0.85rem; color: var(--muted); line-height: 1.35; }
+  .panel-title { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tomato-deep); margin: 2px 12px 10px; }
+  .right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .lang {
+    font-weight: 700; font-size: 0.85rem; text-decoration: none; min-width: 44px; height: 44px; display: grid; place-items: center;
+    border-radius: 999px; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line);
+  }
+  .lang:hover { background: var(--oat-light); }
+  .mob { display: none; }
+  .mob > summary { list-style: none; width: 48px; height: 48px; border-radius: 999px; display: grid; place-items: center; cursor: pointer; background: var(--ink); }
+  .mob > summary::-webkit-details-marker { display: none; }
+  .burger, .burger::before, .burger::after { display: block; width: 18px; height: 2px; background: var(--cream); border-radius: 2px; position: relative; }
+  .burger::before, .burger::after { content: ''; position: absolute; left: 0; }
+  .burger::before { top: -6px; } .burger::after { top: 6px; }
+  .mob[open] .burger { background: transparent; }
+  .mob[open] .burger::before { top: 0; transform: rotate(45deg); }
+  .mob[open] .burger::after { top: 0; transform: rotate(-45deg); }
+  .sheet {
+    position: absolute; left: var(--pad); right: var(--pad); top: 90px; background: var(--cream); border-radius: 26px;
+    padding: 22px; box-shadow: var(--shadow), 0 0 0 1px var(--line); max-height: calc(100vh - 110px); overflow: auto;
+  }
+  .sheet ul { list-style: none; display: grid; gap: 2px; margin-bottom: 14px; }
+  .sheet a:not(.btn) { display: block; padding: 11px 12px; border-radius: 12px; font-weight: 600; text-decoration: none; }
+  .sheet a:not(.btn):hover { background: var(--oat-light); }
+  .sheet .sec { border-top: 1px solid var(--line); padding-top: 12px; }
+  .sheet .btn { width: 100%; }
+  @media (max-width: 920px) {
+    .desk { display: none; }
+    .mob { display: block; }
+    .bar { gap: 12px; padding-right: 8px; }
+  }
+  @media (max-width: 520px) {
+    .cta { display: none; }
+    .site-header { padding-top: 10px; }
+    .bar { height: 62px; padding-left: 16px; }
+  }
+</style>

@@ -1,0 +1,130 @@
+---
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import { brand } from '../brand';
+import { copy } from '../content';
+import { path, url, type Lang } from '../routes';
+import { graph, webPage, breadcrumbs, organization } from '../lib/schema';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = copy(lang);
+const c = t.contact;
+const f = c.form;
+// the last sentence of the consent line links to the privacy notice
+const cut = f.consent.trimEnd().slice(0, -1).lastIndexOf('. ') + 1;
+const consentText = f.consent.slice(0, cut).trim();
+const consentLink = f.consent.slice(cut).trim();
+const pageUrl = url('contact', lang);
+const crumbs = [{ name: t.ui.breadcrumbHome, id: 'home' as const }, { name: c.name, id: 'contact' as const }];
+const jsonld = graph([
+  { ...webPage(pageUrl, c.meta.title, c.meta.description, lang), '@type': 'ContactPage' },
+  breadcrumbs(crumbs, lang),
+  organization(lang),
+]);
+---
+<Base id="contact" lang={lang} title={c.meta.title} description={c.meta.description} jsonld={jsonld}>
+  <section class="intro">
+    <div class="wrap">
+      <Breadcrumbs items={crumbs} lang={lang} />
+      <div class="layout">
+        <div class="side">
+          <span class="chip">{c.eyebrow}</span>
+          <h1>{c.h1}</h1>
+          <p class="lede">{c.lede}</p>
+          <div class="next">
+            <h2>{c.next.title}</h2>
+            <ol>{c.next.steps.map((s) => <li>{s}</li>)}</ol>
+          </div>
+          <div class="direct">
+            <h2>{c.direct.title}</h2>
+            <p>{c.direct.text}</p>
+            <p><span class="lbl">{c.direct.emailLabel}</span> <a href={`mailto:${brand.contact.email}`}>{brand.contact.email}</a></p>
+            <p><span class="lbl">{c.direct.phoneLabel}</span> <a href={brand.contact.phoneHref}>{brand.contact.phone}</a></p>
+          </div>
+        </div>
+        <form
+          class="card form"
+          name={brand.formName}
+          method="POST"
+          action={path('thanks', lang)}
+          data-netlify="true"
+          netlify-honeypot="company-website"
+        >
+          <input type="hidden" name="form-name" value={brand.formName} />
+          <input type="hidden" name="language" value={lang} />
+          <p class="visually-hidden" aria-hidden="true">
+            <label>Leave this empty <input name="company-website" tabindex="-1" autocomplete="off" /></label>
+          </p>
+          <div class="row">
+            <div class="field">
+              <label for="f-name">{f.name} <span class="req" aria-hidden="true">*</span><span class="visually-hidden">({f.required})</span></label>
+              <input id="f-name" name="name" autocomplete="name" required />
+            </div>
+            <div class="field">
+              <label for="f-venue">{f.venue} <span class="req" aria-hidden="true">*</span><span class="visually-hidden">({f.required})</span></label>
+              <input id="f-venue" name="venue" autocomplete="organization" required />
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="f-email">{f.email} <span class="req" aria-hidden="true">*</span><span class="visually-hidden">({f.required})</span></label>
+              <input id="f-email" name="email" type="email" autocomplete="email" required />
+            </div>
+            <div class="field">
+              <label for="f-city">{f.city}</label>
+              <input id="f-city" name="city" autocomplete="address-level2" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-phone">{f.phone}</label>
+            <input id="f-phone" name="phone" type="tel" autocomplete="tel" aria-describedby="f-phone-hint" />
+            <span class="hint" id="f-phone-hint">{f.phoneHint}</span>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="f-type">{f.venueType}</label>
+              <select id="f-type" name="venue-type">
+                <option value="">{f.choose}</option>
+                {f.venueTypes.map((o) => <option value={o.value}>{o.label}</option>)}
+              </select>
+            </div>
+            <div class="field">
+              <label for="f-heard">{f.heard} <span class="req" aria-hidden="true">*</span><span class="visually-hidden">({f.required})</span></label>
+              <select id="f-heard" name="heard-about-us" required>
+                <option value="">{f.choose}</option>
+                {f.heardOptions.map((o) => <option value={o.value}>{o.label}</option>)}
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-msg">{f.message}</label>
+            <textarea id="f-msg" name="message" rows="4" aria-describedby="f-msg-hint"></textarea>
+            <span class="hint" id="f-msg-hint">{f.messageHint}</span>
+          </div>
+          <p class="consent small muted">{consentText} <a href={path('privacy', lang)}>{consentLink}</a></p>
+          <button class="btn btn--primary" type="submit">{f.submit}</button>
+        </form>
+      </div>
+    </div>
+  </section>
+  <div class="section--tight"></div>
+</Base>
+<style>
+  .intro { padding: clamp(24px, 4vw, 48px) 0 0; }
+  .layout { display: grid; gap: 40px; align-items: start; }
+  @media (min-width: 980px) { .layout { grid-template-columns: 1fr 1.15fr; gap: 64px; } }
+  h1 { font-size: clamp(2.4rem, 1.4rem + 3.6vw, 4.6rem); margin: 20px 0; }
+  .side h2 { font-size: 1.15rem; margin-bottom: 12px; letter-spacing: -0.01em; }
+  .next { margin-top: 36px; }
+  .next ol { padding-left: 1.2em; display: grid; gap: 8px; color: var(--slate); }
+  .direct { margin-top: 32px; padding-top: 28px; border-top: 1px solid var(--line); display: grid; gap: 6px; }
+  .direct p { color: var(--slate); }
+  .direct a { font-weight: 700; color: var(--ink); }
+  .lbl { display: inline-block; min-width: 4.5em; font-size: 0.85rem; font-weight: 700; color: var(--muted); }
+  .form { display: grid; gap: 18px; }
+  .row { display: grid; gap: 18px; }
+  @media (min-width: 640px) { .row { grid-template-columns: 1fr 1fr; } }
+  .consent a { color: var(--ink); font-weight: 600; }
+  .form .btn { justify-self: start; }
+</style>

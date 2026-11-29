@@ -1,0 +1,251 @@
+/*
+ * The product's own look: tirumi, direction H "Soft Objects", the look of the
+ * product's website (website/site/src/styles/global.css in this repository):
+ * oat, ink navy, tomato, butter, mint; Plus Jakarta Sans; soft round corners,
+ * pill buttons, warm diffuse shadows, a few soft spheres.
+ *
+ * It dresses the screens that are the product's rather than a restaurant's:
+ * the admin, the kitchen display, the staff sign-in pages, the demo's own
+ * pages. Those screens say so on <html>:
+ *
+ *   data-chrome="product"  the admin, the kitchen, the sign-in pages, the demo hub.
+ *                          This look wins over the restaurant's theme.css.
+ *   data-chrome="floor"    the waiter's phone and the floor monitor, which are
+ *                          one restaurant's room (useStaffVenueLook): this look
+ *                          underneath, the restaurant's theme.css on top of it.
+ *
+ * (src/components/staff/useStaffDocument.ts sets it; guest pages never do, so
+ * a restaurant's menu, cart and website keep its own colours and fonts.)
+ *
+ * A pack that brings a chrome.css of its own replaces this file. An empty one
+ * keeps the app's original staff look, and that pack's build carries neither
+ * these rules nor the font file.
+ *
+ * Not touched here: the staff status colours (src/components/staff/status-tone.ts),
+ * fixed so that no theme can move "preparing" next to "late".
+ */
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('./fonts/plus-jakarta-sans-latin-ext.woff2') format('woff2');
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@layer base {
+  /*
+   * One list, two weights: [data-chrome='floor'] is (0,2,0), the same as a
+   * theme's :root[data-venue='…'], and comes first, so the theme wins there;
+   * html:root[data-chrome='product'] is (0,2,1) and wins everywhere.
+   */
+  :root[data-chrome='floor'],
+  html:root[data-chrome='product'] {
+    /* Oat ground, cream cards, ink navy text. */
+    /* Oat, lighter than the site's #EDE2D6 so the fixed status texts (status-tone.ts) keep AA on it:
+       "preparing" amber 4.7:1, "new" blue 6.2:1. */
+    --background: 32 45% 94%;
+    --foreground: 216 31% 18%;         /* ink #1F2A3B: 12.6:1 on the ground */
+    --card: 33 100% 98.5%;             /* cream */
+    --card-foreground: 216 31% 18%;
+    --popover: 33 100% 98.5%;
+    --popover-foreground: 216 31% 18%;
+
+    /* Tomato, deepened for text and buttons (the site's #C23E1C, a step darker): white on it
+       5.8:1, as text on the ground 5.1:1. */
+    --primary: 12 76% 41%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 31 38% 88%;           /* the site's oat */
+    --secondary-foreground: 216 31% 18%;
+    --muted: 31 34% 89%;
+    --muted-foreground: 218 13% 38%;   /* slate: 5.8:1 on the ground, 6.4:1 on cream, 5.2:1 on muted */
+
+    /* Allergens and warnings, deepened: the app's default gold is 3.6:1 as text. Now 5.3:1 on
+       the ground, and white on it 6:1. */
+    --accent: 33 82% 31%;
+    --accent-foreground: 0 0% 100%;
+    /* Errors: 5:1 as text on the ground, white on it 5.6:1. The status "late" red is status-tone.ts's own. */
+    --destructive: 0 72% 46%;
+
+    --border: 30 26% 84%;
+    --input: 30 20% 76%;
+    --ring: 12 76% 41%;
+
+    --radius: 1rem;
+    /* Buttons are pills, as on the site (src/components/ui/button.tsx reads it). */
+    --button-radius: 9999px;
+
+    /* The band colour (the staff sign-in panel, the floor head): ink navy. */
+    --hero-sage: 216 31% 18%;
+    --hero-sage-dark: 217 33% 13%;
+    --hero-sage-light: 216 24% 28%;
+
+    /* The admin's sidebar: ink navy, cream text, the page you are on a lighter navy. */
+    --sidebar-background: 216 31% 16%;
+    --sidebar-foreground: 32 60% 94%;
+    --sidebar-primary: 12 76% 41%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 216 24% 26%;
+    --sidebar-accent-foreground: 33 100% 97%;
+    --sidebar-border: 216 22% 24%;
+    --sidebar-ring: 13 87% 59%;
+
+    /* The named brand colours that shared screens use directly (the order bar, some hovers). */
+    --sage: 12 76% 41%;
+    --sage-dark: 13 78% 35%;
+    --sage-light: 31 38% 88%;
+    --cream: 32 100% 97%;
+    --cream-dark: 31 38% 88%;
+    --charcoal: 216 31% 18%;
+
+    /* Shadows warm and diffuse, as under the site's objects. */
+    --shadow-tint: 25 45% 20%;
+    --shadow-tint-strong: 24 50% 22%;
+    --hero-shade: 217 35% 9%;
+
+    --font-sans: 'Plus Jakarta Sans';
+    --font-serif: 'Plus Jakarta Sans';
+
+    /* The site's palette by name, for the pieces below. */
+    --tm-oat: 31 39% 88%;
+    --tm-cream: 32 100% 97%;
+    --tm-ink: 216 31% 18%;
+    --tm-tomato: 13 87% 59%;           /* decorative only: fails as text */
+    --tm-tomato-deep: 12 76% 41%;
+    --tm-butter: 42 100% 72%;
+    --tm-mint: 147 39% 82%;
+    --tm-mint-ink: 158 41% 21%;
+  }
+
+  html[data-chrome] body {
+    background-image: radial-gradient(1200px 600px at 75% -10%, hsl(33 60% 97%) 0%, hsl(33 60% 97% / 0) 70%);
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    letter-spacing: -0.006em;
+  }
+
+  /* Headings as on the site: heavy, tight. Inter-era sizes stay as they are. */
+  html[data-chrome] :is(h1, h2) {
+    font-weight: 800;
+    letter-spacing: -0.032em;
+  }
+  html[data-chrome] h3 {
+    font-weight: 700;
+    letter-spacing: -0.018em;
+  }
+
+  html[data-chrome] ::selection {
+    background: hsl(var(--tm-butter));
+    color: hsl(var(--tm-ink));
+  }
+}
+
+/* ---- Cards and elevation: the site's soft, warm, layered shadow. ---- */
+html[data-chrome] .shadow-lux {
+  box-shadow:
+    0 1px 2px -1px hsl(var(--shadow-tint) / 0.08),
+    0 12px 26px -18px hsl(var(--shadow-tint) / 0.45);
+}
+html[data-chrome] .shadow-lux-lg {
+  box-shadow:
+    0 2px 6px -2px hsl(var(--shadow-tint) / 0.12),
+    0 24px 48px -28px hsl(var(--shadow-tint-strong) / 0.5);
+}
+html[data-chrome] .card-lux {
+  border-color: hsl(var(--border) / 0.7);
+  border-radius: 1.25rem;
+}
+
+/* ---- Buttons: the site's primary has a low inner edge and a tomato glow. ---- */
+html[data-chrome] .tm-btn.bg-primary {
+  box-shadow: 0 10px 20px -12px hsl(var(--tm-tomato-deep) / 0.75), inset 0 -2px 0 hsl(0 0% 0% / 0.14);
+}
+html[data-chrome] .tm-btn.bg-primary:hover {
+  background-color: hsl(13 78% 35%);
+}
+html[data-chrome] .tm-btn.border-input {
+  border-color: hsl(var(--border));
+  border-width: 1.5px;
+  background-color: hsl(var(--card));
+}
+html[data-chrome] .tm-btn.border-input:hover,
+html[data-chrome] .tm-btn.hover\:bg-accent:hover {
+  background-color: hsl(var(--secondary));
+  color: hsl(var(--secondary-foreground));
+}
+
+/* ---- Fields: white, a soft 1.5px edge, the site's focus halo. ---- */
+html[data-chrome] input.tm-field,
+html[data-chrome] textarea.tm-field {
+  background-color: hsl(0 0% 100%);
+  border-width: 1.5px;
+}
+html[data-chrome] :is(input, textarea).tm-field:focus-visible {
+  border-color: hsl(var(--tm-ink));
+  --tw-ring-color: hsl(var(--tm-tomato) / 0.3);
+  --tw-ring-offset-width: 0px;
+}
+
+/* ---- The staff sign-in panel: ink navy with the site's soft spheres. ---- */
+html[data-chrome] .tm-band {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+html[data-chrome] .tm-band::before,
+html[data-chrome] .tm-band::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  pointer-events: none;
+}
+html[data-chrome] .tm-band::before {
+  width: 12rem;
+  height: 12rem;
+  right: 2.5rem;
+  top: 20%;
+  background: radial-gradient(circle at 32% 28%, #ff9a78 0%, #f2643d 45%, #c94a28 100%);
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.55);
+}
+html[data-chrome] .tm-band::after {
+  width: 5.5rem;
+  height: 5.5rem;
+  right: 12rem;
+  bottom: 26%;
+  background: radial-gradient(circle at 32% 28%, #fff1c4 0%, #ffd36e 50%, #e0ab3f 100%);
+  box-shadow: 0 24px 40px -18px rgba(0, 0, 0, 0.5);
+}
+/* On a phone the band is the whole screen behind the form: two small spheres in its corners. */
+@media (max-width: 640px) {
+  html[data-chrome] .tm-band::before { width: 7rem; height: 7rem; right: -2rem; top: 4%; }
+  html[data-chrome] .tm-band::after { width: 3.5rem; height: 3.5rem; right: auto; left: 1.25rem; bottom: 3%; }
+}
+
+/* ---- Soft spheres, decorative, aria-hidden: the site's .orb. ---- */
+html[data-chrome] .tm-orb {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+html[data-chrome] .tm-orb--tomato { background: radial-gradient(circle at 32% 28%, #ff9a78 0%, #f2643d 45%, #c94a28 100%); box-shadow: 0 18px 30px -14px rgba(160, 60, 30, 0.6); }
+html[data-chrome] .tm-orb--butter { background: radial-gradient(circle at 32% 28%, #fff1c4 0%, #ffd36e 50%, #e0ab3f 100%); box-shadow: 0 18px 30px -14px rgba(150, 110, 30, 0.5); }
+html[data-chrome] .tm-orb--mint { background: radial-gradient(circle at 32% 28%, #ecfaf2 0%, #bfe3cf 50%, #8dbfa5 100%); box-shadow: 0 18px 30px -14px rgba(40, 90, 70, 0.45); }
+html[data-chrome] .tm-orb--cream { background: radial-gradient(circle at 32% 28%, #ffffff 0%, #f6ecdf 55%, #dccbb8 100%); box-shadow: 0 18px 30px -14px rgba(120, 90, 60, 0.45); }
+
+/* ---- Empty states (EmptyState, muted tone only): the icon on a soft cream sphere; its shadow replaces the ring halo. ---- */
+html[data-chrome] .tm-empty-icon {
+  background: radial-gradient(circle at 32% 28%, #ffffff 0%, #f6ecdf 55%, #e4d4c2 100%);
+  box-shadow: 0 14px 24px -14px rgba(120, 90, 60, 0.55);
+  color: hsl(var(--tm-ink));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-chrome] .tm-btn { transition: none; }
+}
+
+/* The sidebar's small "Other screens" label: 40% cream on navy is 3.4:1; 65% is 6:1. */
+html[data-chrome] #admin-other-screens {
+  color: hsl(var(--sidebar-foreground) / 0.65);
+}

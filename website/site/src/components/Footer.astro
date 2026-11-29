@@ -1,0 +1,76 @@
+---
+import Logo from './Logo.astro';
+import { brand } from '../brand';
+import { copy } from '../content';
+import { languages, path, serviceIds, langsOf, type Lang, type RouteId } from '../routes';
+
+interface Props { id: RouteId | '404'; lang: Lang }
+const { id, lang } = Astro.props;
+const t = copy(lang);
+const other = (Object.keys(languages) as Lang[]).filter((l) => languages[l].live && l !== lang);
+---
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="top">
+      <div class="about">
+        <Logo />
+        <p>{t.ui.footer.blurb}</p>
+        <p class="contact">
+          <a href={`mailto:${brand.contact.email}`}>{brand.contact.email}</a><br />
+          <a href={brand.contact.phoneHref}>{brand.contact.phone}</a>
+        </p>
+      </div>
+      <nav aria-label={t.ui.footer.services}>
+        <p class="h">{t.ui.footer.services}</p>
+        <ul>{serviceIds.map((s) => <li><a href={path(s, lang)}>{t.services[s].name}</a></li>)}</ul>
+      </nav>
+      <nav aria-label={t.ui.footer.company}>
+        <p class="h">{t.ui.footer.company}</p>
+        <ul>
+          <li><a href={path('demo', lang)}>{t.ui.nav.demo}</a></li>
+          <li><a href={path('contact', lang)}>{t.ui.bookDemo}</a></li>
+          <li><a href={path('about', lang)}>{t.ui.nav.about}</a></li>
+        </ul>
+        <p class="h">{t.ui.footer.tools}</p>
+        <ul>
+          <li><a href={path('website-check', lang)}>{t['website-check'].name}</a></li>
+        </ul>
+        <p class="h">{t.ui.footer.legal}</p>
+        <ul>
+          <li><a href={path('privacy', lang)}>{t.privacy.name}</a></li>
+          <li><a href={path('imprint', lang)}>{t.imprint.name}</a></li>
+        </ul>
+      </nav>
+      <div>
+        <p class="h">{t.ui.languageLabel}</p>
+        <ul>
+          <li><span aria-current="true" class="cur">{languages[lang].label}</span></li>
+          {other.map((l) => (
+            <li><a href={id !== '404' && langsOf(id).includes(l) ? path(id, l) : path('home', l)} hreflang={languages[l].hreflang} lang={languages[l].htmlLang}>{languages[l].label}</a></li>
+          ))}
+        </ul>
+      </div>
+    </div>
+    <div class="bottom">
+      <p>© 2026 {brand.name} · {t.ui.footer.builtIn}</p>
+      <p class="note">{t.ui.footer.generatedNote}</p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer { background: var(--ink); color: #d9dee7; padding: 72px 0 40px; margin-top: 0; }
+  .site-footer :global(.word) { color: var(--cream); }
+  .top { display: grid; gap: 40px; grid-template-columns: 1fr; }
+  @media (min-width: 760px) { .top { grid-template-columns: 1.4fr 1fr 1fr 0.8fr; } }
+  .about p { margin-top: 16px; max-width: 30em; color: #c4cbd6; }
+  .contact a { color: var(--cream); font-weight: 600; }
+  .h { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--butter); margin-bottom: 12px; }
+  ul + .h { margin-top: 26px; }
+  ul { list-style: none; display: grid; gap: 4px; }
+  li a, .cur { color: #e6e9ef; text-decoration: none; font-weight: 500; display: inline-block; padding: 4px 0; }
+  li a:hover { color: #fff; text-decoration: underline; }
+  .cur { color: #fff; font-weight: 700; }
+  .bottom { border-top: 1px solid rgba(255, 255, 255, 0.12); margin-top: 52px; padding-top: 24px; display: grid; gap: 8px; font-size: 0.88rem; color: #b5bdca; }
+  .note { max-width: 60em; }
+</style>

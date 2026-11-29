@@ -1,0 +1,225 @@
+---
+/** The element of its own on each service page: steps, language switch, sale flow, annotated crop, gallery, published pages. */
+import Screen from './Screen.astro';
+import Icon from './Icon.astro';
+import type { Feature } from '../content/types';
+import type { Lang } from '../routes';
+import { kindOf, screen } from '../lib/screens';
+import type { ScreenId } from '../content/types';
+
+interface Props { f: Feature; lang: Lang; tone?: 'plain' | 'mint' | 'ink' | 'butter' }
+const { f, lang, tone = 'plain' } = Astro.props;
+const shape = (id: ScreenId) => (kindOf(id) === 'phone' ? 'phone' : screen(id).width / screen(id).height > 1.3 ? 'wide' : 'tall');
+const hasShots = f.kind === 'steps' && f.steps.some((s) => s.shot);
+---
+<section class:list={['section', 'feature', `tone-${tone}`, `k-${f.kind}`]} aria-labelledby="feature-title">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="feature-title">{f.h2}</h2>
+      <p class="lede">{f.intro}</p>
+    </div>
+
+    {f.kind === 'steps' && (
+      <ol class:list={['steps', hasShots ? 'with-shots' : 'timeline']}>
+        {f.steps.map((s, i) => (
+          <li>
+            {s.shot && <Screen shot={s.shot} lang={lang} caption={false} sizes="(min-width: 1000px) 220px, 42vw" />}
+            <div class="st">
+              <span class="n">{i + 1}</span>
+              <h3>{s.title}</h3>
+              <p>{s.text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    )}
+
+    {f.kind === 'languages' && (
+      <div class="langs">
+        {f.items.map((it) => (
+          <figure class="lang">
+            <span class="code" lang={it.code === 'AR' ? 'ar' : it.code === 'BS' ? 'bs' : 'en'}><b>{it.code}</b> {it.label}</span>
+            <Screen shot={it.shot} lang={lang} caption={false} sizes="(min-width: 1000px) 280px, 72vw" />
+          </figure>
+        ))}
+      </div>
+    )}
+
+    {f.kind === 'flow' && (
+      <>
+        <div class="flow">
+          <div class="lane-label l1"><span class="sw sw-t"></span>{f.laneTirumi}</div>
+          <div class="lane-label l2"><span class="sw sw-y"></span>{f.laneYours}</div>
+          {f.steps.map((s, i) => (
+            <div class:list={['fstep', s.who === 'tirumi' ? 'is-t' : 'is-y']} style={`--col:${i + 2}`}>
+              <span class="n">{i + 1}</span>
+              <h3>{s.title}</h3>
+              <p>{s.text}</p>
+              <span class="who-m">{s.who === 'tirumi' ? f.laneTirumi : f.laneYours}</span>
+            </div>
+          ))}
+        </div>
+        <p class="planned"><Icon name="flag" size={18} /> {f.planned}</p>
+        <div class="flow-shot"><Screen shot={f.shot} lang={lang} sizes="(min-width: 1240px) 900px, 92vw" /></div>
+      </>
+    )}
+
+    {f.kind === 'anatomy' && (
+      <div class="anat">
+        <div class="anat-shot"><Screen shot={f.shot} lang={lang} sizes="(min-width: 1000px) 460px, 92vw" /></div>
+        <ol class="notes">
+          {f.notes.map((n, i) => (
+            <li><span class="n">{i + 1}</span><div><h3>{n.title}</h3><p>{n.text}</p></div></li>
+          ))}
+        </ol>
+      </div>
+    )}
+
+    {f.kind === 'gallery' && (
+      <div class="gal">
+        {f.items.map((it, i) => (
+          <div class:list={['gi', `gi-${shape(it.shot.screen)}`, i % 2 ? 'rev' : '']}>
+            <div class="gt"><span class="n">{i + 1}</span><h3>{it.title}</h3><p>{it.text}</p></div>
+            <div class="gs"><Screen shot={it.shot} lang={lang} sizes={shape(it.shot.screen) === 'wide' ? '(min-width: 1000px) 720px, 92vw' : '300px'} /></div>
+          </div>
+        ))}
+      </div>
+    )}
+
+    {f.kind === 'pages' && (
+      <div class="pages">
+        <ul class="stack">
+          {f.items.map((it, i) => (
+            <li style={`--i:${i}`}>
+              <span class="bar" aria-hidden="true"><i></i><i></i><i></i></span>
+              <Icon name={(['home', 'list', 'page', 'check', 'code'] as const)[i] ?? 'page'} size={20} />
+              <h3>{it.title}</h3>
+              <p>{it.text}</p>
+            </li>
+          ))}
+        </ul>
+        <p class="pnote">{f.note}</p>
+      </div>
+    )}
+  </div>
+</section>
+
+<style>
+  .feature .head { margin-bottom: clamp(28px, 4vw, 44px); }
+  .tone-mint { background: var(--mint); }
+  .tone-mint .lede { color: #23493b; }
+  .tone-butter { background: #fbe3a6; }
+  .tone-ink { background: var(--ink); color: #e9ecf2; }
+  .tone-ink .lede, .tone-ink p { color: #c5ccd8; }
+  .tone-ink h3 { color: #fff; }
+  .n {
+    display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; flex: none;
+    background: var(--ink); color: var(--cream); font-weight: 800; font-size: 0.9rem;
+  }
+  .tone-ink .n { background: var(--butter); color: var(--ink); }
+
+  /* steps */
+  .steps { list-style: none; padding: 0; display: grid; gap: 20px; }
+  .with-shots { grid-template-columns: repeat(2, 1fr); gap: 28px 16px; }
+  @media (min-width: 1000px) { .with-shots { grid-template-columns: repeat(4, 1fr); gap: 28px; } }
+  .with-shots li { display: flex; flex-direction: column; gap: 18px; }
+  .with-shots :global(.phone) { max-width: 220px; margin: 0 auto; border-radius: 30px; padding: 7px; }
+  .with-shots :global(.phone img) { border-radius: 24px; }
+  .st h3 { margin: 12px 0 6px; font-size: 1.12rem; }
+  .st p { color: var(--slate); font-size: 0.96rem; }
+  .timeline { grid-template-columns: 1fr; counter-reset: t; position: relative; }
+  @media (min-width: 900px) {
+    .timeline { grid-template-columns: repeat(4, 1fr); gap: 24px; }
+    .timeline::before { content: ''; position: absolute; left: 15px; right: 12%; top: 15px; height: 2px; background: repeating-linear-gradient(90deg, var(--ink) 0 6px, transparent 6px 12px); opacity: 0.35; }
+  }
+  .timeline li { position: relative; }
+  .timeline .st { background: var(--cream); border-radius: 22px; padding: 0 22px 22px; box-shadow: var(--shadow-sm); margin-top: 0; }
+  .timeline .n { position: relative; top: -15px; }
+  @media (max-width: 899px) { .timeline .st { padding-top: 18px; } .timeline .n { top: 0; } }
+
+  /* languages */
+  .langs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start; }
+  .lang { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .lang :global(.shot) { width: 100%; max-width: 280px; }
+  .code { display: inline-flex; gap: 8px; align-items: center; background: var(--cream); border-radius: 999px; padding: 8px 16px 8px 8px; font-weight: 700; box-shadow: var(--shadow-sm); }
+  .code b { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--ink); color: var(--cream); font-size: 0.82rem; }
+  @media (max-width: 899px) {
+    .langs { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 72%; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 12px; margin: 0 calc(-1 * var(--pad)); padding-left: var(--pad); padding-right: var(--pad); }
+    .lang { scroll-snap-align: center; }
+  }
+
+  /* flow */
+  .flow { display: grid; gap: 14px; }
+  .lane-label { font-weight: 800; font-size: 0.95rem; display: flex; align-items: center; gap: 10px; }
+  .sw { width: 14px; height: 14px; border-radius: 4px; flex: none; }
+  .sw-t { background: var(--tomato); } .sw-y { background: var(--ink); }
+  .fstep { border-radius: 22px; padding: 20px; position: relative; }
+  .fstep h3 { margin: 10px 0 6px; font-size: 1.08rem; }
+  .fstep p { font-size: 0.95rem; }
+  .is-t { background: var(--cream); box-shadow: var(--shadow-sm); border-top: 4px solid var(--tomato); }
+  .is-y { background: var(--ink); color: #e9ecf2; }
+  .is-y h3 { color: #fff; } .is-y p { color: #c5ccd8; } .is-y .n { background: var(--butter); color: var(--ink); }
+  .who-m { display: none; }
+  @media (min-width: 900px) {
+    .flow { grid-template-columns: 150px repeat(4, minmax(0, 1fr)); grid-template-rows: auto auto; column-gap: 16px; row-gap: 16px; }
+    .l1 { grid-column: 1; grid-row: 1; } .l2 { grid-column: 1; grid-row: 2; }
+    .fstep { grid-column: var(--col); }
+    .is-t { grid-row: 1; } .is-y { grid-row: 2; }
+    .fstep:not(:last-child)::after { content: '→'; position: absolute; right: -14px; top: 22px; font-weight: 800; color: var(--muted); }
+  }
+  @media (max-width: 899px) {
+    .lane-label { display: none; }
+    .who-m { display: inline-block; margin-top: 10px; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.75; }
+  }
+  .planned { margin: 22px 0 0; display: flex; gap: 10px; align-items: center; padding: 14px 18px; border: 2px dashed rgba(31, 42, 59, 0.25); border-radius: 16px; font-weight: 600; color: var(--slate); max-width: 760px; }
+  .flow-shot { margin-top: 36px; max-width: 900px; }
+
+  /* anatomy */
+  .anat { display: grid; gap: 32px; align-items: start; }
+  @media (min-width: 900px) { .anat { grid-template-columns: minmax(0, 460px) 1fr; gap: 56px; align-items: center; } }
+  .tone-ink .anat :global(figcaption) { color: #c5ccd8; }
+  .notes { list-style: none; padding: 0; display: grid; gap: 22px; }
+  .notes li { display: flex; gap: 16px; align-items: flex-start; }
+  .notes h3 { font-size: 1.15rem; margin: 3px 0 4px; }
+
+  /* gallery */
+  .gal { display: grid; gap: clamp(32px, 5vw, 56px); }
+  .gi { display: grid; gap: 22px; align-items: center; }
+  @media (min-width: 900px) {
+    .gi { grid-template-columns: 1fr 1.7fr; gap: 48px; }
+    .gi.rev .gt { order: 2; }
+    .gi-phone, .gi-tall { grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); gap: 64px; }
+    .gi-phone.rev, .gi-tall.rev { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); }
+    .gi-wide { grid-template-columns: 1fr; gap: 20px; }
+    .gi-wide.rev .gt { order: 0; }
+  }
+  .gi-wide .gt { max-width: 640px; }
+  .gt h3 { font-size: 1.35rem; margin: 12px 0 8px; }
+  .gt p { color: var(--slate); max-width: 28em; }
+  .gi-phone .gs :global(.shot), .gi-tall .gs :global(.shot) { max-width: 264px; margin: 0 auto; }
+  /* the text beside a tall phone: larger, so the row reads as one block, not a corner of words */
+  @media (min-width: 900px) {
+    .gi-phone .gt h3, .gi-tall .gt h3 { font-size: clamp(1.5rem, 1.1rem + 1vw, 2rem); letter-spacing: -0.03em; margin: 16px 0 10px; }
+    .gi-phone .gt p, .gi-tall .gt p { font-size: 1.08rem; }
+  }
+
+  /* published pages */
+  .pages { display: grid; gap: 24px; }
+  .stack { list-style: none; padding: 0; display: grid; gap: 14px; }
+  @media (min-width: 900px) { .stack { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; } }
+  .stack li {
+    background: var(--cream); border-radius: 18px; padding: 0 18px 20px; box-shadow: var(--shadow), 0 0 0 1px var(--line);
+    position: relative; color: var(--ink);
+  }
+  @media (min-width: 900px) {
+    .stack li { margin-left: -12px; transform: translateY(calc(var(--i) * 14px)) rotate(calc((var(--i) - 2) * 1.2deg)); }
+    .stack li:first-child { margin-left: 0; }
+  }
+  .bar { display: flex; gap: 5px; padding: 12px 0 14px; }
+  .bar i { width: 7px; height: 7px; border-radius: 50%; background: var(--oat-2); }
+  .bar i:first-child { background: var(--tomato); }
+  .stack .ico { color: var(--tomato-deep); }
+  .stack h3 { margin: 10px 0 6px; font-size: 1.05rem; }
+  .stack p { font-size: 0.92rem; color: var(--slate); }
+  .pnote { font-weight: 600; color: var(--slate); margin-top: 48px; }
+</style>

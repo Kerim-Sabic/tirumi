@@ -1,0 +1,24 @@
+---
+import type { Faq } from '../content/types';
+interface Props { items: Faq[]; title: string; id?: string }
+const { items, title, id = 'faq' } = Astro.props;
+---
+<section class="section faq-section" id={id} aria-labelledby={`${id}-title`}>
+  <div class="wrap faq-grid">
+    <div class="head">
+      <h2 id={`${id}-title`}>{title}</h2>
+    </div>
+    <div class="faq">
+      {items.map((f, i) => (
+        <details open={i === 0}>
+          <summary>{f.q}</summary>
+          <div><p>{f.a}</p></div>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>
+<style>
+  .faq-grid { display: grid; gap: 8px; }
+  @media (min-width: 1000px) { .faq-grid { grid-template-columns: 0.8fr 1.4fr; gap: 48px; align-items: start; } .head { position: sticky; top: 120px; } }
+</style>

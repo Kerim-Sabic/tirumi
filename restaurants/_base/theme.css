@@ -1,0 +1,18 @@
+/*
+ * The look a pack has when it brings no theme.css of its own: the app's
+ * default (the tokens under :root in src/index.css), unchanged.
+ *
+ * A pack's theme.css replaces this file. It sets the same tokens for its
+ * venue, scoped by the slug that <VenueTheme> puts on <html>:
+ *
+ *   @layer base {
+ *     :root[data-venue='my-restaurant'] {
+ *       --primary: 14 70% 42%;
+ *       --font-serif: 'Lora';
+ *     }
+ *   }
+ *
+ * The product's own screens (admin, kitchen, staff sign-in) wear the product
+ * chrome over this, tirumi's look (chrome.css beside this file); the waiter's
+ * phone and the floor monitor wear it under the restaurant's theme.
+ */

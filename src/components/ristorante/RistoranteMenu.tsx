@@ -1,0 +1,170 @@
+/**
+ * The 'ristorante' look's menu home: the parts that are its own. Ordering,
+ * search, the featured dishes and the cart are the same as the classic
+ * look's; the page is not. It is laid out like a restaurant's printed menu:
+ * paper, the lockup, the menu's title in italic between brass rules, and each
+ * course as one overhead photograph of several of its dishes, numbered like a
+ * menu's courses. The words and pictures are the venue's own
+ * (restaurants/<id>/brand.ts); the colours are its theme's.
+ */
+import type { ReactNode } from 'react';
+import { motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
+import { MapPin, Phone } from 'lucide-react';
+import CallWaiterButton from '@/components/guest/CallWaiterButton';
+import CategoryShowcase from '@/components/guest/CategoryShowcase';
+import LanguageSelector from '@/components/guest/LanguageSelector';
+import { fadeUp, PRESS_SCALE } from '@/lib/motion';
+import { getLocalizedName, useLanguageStore, useT } from '@/lib/i18n';
+import { useVenue } from '@/hooks/useVenue';
+import BrandMark from '@/components/BrandMark';
+import type { ShowcasePhoto } from '@/lib/category-showcase';
+import type { Database } from '@/integrations/supabase/types';
+import { ROMAN, brandFor, say } from '@/lib/brand';
+
+type CategoryRow = Database['public']['Tables']['categories']['Row'];
+
+/** The ceiling's line of light, drawn once across the top of the page. */
+export const LightLine = ({ className = '' }: { className?: string }) => (
+  <svg aria-hidden viewBox="0 0 400 60" preserveAspectRatio="none" className={`pointer-events-none ${className}`}>
+    <path
+      d="M-10 38 C 40 10, 90 12, 130 30 S 210 56, 250 34 S 330 4, 410 22"
+      fill="none"
+      stroke="hsl(var(--vi-brass))"
+      strokeOpacity="0.55"
+      strokeWidth="1"
+      vectorEffect="non-scaling-stroke"
+    />
+  </svg>
+);
+
+/** A centred heading between two brass rules, the way the printed menu titles its pages. */
+export const RuledTitle = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
+  <div className={`flex items-center gap-4 ${className}`}>
+    <span aria-hidden className="vi-hairline flex-1" />
+    <span className="font-serif italic font-normal leading-none text-foreground">{children}</span>
+    <span aria-hidden className="vi-hairline flex-1" />
+  </div>
+);
+
+interface HeroProps {
+  table: string | null;
+  showTable: boolean;
+  onChangeTable: () => void;
+}
+
+export const RistoranteMenuHero = ({ table, showTable, onChangeTable }: HeroProps) => {
+  const t = useT();
+  const locale = useLanguageStore((s) => s.locale);
+  const venue = useVenue();
+  return (
+    <header className="relative px-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-7 text-center">
+      <div className="flex justify-end">
+        <LanguageSelector />
+      </div>
+
+      <h1 className="mx-auto mt-1 w-[13rem] max-w-[60vw]" dir="ltr">
+        <BrandMark venue={venue} kind="lockup" on="light" priority className="w-full h-auto" textClassName="[&>span]:text-[2.6rem] [&>span]:font-normal [&>span]:italic" />
+        <span className="sr-only"> — {t('menu')}</span>
+      </h1>
+
+      <RuledTitle className="mx-auto mt-8 max-w-[18rem] text-[40px]">
+        <span aria-hidden>{say(brandFor(venue.slug).ristorante.menu, locale)}</span>
+      </RuledTitle>
+
+      {showTable && table && (
+        <div className="mt-6 flex items-center justify-center gap-2">
+          <button
+            onClick={onChangeTable}
+            className="px-4 min-h-[44px] rounded-full border border-border bg-card/70 text-xs font-sans font-medium text-foreground tracking-wide rtl:tracking-normal hover:bg-card transition-colors"
+            title={t('not_your_table')}
+          >
+            {t('table_n', { n: table })} · <span className="underline underline-offset-2">{t('change_table')}</span>
+          </button>
+          <CallWaiterButton />
+        </div>
+      )}
+    </header>
+  );
+};
+
+interface CoursesProps {
+  categories: CategoryRow[];
+  /** A course without its own picture yet: its dishes' photographs (src/lib/category-showcase.ts). */
+  photosFor: (category: CategoryRow) => ShowcasePhoto[];
+  onOpen: (categoryName: string) => void;
+  /**
+   * The menu has not one photograph yet (a new restaurant's): each course is
+   * its number, its name and its sections, like a printed menu's list of
+   * courses, with no picture-sized space left empty.
+   */
+  withoutPhotos?: boolean;
+  /** A course's sections by name, for the line under it when it has none of its own. */
+  sectionsOf?: (category: CategoryRow) => string[];
+}
+
+/**
+ * The courses, one to a row like the pages of a printed menu: each its own
+ * picture of several of its dishes together, overhead on travertine, every
+ * plate whole, with the course's number, name and line under it.
+ */
+export const RistoranteCourses = ({ categories, photosFor, onOpen, withoutPhotos = false, sectionsOf }: CoursesProps) => {
+  const locale = useLanguageStore((s) => s.locale);
+  const brand = brandFor(useVenue().slug);
+  return (
+    <section aria-label={say(brand.ristorante.courses, locale)} className={withoutPhotos ? 'pt-2 space-y-3' : 'pt-2 space-y-12'}>
+      {categories.map((cat, i) => {
+        const course = brand.categories[cat.name];
+        const name = getLocalizedName(cat, locale);
+        const line = course?.line ? say(course.line, locale) : withoutPhotos ? (sectionsOf?.(cat) ?? []).join(' · ') : '';
+        return (
+          <motion.button
+            key={cat.id}
+            variants={fadeUp}
+            whileTap={{ scale: PRESS_SCALE }}
+            onClick={() => onOpen(cat.name)}
+            className="group block w-full text-center tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 rounded-[3px]"
+          >
+            {!withoutPhotos && <CategoryShowcase picture={course?.picture} photos={course?.picture ? [] : photosFor(cat)} radius="rounded-[3px]" priority={i === 0} />}
+            <span aria-hidden className={`${withoutPhotos ? 'pt-3' : 'mt-5'} block vi-caps text-muted-foreground`}>{ROMAN[i] ?? i + 1}</span>
+            <h2 className="mt-1.5 font-serif italic text-[30px] font-normal leading-[1.1] text-foreground">{name}</h2>
+            {line && <span className="block mt-1.5 px-1 text-[13px] leading-snug font-sans text-muted-foreground">{line}</span>}
+            {withoutPhotos && i < categories.length - 1 && <span aria-hidden className="mx-auto mt-6 block w-10 vi-hairline" />}
+          </motion.button>
+        );
+      })}
+    </section>
+  );
+};
+
+/** The ristorante look's foot of the menu: who it is, and how to reach it once that is known. */
+export const RistoranteMenuFooter = () => {
+  const t = useT();
+  const locale = useLanguageStore((s) => s.locale);
+  const venue = useVenue();
+  const brand = brandFor(venue.slug);
+  return (
+    <motion.footer variants={fadeUp} className="pt-10 text-center">
+      <div aria-hidden className="mx-auto mb-8 w-16 vi-hairline" />
+      <BrandMark venue={venue} kind="emblem" on="light" decorative className="mx-auto h-12 w-auto opacity-80" textClassName="mx-auto h-12 w-12 opacity-80" />
+      <p className="mt-3 vi-caps text-muted-foreground">{`${venue.name} · `}{say(brand.tagline, locale)}</p>
+      {(venue.phone || venue.mapsUrl) && (
+        <div className="mt-4 flex justify-center gap-2">
+          {venue.phone && (
+            <a href={`tel:${venue.phoneHref}`} className="inline-flex items-center gap-2 px-4 min-h-[44px] rounded-full border border-border text-sm font-sans">
+              <Phone className="w-4 h-4 text-primary" aria-hidden /><span dir="ltr">{venue.phone}</span>
+            </a>
+          )}
+          {venue.mapsUrl && (
+            <a href={venue.mapsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-4 min-h-[44px] rounded-full border border-border text-sm font-sans">
+              <MapPin className="w-4 h-4 text-primary" aria-hidden />{t('find_us')}
+            </a>
+          )}
+        </div>
+      )}
+      <Link to="/privacy/" className="block pt-5 text-[11px] text-muted-foreground/80 font-sans hover:text-primary transition-colors">
+        {t('privacy_security')}
+      </Link>
+    </motion.footer>
+  );
+};
