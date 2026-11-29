@@ -7,6 +7,9 @@ import { t } from '@/lib/i18n';
 import { knownPrices, unitPrice, salePrice, type ComboDef, type SaleFields } from '@/lib/promotions';
 import { menuPath } from '@/lib/venues';
 import { storageKey } from '@/lib/pack-storage';
+import { modifiersKey, type CartModifier } from '@/features/modifiers/model';
+
+export type { CartModifier };
 
 /** Where a cart line came from, when it came from a suggestion. */
 export interface SuggestionOrigin {
@@ -55,6 +58,12 @@ export interface CartItem {
   saleLabel?: string | null;
   /** Set for a combo: what was chosen for each part. Part of the line's identity. */
   combo?: { components: CartComboComponent[] };
+  /**
+   * Set when the guest picked options ("oat milk", "no onion"). Part of the line's identity:
+   * two "latte, oat milk" share a line, "latte, cow milk" gets its own. Their price changes
+   * are already inside `price`. Absent on lines without options and on carts saved before.
+   */
+  modifiers?: CartModifier[];
   quantity: number;
   notes?: string;
   image_url?: string;
@@ -184,29 +193,43 @@ const getMenuItemId = (item: Pick<CartItem, 'id' | 'menuItemId'>): string => ite
 const comboKey = (combo?: CartItem['combo']): string =>
   combo ? combo.components.map((c) => `${c.slot_id}=${c.item_id}`).join('&') : '';
 
-const buildCartLineId = (menuItemId: string, notes?: string, combo?: CartItem['combo']): string => {
+/** The picked options, as part of a line's identity ('' when none, so old ids stay). */
+const optionsKey = (mods?: CartItem['modifiers']): string => modifiersKey(mods);
+
+const buildCartLineId = (menuItemId: string, notes?: string, combo?: CartItem['combo'], mods?: CartItem['modifiers']): string => {
   const key = comboKey(combo);
-  const base = key ? `${menuItemId}::combo:${key}` : menuItemId;
+  const opts = optionsKey(mods);
+  let base = key ? `${menuItemId}::combo:${key}` : menuItemId;
+  if (opts) base = `${base}::mods:${opts}`;
   if (!notes) return base;
   return `${base}::${encodeURIComponent(notes.toLowerCase())}`;
 };
 
 const toCents = (n: number) => Math.round(n * 100);
 
+/** What a line's options add to one unit, in minor units (may be negative). */
+const optionsDeltaMinor = (mods?: CartItem['modifiers']): number =>
+  (mods ?? []).reduce((sum, m) => sum + (Number(m.price_delta_minor) || 0) * (m.quantity > 0 ? m.quantity : 1), 0);
+
+/** A unit price in KM with the options on top; never below zero, as on the server. */
+const withOptions = (km: number, deltaMinor: number): number => Math.max(toCents(km) + deltaMinor, 0) / 100;
+
 /**
  * The price a plain line is added at: the latest sale data seen for the dish
  * if there is any (see the price book in promotions.ts), else what the button
  * that added it said. Combos are priced by the sheet that built them.
  */
-const livePricing = (item: Pick<CartItem, 'price' | 'regularPrice' | 'saleLabel' | 'combo'>, menuItemId: string) => {
+const livePricing = (item: Pick<CartItem, 'price' | 'regularPrice' | 'saleLabel' | 'combo' | 'modifiers'>, menuItemId: string) => {
   const given = { price: item.price, regularPrice: item.regularPrice, saleLabel: item.saleLabel };
   if (item.combo) return given;
   const known = knownPrices(menuItemId);
   if (!known) return given;
+  // The price book knows the dish; the line's options go on top of it.
+  const delta = optionsDeltaMinor(item.modifiers);
   const sale = salePrice(known);
   return sale === null
-    ? { price: Number(known.price), regularPrice: undefined, saleLabel: undefined }
-    : { price: sale, regularPrice: Number(known.price), saleLabel: known.sale_label ?? '' };
+    ? { price: withOptions(Number(known.price), delta), regularPrice: undefined, saleLabel: undefined }
+    : { price: withOptions(sale, delta), regularPrice: withOptions(Number(known.price), delta), saleLabel: known.sale_label ?? '' };
 };
 
 export const useCartStore = create<CartStore>()(persist((set, get) => ({
@@ -228,9 +251,11 @@ export const useCartStore = create<CartStore>()(persist((set, get) => ({
     set((state) => {
       const notes = normalizeNotes(item.notes);
       const menuItemId = item.menuItemId ?? item.id;
-      const id = buildCartLineId(menuItemId, notes, item.combo);
+      const modifiers = item.modifiers && item.modifiers.length > 0 ? item.modifiers : undefined;
+      const id = buildCartLineId(menuItemId, notes, item.combo, modifiers);
       const existing = state.items.find((i) => getMenuItemId(i) === menuItemId
-        && normalizeNotes(i.notes) === notes && comboKey(i.combo) === comboKey(item.combo));
+        && normalizeNotes(i.notes) === notes && comboKey(i.combo) === comboKey(item.combo)
+        && optionsKey(i.modifiers) === optionsKey(modifiers));
       if (existing) {
         // Silently capping at 10 made the eleventh tap look broken.
         if (existing.quantity >= 10) toast(t('max_quantity_reached'));
@@ -241,8 +266,12 @@ export const useCartStore = create<CartStore>()(persist((set, get) => ({
           ),
         };
       }
-      const pricing = livePricing(item, menuItemId);
-      return { checkoutKey: null, items: [...state.items, { ...item, ...pricing, id, menuItemId, notes, quantity: 1 }] };
+      const pricing = livePricing({ ...item, modifiers }, menuItemId);
+      const { modifiers: _given, ...rest } = item;
+      return {
+        checkoutKey: null,
+        items: [...state.items, { ...rest, ...pricing, ...(modifiers ? { modifiers } : {}), id, menuItemId, notes, quantity: 1 }],
+      };
     });
   },
 
@@ -290,9 +319,13 @@ export const useCartStore = create<CartStore>()(persist((set, get) => ({
         });
         surcharge = components.reduce((sum, c) => sum + toCents(c.surcharge), 0) / 100;
       }
+      // The options' price changes stay on top of whatever the dish costs now, like a
+      // combo's surcharges. An option the menu dropped keeps its old change here: the
+      // server refuses that line and names it.
+      const delta = optionsDeltaMinor(line.modifiers);
       const sale = salePrice(live, at);
-      const price = (toCents(unitPrice(live, at)) + toCents(surcharge)) / 100;
-      const regular = (toCents(Number(live.price)) + toCents(surcharge)) / 100;
+      const price = withOptions((toCents(unitPrice(live, at)) + toCents(surcharge)) / 100, delta);
+      const regular = withOptions((toCents(Number(live.price)) + toCents(surcharge)) / 100, delta);
       if (toCents(price) !== toCents(line.price)) moved = true;
       return {
         ...line,
