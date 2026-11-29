@@ -42,6 +42,8 @@ export interface GuestOrderItemInput {
   from_suggestion?: { source_item_id: string | null; placement: string; decision_id?: string | null } | null;
   /** For a combo: one dish per part (20261026100000_promotions.sql validates them). */
   choices?: { slot_id: string; item_id: string }[];
+  /** Picked options (20261203000100_a_modifiers.sql validates and prices them). */
+  modifiers?: { option_id: string; quantity?: number }[];
   /**
    * The unit price the guest's screen showed. The server refuses the order
    * ('Prices changed') when it would charge something else, instead of

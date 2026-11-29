@@ -27,6 +27,9 @@ import {
 } from '@/lib/guest-api';
 import { addRecentItems } from '@/lib/recent-items';
 import { track, flushNow } from '@/lib/analytics';
+import LineOptions from '@/features/modifiers/LineOptions';
+import { noteOptionError } from '@/features/modifiers/guest-state';
+import { toSelection } from '@/features/modifiers/model';
 
 const LARGE_ORDER_THRESHOLD = 20;
 
@@ -181,6 +184,7 @@ const CartPage = () => {
         regularPrice: lastRemoved.regularPrice,
         saleLabel: lastRemoved.saleLabel,
         combo: lastRemoved.combo,
+        modifiers: lastRemoved.modifiers,
         notes: lastRemoved.notes,
         image_url: lastRemoved.image_url,
       });
@@ -237,6 +241,7 @@ const CartPage = () => {
           quantity: item.quantity,
           notes: item.notes || null,
           ...(item.combo ? { choices: item.combo.components.map((c) => ({ slot_id: c.slot_id, item_id: c.item_id })) } : {}),
+          ...(item.modifiers?.length ? { modifiers: toSelection(item.modifiers) } : {}),
           // What this screen showed. The server charges it or refuses; never something else.
           unit_price_seen: item.price,
           // Priced server-side regardless; this only records what earned what.
@@ -256,7 +261,7 @@ const CartPage = () => {
       finishCheckout();
       setLastOrderTime();
       // A combo needs its choices, which "order again" cannot ask for.
-      addRecentItems(items.filter((it) => !it.combo).map((it) => ({ id: it.menuItemId ?? it.id, name: it.name, price: it.price, image_url: it.image_url })));
+      addRecentItems(items.filter((it) => !it.combo && !it.modifiers?.length).map((it) => ({ id: it.menuItemId ?? it.id, name: it.name, price: it.price, image_url: it.image_url })));
       setCheckoutOpen(false);
       setResolvedOrder({
         code: order.order_code, total: Number(order.total), payLater: !order.awaiting_payment, held: order.held === true,
@@ -304,7 +309,7 @@ const CartPage = () => {
       if (blocked.length > 0) setUnavailable(blocked);
       const key = orderErrorKey(err);
       track('order_failed', { method, reason: key });
-      toast.error(t(key));
+      toast.error(noteOptionError(err, locale) ?? t(key));
     } finally {
       submittingRef.current = false;
       setSubmitting(null);
@@ -512,6 +517,7 @@ const CartPage = () => {
                       ))}
                     </ul>
                   )}
+                  <LineOptions item={item} />
                   {item.notes && <p className="text-[13px] text-muted-foreground mt-0.5 line-clamp-2">{t('quoted', { text: item.notes })}</p>}
                   {blocked
                     ? <p className="text-[13px] font-sans font-medium text-destructive mt-0.5">{t('item_unavailable_now')}</p>
