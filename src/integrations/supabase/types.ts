@@ -163,6 +163,57 @@ export type Database = {
           },
         ]
       }
+      cash_movements: {
+        Row: {
+          amount_minor: number
+          at: string
+          by_user: string | null
+          id: string
+          idempotency_key: string
+          kind: string
+          reason: string
+          shift_id: string
+          venue_id: string
+        }
+        Insert: {
+          amount_minor: number
+          at?: string
+          by_user?: string | null
+          id?: string
+          idempotency_key: string
+          kind: string
+          reason: string
+          shift_id: string
+          venue_id?: string
+        }
+        Update: {
+          amount_minor?: number
+          at?: string
+          by_user?: string | null
+          id?: string
+          idempotency_key?: string
+          kind?: string
+          reason?: string
+          shift_id?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cash_movements_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "shifts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cash_movements_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       categories: {
         Row: {
           created_at: string
@@ -276,6 +327,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "table_sessions"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "check_adjustments_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: false
+            referencedRelation: "net_sales"
+            referencedColumns: ["order_item_id"]
           },
           {
             foreignKeyName: "check_adjustments_order_item_id_fkey"
@@ -1041,6 +1099,10 @@ export type Database = {
           unit_price: number
           unit_price_minor: number | null
           venue_id: string
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
+          voided_quantity: number
         }
         Insert: {
           added_by?: string | null
@@ -1065,6 +1127,10 @@ export type Database = {
           unit_price: number
           unit_price_minor?: number | null
           venue_id?: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+          voided_quantity?: number
         }
         Update: {
           added_by?: string | null
@@ -1089,6 +1155,10 @@ export type Database = {
           unit_price?: number
           unit_price_minor?: number | null
           venue_id?: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+          voided_quantity?: number
         }
         Relationships: [
           {
@@ -1104,6 +1174,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "completed_orders"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "net_sales"
+            referencedColumns: ["order_id"]
           },
           {
             foreignKeyName: "order_items_order_id_fkey"
@@ -1177,6 +1254,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "completed_orders"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_refunds_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "net_sales"
+            referencedColumns: ["order_id"]
           },
           {
             foreignKeyName: "order_refunds_order_id_fkey"
@@ -1274,6 +1358,13 @@ export type Database = {
             foreignKeyName: "order_ticket_events_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: false
+            referencedRelation: "net_sales"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "order_ticket_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
@@ -1319,6 +1410,7 @@ export type Database = {
           refunded_amount: number
           released_to_kitchen_at: string | null
           served_at: string | null
+          settled_by_payment: string | null
           status: Database["public"]["Enums"]["order_status"]
           table_session_id: string
           tip_amount: number
@@ -1359,6 +1451,7 @@ export type Database = {
           refunded_amount?: number
           released_to_kitchen_at?: string | null
           served_at?: string | null
+          settled_by_payment?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           table_session_id: string
           tip_amount?: number
@@ -1399,6 +1492,7 @@ export type Database = {
           refunded_amount?: number
           released_to_kitchen_at?: string | null
           served_at?: string | null
+          settled_by_payment?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           table_session_id?: string
           tip_amount?: number
@@ -1413,6 +1507,13 @@ export type Database = {
             columns: ["assigned_waiter_id"]
             isOneToOne: false
             referencedRelation: "waiters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_settled_by_payment_fkey"
+            columns: ["settled_by_payment"]
+            isOneToOne: false
+            referencedRelation: "payments"
             referencedColumns: ["id"]
           },
           {
@@ -1461,6 +1562,13 @@ export type Database = {
           venue_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "payment_allocations_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: false
+            referencedRelation: "net_sales"
+            referencedColumns: ["order_item_id"]
+          },
           {
             foreignKeyName: "payment_allocations_order_item_id_fkey"
             columns: ["order_item_id"]
@@ -1540,6 +1648,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "completed_orders"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_callback_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "net_sales"
+            referencedColumns: ["order_id"]
           },
           {
             foreignKeyName: "payment_callback_events_order_id_fkey"
@@ -1626,6 +1741,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "completed_orders"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_transactions_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "net_sales"
+            referencedColumns: ["order_id"]
           },
           {
             foreignKeyName: "payment_transactions_order_id_fkey"
@@ -1724,6 +1846,13 @@ export type Database = {
             columns: ["refund_of"]
             isOneToOne: false
             referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "shifts"
             referencedColumns: ["id"]
           },
           {
@@ -2302,6 +2431,7 @@ export type Database = {
           reco_weight_margin: number
           reco_weight_observed: number
           recommendations_enabled: boolean
+          require_fiscal_number: boolean
           reservations_close: string
           reservations_days_ahead: number
           reservations_enabled: boolean
@@ -2366,6 +2496,7 @@ export type Database = {
           reco_weight_margin?: number
           reco_weight_observed?: number
           recommendations_enabled?: boolean
+          require_fiscal_number?: boolean
           reservations_close?: string
           reservations_days_ahead?: number
           reservations_enabled?: boolean
@@ -2430,6 +2561,7 @@ export type Database = {
           reco_weight_margin?: number
           reco_weight_observed?: number
           recommendations_enabled?: boolean
+          require_fiscal_number?: boolean
           reservations_close?: string
           reservations_days_ahead?: number
           reservations_enabled?: boolean
@@ -2827,6 +2959,65 @@ export type Database = {
           },
         ]
       }
+      shifts: {
+        Row: {
+          close_note: string | null
+          closed_at: string | null
+          closed_by: string | null
+          counted_cash_minor: number | null
+          difference_minor: number | null
+          expected_cash_minor: number | null
+          id: string
+          idempotency_key: string
+          opened_at: string
+          opened_by: string | null
+          opening_float_minor: number
+          register_name: string
+          status: string
+          venue_id: string
+        }
+        Insert: {
+          close_note?: string | null
+          closed_at?: string | null
+          closed_by?: string | null
+          counted_cash_minor?: number | null
+          difference_minor?: number | null
+          expected_cash_minor?: number | null
+          id?: string
+          idempotency_key: string
+          opened_at?: string
+          opened_by?: string | null
+          opening_float_minor?: number
+          register_name?: string
+          status?: string
+          venue_id?: string
+        }
+        Update: {
+          close_note?: string | null
+          closed_at?: string | null
+          closed_by?: string | null
+          counted_cash_minor?: number | null
+          difference_minor?: number | null
+          expected_cash_minor?: number | null
+          id?: string
+          idempotency_key?: string
+          opened_at?: string
+          opened_by?: string | null
+          opening_float_minor?: number
+          register_name?: string
+          status?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shifts_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff_permissions: {
         Row: {
           granted_at: string
@@ -3109,6 +3300,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "completed_orders"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "suggestion_conversions_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "net_sales"
+            referencedColumns: ["order_id"]
           },
           {
             foreignKeyName: "suggestion_conversions_order_id_fkey"
@@ -3564,6 +3762,47 @@ export type Database = {
           },
         ]
       }
+      z_reports: {
+        Row: {
+          business_day: string
+          created_at: string
+          created_by: string | null
+          id: string
+          shift_ids: string[]
+          totals: Json
+          venue_id: string
+          z_number: number
+        }
+        Insert: {
+          business_day: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          shift_ids?: string[]
+          totals: Json
+          venue_id?: string
+          z_number: number
+        }
+        Update: {
+          business_day?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          shift_ids?: string[]
+          totals?: Json
+          venue_id?: string
+          z_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "z_reports_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       completed_orders: {
@@ -3693,6 +3932,49 @@ export type Database = {
           },
         ]
       }
+      net_sales: {
+        Row: {
+          check_id: string | null
+          created_at: string | null
+          line_total_minor: number | null
+          menu_item_id: string | null
+          order_id: string | null
+          order_item_id: string | null
+          quantity: number | null
+          unit_price_minor: number | null
+          venue_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_items_menu_item_id_fkey"
+            columns: ["menu_item_id"]
+            isOneToOne: false
+            referencedRelation: "menu_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_table_session_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: false
+            referencedRelation: "session_outcomes"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "orders_table_session_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: false
+            referencedRelation: "table_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       session_outcomes: {
         Row: {
           avg_minutes_to_served: number | null
@@ -3750,6 +4032,10 @@ export type Database = {
         }
         Returns: number
       }
+      accounting_export: {
+        Args: { _format?: string; _from: string; _to: string }
+        Returns: string
+      }
       admin_delete_menu_entry: {
         Args: { _id: string; _kind: string }
         Returns: Json
@@ -3806,6 +4092,18 @@ export type Database = {
         Returns: Json
       }
       app_impact_summary: { Args: { _days?: number }; Returns: Json }
+      apply_adjustment: {
+        Args: {
+          _check_id: string
+          _idempotency_key?: string
+          _kind: string
+          _order_item_id: string
+          _reason: string
+          _source_ref?: string
+          _value: number
+        }
+        Returns: Json
+      }
       assert_guest_session: {
         Args: { _session_id: string; _session_token: string }
         Returns: {
@@ -3866,6 +4164,10 @@ export type Database = {
         Args: { _device_id: string; _order_id: string; _ticket_type?: string }
         Returns: boolean
       }
+      close_day: {
+        Args: { _day?: string; _idempotency_key?: string }
+        Returns: Json
+      }
       close_settled_sessions: {
         Args: { _idle_only: boolean; _reason: string; _venue: string }
         Returns: Json
@@ -3879,6 +4181,15 @@ export type Database = {
           _notes?: string
           _terminal_batch_reference?: string
           _venue?: string
+        }
+        Returns: Json
+      }
+      close_shift_v2: {
+        Args: {
+          _counted_cash_minor: number
+          _idempotency_key?: string
+          _note?: string
+          _shift_id: string
         }
         Returns: Json
       }
@@ -4460,6 +4771,14 @@ export type Database = {
         }[]
       }
       menu_venue: { Args: never; Returns: string }
+      merge_checks: {
+        Args: {
+          _from_check: string
+          _idempotency_key: string
+          _to_check: string
+        }
+        Returns: Json
+      }
       monri_apply_callback: {
         Args: {
           _amount_minor: number
@@ -4491,8 +4810,26 @@ export type Database = {
         }
         Returns: Json
       }
+      move_cash: {
+        Args: {
+          _amount_minor: number
+          _idempotency_key: string
+          _kind: string
+          _reason: string
+          _shift_id: string
+        }
+        Returns: Json
+      }
       next_order_code: { Args: { _venue?: string }; Returns: string }
       online_card_payments_enabled: { Args: never; Returns: boolean }
+      open_shift: {
+        Args: {
+          _idempotency_key?: string
+          _opening_float_minor?: number
+          _register_name?: string
+        }
+        Returns: Json
+      }
       order_hold_reason: {
         Args: { _item_count: number; _items_total: number; _session_id: string }
         Returns: string
@@ -4831,6 +5168,29 @@ export type Database = {
         }
         Returns: Json
       }
+      record_payment: {
+        Args: {
+          _allocations?: Json
+          _amount_minor: number
+          _check_id: string
+          _external_ref?: string
+          _fiscal_receipt_number?: string
+          _idempotency_key?: string
+          _method: string
+          _tip_minor?: number
+        }
+        Returns: Json
+      }
+      record_refund: {
+        Args: {
+          _allocations: Json
+          _amount_minor: number
+          _idempotency_key: string
+          _payment_id: string
+          _reason: string
+        }
+        Returns: Json
+      }
       record_table_payment: {
         Args: { _method: string; _note?: string; _order_id: string }
         Returns: Json
@@ -5150,8 +5510,87 @@ export type Database = {
           item_shown: number
         }[]
       }
+      till_check_totals: {
+        Args: { _check_id: string }
+        Returns: {
+          adjustments_minor: number
+          due_minor: number
+          gross_minor: number
+          paid_minor: number
+        }
+      }
+      till_currency: { Args: { _venue: string }; Returns: string }
+      till_enter_check: {
+        Args: { _check_id: string; _permission: string }
+        Returns: {
+          assigned_waiter_id: string | null
+          auto_admitted_at: string | null
+          blocked_at: string | null
+          closed_at: string | null
+          covers: number | null
+          crm_guest_id: string | null
+          first_order_at: string | null
+          guest_name: string | null
+          host_client_id: string | null
+          id: string
+          is_active: boolean
+          last_heartbeat_at: string
+          last_served_at: string | null
+          opened_at: string
+          staff_seen_at: string | null
+          table_id: string
+          token: string
+          venue_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "table_sessions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      till_lines: {
+        Args: { _check_id: string }
+        Returns: {
+          allocated_qty: number
+          eligible: boolean
+          menu_item_id: string
+          net_minor: number
+          net_qty: number
+          order_id: string
+          order_item_id: string
+          quantity: number
+          tax_rate_bp: number
+          unit_minor: number
+          voided: number
+        }[]
+      }
+      till_open_checks: { Args: never; Returns: Json }
+      till_open_shift: {
+        Args: { _register?: string; _venue: string }
+        Returns: string
+      }
+      till_payment_view: { Args: { _payment_id: string }; Returns: Json }
+      till_require_reason: { Args: { _reason: string }; Returns: string }
+      till_sync_orders: {
+        Args: { _check_id: string; _method?: string; _payment_id?: string }
+        Returns: number
+      }
+      till_totals: {
+        Args: { _from: string; _shift_id?: string; _to: string; _venue: string }
+        Returns: Json
+      }
       to_minor: { Args: { _amount: number }; Returns: number }
       touch_session: { Args: { _id: string; _token: string }; Returns: boolean }
+      transfer_lines: {
+        Args: {
+          _from_check: string
+          _idempotency_key: string
+          _order_item_ids: string[]
+          _to_check: string
+        }
+        Returns: Json
+      }
       two_proportion_interval: {
         Args: { _n_a: number; _n_b: number; _x_a: number; _x_b: number }
         Returns: Json
@@ -5161,6 +5600,27 @@ export type Database = {
       verify_waiter_pin: {
         Args: { _pin: string; _waiter_id: string }
         Returns: boolean
+      }
+      void_adjustment: {
+        Args: {
+          _adjustment_id: string
+          _idempotency_key: string
+          _reason: string
+        }
+        Returns: Json
+      }
+      void_order_line: {
+        Args: {
+          _idempotency_key: string
+          _order_item_id: string
+          _quantity: number
+          _reason: string
+        }
+        Returns: Json
+      }
+      void_payment: {
+        Args: { _idempotency_key: string; _payment_id: string; _reason: string }
+        Returns: Json
       }
       welch_interval: {
         Args: {
@@ -5197,6 +5657,7 @@ export type Database = {
         }
         Returns: string
       }
+      x_report: { Args: { _shift_id: string }; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "staff"
