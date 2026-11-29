@@ -251,7 +251,9 @@ export const useCartStore = create<CartStore>()(persist((set, get) => ({
     set((state) => {
       const notes = normalizeNotes(item.notes);
       const menuItemId = item.menuItemId ?? item.id;
-      const modifiers = item.modifiers && item.modifiers.length > 0 ? item.modifiers : undefined;
+      // [] is kept: a dish with options said "none" (strict); undefined means "as it comes".
+      // Both have the same identity (modifiersKey), so they merge.
+      const modifiers = item.modifiers;
       const id = buildCartLineId(menuItemId, notes, item.combo, modifiers);
       const existing = state.items.find((i) => getMenuItemId(i) === menuItemId
         && normalizeNotes(i.notes) === notes && comboKey(i.combo) === comboKey(item.combo)

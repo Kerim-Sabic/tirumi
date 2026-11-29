@@ -197,7 +197,9 @@ const MenuItemDetail = ({ item, onClose, onAdded, canOrder = true, unavailableLa
         image_url: item.image_url,
         notes: notes.trim() || undefined,
         ...(combo ? { combo: { components } } : {}),
-        ...(modifiers.length > 0 ? { modifiers } : {}),
+        // A dish with groups always says what was picked (maybe nothing): the server then
+        // stays strict. A plain dish sends no key, so the server applies its defaults.
+        ...(hasMods ? { modifiers } : {}),
       });
     }
     // Only ids and counts — the note itself is never sent to analytics.

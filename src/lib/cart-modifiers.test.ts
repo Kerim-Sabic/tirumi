@@ -117,4 +117,14 @@ describe('cart lines with options', () => {
     expect(items).toHaveLength(1);
     expect(items[0].modifiers?.[0].option_id).toBe('cow');
   });
+
+  it('a dish-sheet line with no option picked keeps [] (strict on the server); a quick add keeps none', () => {
+    useCartStore.getState().addItem(latte([], 4));
+    expect(useCartStore.getState().items[0].modifiers).toEqual([]);
+    // Same identity as a quick add: they merge, and the line keeps the first one's shape.
+    useCartStore.getState().addItem(latte(undefined, 4));
+    const { items } = useCartStore.getState();
+    expect(items).toHaveLength(1);
+    expect(items[0].quantity).toBe(2);
+  });
 });

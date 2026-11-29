@@ -241,7 +241,7 @@ const CartPage = () => {
           quantity: item.quantity,
           notes: item.notes || null,
           ...(item.combo ? { choices: item.combo.components.map((c) => ({ slot_id: c.slot_id, item_id: c.item_id })) } : {}),
-          ...(item.modifiers?.length ? { modifiers: toSelection(item.modifiers) } : {}),
+          ...(item.modifiers !== undefined ? { modifiers: toSelection(item.modifiers) } : {}),
           // What this screen showed. The server charges it or refuses; never something else.
           unit_price_seen: item.price,
           // Priced server-side regardless; this only records what earned what.

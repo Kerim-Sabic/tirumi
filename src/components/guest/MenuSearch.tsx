@@ -12,6 +12,7 @@ import { haptic } from '@/lib/haptics';
 import { emitAdd } from '@/lib/cart-fx';
 import { PriceTag, SaleBadge } from '@/components/guest/PriceTag';
 import { useComboMap } from '@/lib/promotions-api';
+import { useItemsNeedingOptions } from '@/features/modifiers/api';
 import { knownPrices, saleView } from '@/lib/promotions';
 
 interface SearchRow {
@@ -100,6 +101,7 @@ const MenuSearch = ({ canOrder, onOpenItem }: Props) => {
 
   const grouped = useMemo(() => data, [data]);
   const comboMap = useComboMap();
+  const needOptions = useItemsNeedingOptions(grouped.map((i) => i.id));
   const active = trimmed.length >= 2;
 
   return (
@@ -146,6 +148,7 @@ const MenuSearch = ({ canOrder, onOpenItem }: Props) => {
                 const known = knownPrices(item.id);
                 const sale = known && Number(known.price) === item.price ? saleView(known) : null;
                 const isCombo = comboMap.has(item.id);
+                const needsOptions = needOptions.has(item.id);
                 return (
                   <li key={item.id} className="card-lux p-3 flex items-center gap-3">
                     <SmartImage
@@ -184,6 +187,8 @@ const MenuSearch = ({ canOrder, onOpenItem }: Props) => {
                       ) : canOrder && !isCombo ? (
                         <button
                           onClick={(e) => {
+                            // A dish with a required option is chosen in its sheet first.
+                            if (needsOptions && onOpenItem) { haptic('tick'); onOpenItem(item.id); return; }
                             addItem({ id: item.id, menuItemId: item.id, name: item.name, name_bs: item.name_bs, name_ar: item.name_ar, price: item.price, image_url: item.image_url || undefined });
                             track('item_added', { item_id: item.id, source: 'search' });
                             emitAdd({ id: item.id, imageUrl: item.image_url, from: e.currentTarget.getBoundingClientRect(), name });

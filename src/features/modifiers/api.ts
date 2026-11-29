@@ -4,9 +4,10 @@
  * Guests read through guest_get_modifiers, asked per dish when its sheet opens and cached.
  * Admins read the tables (RLS: their restaurant) and write only through the two RPCs.
  */
+import { useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { EMPTY_MENU, groupsForItem, parseModifierMenu, type ModifierGroup, type ModifierMenu } from './model';
+import { EMPTY_MENU, groupsForItem, isRequired, parseModifierMenu, type ModifierGroup, type ModifierMenu } from './model';
 
 export const modifierKeys = {
   item: (itemId: string) => ['modifiers', 'item', itemId] as const,
@@ -31,6 +32,30 @@ export function useItemModifiers(itemId: string | null | undefined, enabled = tr
     staleTime: 60 * 1000,
   });
   return { groups: itemId && query.data ? groupsForItem(query.data, itemId) : [], ready: !enabled || !itemId || query.isFetched };
+}
+
+/**
+ * The dishes among these that have a required option group. A list entry point opens the
+ * dish sheet for those instead of adding them as they are. Empty until the answer is in: the
+ * server's default keeps an order valid either way. Checks at most 300 dishes.
+ */
+export function useItemsNeedingOptions(itemIds: string[]): Set<string> {
+  const ids = [...new Set(itemIds)].sort().slice(0, 300);
+  const key = ids.join(',');
+  const query = useQuery({
+    queryKey: ['modifiers', 'required', key],
+    queryFn: () => fetchModifierMenu(ids),
+    enabled: ids.length > 0,
+    staleTime: 60 * 1000,
+  });
+  return useMemo(() => {
+    const out = new Set<string>();
+    if (!query.data) return out;
+    for (const id of ids) if (groupsForItem(query.data, id).some(isRequired)) out.add(id);
+    return out;
+    // ids is derived from key
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query.data, key]);
 }
 
 // ---------------------------------------------------------------- admin
