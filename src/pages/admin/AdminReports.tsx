@@ -18,6 +18,8 @@ import AdminBarChart from '@/components/admin/AdminBarChart';
 import { compact, moneyKM, money, whole } from '@/components/admin/admin-format';
 import { salesByHour, trimQuietHours } from '@/components/admin/sales-by-hour';
 import { CURRENCY } from '@/lib/pack-locale';
+import { Slot } from '@/components/slots';
+import { venueBySlug } from '@/lib/venues';
 import pack from '../../../restaurants/active/pack';
 
 interface DayOrder {
@@ -325,6 +327,9 @@ const AdminReports = () => {
 
           {/* Tomorrow's prep, withheld unless it beats "same as last week". */}
           <PrepForecastCard />
+
+          {/* Phase-1 features add report sections here: shifts, X and Z, the accountant's export (3E). */}
+          <Slot name="admin.reports.tabs" props={{ venueId: venueBySlug(outlet?.venueSlug ?? undefined)?.dbId ?? null, venueSlug: outlet?.venueSlug ?? null }} />
         </Stagger>
       )}
     </div>

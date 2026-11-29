@@ -19,6 +19,7 @@ import type { SqlDb } from '../backend/types';
 import { ACCOUNTS, RESTAURANT } from '../brand';
 import { HISTORY_TABLES, emptyHistory, generateBrowsers, generateDay, type DayOptions, type HistoryRows } from './history';
 import { seedLiveFloor } from './live';
+import { seedPhase1 } from './phase1';
 import { ITEM } from './menu';
 import { MANAGER, WAITERS, seedRestaurant } from './restaurant';
 import { Random, addDays, asRestore, atLocal, businessDay, insertRows, iso, minutes, plus } from './util';
@@ -250,6 +251,7 @@ export async function seedDemo(db: SqlDb, now: Date): Promise<void> {
   await seedReservations(db, now);
   await seedBackOffice(db, now);
   await continueOrderCodes(db);
+  await seedPhase1(db, now);
   await refreshDerived(db);
   await seedLiveFloor(new DemoBackend(db), now);
   await writeMeta(db, { ...meta, historyUntil: plus(now, -minutes(SETTLE_MINUTES)).toISOString() });
@@ -331,6 +333,7 @@ export async function keepAlive(db: SqlDb, now: Date): Promise<void> {
   );
   await db.query(`UPDATE public.printers SET last_seen_at = $1::text::timestamptz, last_status = 'online' WHERE venue_id = $2::text::uuid`, [now.toISOString(), VENUE]);
   await continueOrderCodes(db);
+  await seedPhase1(db, now);
   await refreshDerived(db);
   await seedLiveFloor(new DemoBackend(db), now);
   await writeMeta(db, { ...meta, historyUntil: until > start ? until.toISOString() : meta.historyUntil, aliveAt: now.toISOString() });

@@ -15,6 +15,7 @@ import { useMenuOnly } from '@/hooks/useMenuOnly';
 import { staggerContainer, fadeUp, useCountUp } from '@/lib/motion';
 import { getGuestTab, requestBill as requestGuestBill } from '@/lib/guest-api';
 import SplitBillSheet from '@/components/guest/SplitBillSheet';
+import { Slot } from '@/components/slots';
 import OrderStatusTimeline from '@/components/guest/OrderStatusTimeline';
 import OrderEta from '@/components/guest/OrderEta';
 import CartSuggestion from '@/components/guest/CartSuggestion';
@@ -317,6 +318,14 @@ const RunningTabPage = () => {
               );
             })}
           </motion.section>
+
+          {/* Phase-1 features add to the tab here: the shared cart and "another round" (3B), the loyalty card (3C). */}
+          {sessionId && sessionToken && (
+            <>
+              <Slot name="guest.tab.after-orders" props={{ sessionId, sessionToken, lang: locale }} />
+              <Slot name="guest.tab.footer" props={{ sessionId, sessionToken, lang: locale }} />
+            </>
+          )}
 
           {/* The two things a seated guest does from here, where a thumb is. */}
           <div className="fixed bottom-0 inset-x-0 z-40 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] bg-background/85 backdrop-blur-xl border-t border-border/60">

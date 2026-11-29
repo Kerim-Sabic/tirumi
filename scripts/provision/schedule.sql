@@ -13,5 +13,6 @@ BEGIN
   PERFORM cron.schedule('tirumi-close-tables', '10 3 * * *', 'SELECT public.run_scheduled_table_close()');
   PERFORM cron.schedule('tirumi-reservations', '* * * * *', 'SELECT public.run_scheduled_reservation_sweep()');
   PERFORM cron.schedule('tirumi-reco-measuring', '*/15 * * * *', 'SELECT public.run_scheduled_reco_measuring()');
+  PERFORM cron.schedule('tirumi-idempotency-purge', '45 2 * * *', 'SELECT public.idem_purge()');
 END
 $schedule$;

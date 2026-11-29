@@ -94,6 +94,8 @@ const SetupChecklist = ({ counts, onDismiss }: { counts: SetupCounts; onDismiss:
 };
 import type { Database } from '@/integrations/supabase/types';
 import { businessDayISO, businessDayRange, onlySales, summarise, timeToAccept, timeToReady, timeToServe, openAgeMinutes } from '@/lib/reporting';
+import { Slot } from '@/components/slots';
+import { venueBySlug } from '@/lib/venues';
 
 type OrderStatus = Database['public']['Enums']['order_status'];
 type DashboardOrder = Pick<
@@ -394,6 +396,9 @@ const AdminDashboard = () => {
       <ServiceHealthCard />
 
       <SuggestionsCard />
+
+      {/* Phase-1 features add dashboard cards here (phase1.md 2.12). */}
+      <Slot name="admin.dashboard.cards" props={{ venueId: venueBySlug(venue ?? undefined)?.dbId ?? null, venueSlug: venue }} />
 
       <AdminCard className="mb-6">
         <AdminCardHeader icon={Timer} title="Service times today" description="Medians from the stage stamps, with the slowest tenth beside them." />

@@ -18,6 +18,9 @@ import pack from "../restaurants/active/pack";
 import ui from "../restaurants/active/ui";
 import { VenueTheme } from "./hooks/useVenue";
 import { AppUpdater } from "./lib/app-update";
+// Phase-1 feature folders (docs/architecture/phase1.md 2.12): their routes and slot registrations.
+import { FEATURE_ADMIN_ROUTES, FEATURE_APP_ROUTES } from "./features";
+import "./features/slots";
 
 // Code-split route bundles so guests, staff, and admin screens load only when needed.
 // The website at / is a chunk of its own: a guest scanning a table code never downloads it.
@@ -268,6 +271,7 @@ const App = () => (
               <Route path="overview" element={<AdminOverview />} />
               <Route path="team" element={<AdminTeam />} />
               <Route path="reservations" element={<AdminReservations />} />
+              {FEATURE_ADMIN_ROUTES.map((r) => <Route key={r.path} path={r.path} element={r.element} />)}
             </Route>
 
             {/* Kitchen & Waiter. Wrapped in ClockProvider so every elapsed-time
@@ -277,6 +281,8 @@ const App = () => (
             <Route path="/waiter/login" element={DemoLogin ? <DemoLogin /> : <WaiterLogin />} />
             <Route path="/waiter/monitor" element={<StaffGate redirectTo="/waiter/login"><ClockProvider><WaiterMonitor /></ClockProvider></StaffGate>} />
             <Route path="/waiter" element={<StaffGate redirectTo="/waiter/login"><ClockProvider><WaiterDashboard /></ClockProvider></StaffGate>} />
+
+            {FEATURE_APP_ROUTES.map((r) => <Route key={r.path} path={r.path} element={r.element} />)}
 
             <Route path="*" element={<NotFound />} />
           </Routes>

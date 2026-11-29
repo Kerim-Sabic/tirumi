@@ -1,0 +1,10 @@
+/** Every feature's admin navigation entries, in workstream order. Pure data: no React. */
+import type { NavPage } from '@/components/admin/nav/admin-nav';
+import modifiers from './modifiers/nav';
+import waiter from './waiter/nav';
+import crm from './crm/nav';
+import menuTime from './menu-time/nav';
+import till from './till/nav';
+import connectors from './connectors/nav';
+
+export const FEATURE_NAV_PAGES: readonly NavPage[] = [...modifiers, ...waiter, ...crm, ...menuTime, ...till, ...connectors];

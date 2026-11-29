@@ -210,6 +210,145 @@ export type Database = {
           },
         ]
       }
+      check_adjustments: {
+        Row: {
+          amount_minor: number
+          approved_by: string | null
+          check_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          idempotency_key: string
+          kind: string
+          order_item_id: string | null
+          reason: string
+          source_ref: string | null
+          value: number
+          venue_id: string
+          voided_at: string | null
+          voided_by: string | null
+        }
+        Insert: {
+          amount_minor: number
+          approved_by?: string | null
+          check_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          idempotency_key: string
+          kind: string
+          order_item_id?: string | null
+          reason: string
+          source_ref?: string | null
+          value: number
+          venue_id?: string
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Update: {
+          amount_minor?: number
+          approved_by?: string | null
+          check_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          idempotency_key?: string
+          kind?: string
+          order_item_id?: string | null
+          reason?: string
+          source_ref?: string | null
+          value?: number
+          venue_id?: string
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "check_adjustments_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: false
+            referencedRelation: "session_outcomes"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "check_adjustments_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: false
+            referencedRelation: "table_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "check_adjustments_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: false
+            referencedRelation: "order_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "check_adjustments_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      domain_events: {
+        Row: {
+          aggregate_id: string
+          aggregate_type: string
+          attempts: number
+          event_id: string
+          id: number
+          idempotency_key: string | null
+          last_error: string | null
+          occurred_at: string
+          payload: Json
+          published_at: string | null
+          type: string
+          venue_id: string
+          version: number
+        }
+        Insert: {
+          aggregate_id: string
+          aggregate_type: string
+          attempts?: number
+          event_id?: string
+          id?: never
+          idempotency_key?: string | null
+          last_error?: string | null
+          occurred_at?: string
+          payload: Json
+          published_at?: string | null
+          type: string
+          venue_id: string
+          version?: number
+        }
+        Update: {
+          aggregate_id?: string
+          aggregate_type?: string
+          attempts?: number
+          event_id?: string
+          id?: never
+          idempotency_key?: string | null
+          last_error?: string | null
+          occurred_at?: string
+          payload?: Json
+          published_at?: string | null
+          type?: string
+          venue_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "domain_events_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       experiments: {
         Row: {
           auto: boolean
@@ -286,6 +425,44 @@ export type Database = {
           visits?: number
         }
         Relationships: []
+      }
+      idempotency_keys: {
+        Row: {
+          created_at: string
+          finished_at: string | null
+          key: string
+          request_hash: string
+          response: Json | null
+          scope: string
+          venue_id: string
+        }
+        Insert: {
+          created_at?: string
+          finished_at?: string | null
+          key: string
+          request_hash: string
+          response?: Json | null
+          scope: string
+          venue_id: string
+        }
+        Update: {
+          created_at?: string
+          finished_at?: string | null
+          key?: string
+          request_hash?: string
+          response?: Json | null
+          scope?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "idempotency_keys_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       item_section_share: {
         Row: {
@@ -682,6 +859,8 @@ export type Database = {
           sort_order: number
           station: string
           subcategory_id: string
+          tax_label: string | null
+          tax_rate_bp: number | null
           updated_at: string
           venue_id: string
         }
@@ -723,6 +902,8 @@ export type Database = {
           sort_order?: number
           station?: string
           subcategory_id: string
+          tax_label?: string | null
+          tax_rate_bp?: number | null
           updated_at?: string
           venue_id?: string
         }
@@ -764,6 +945,8 @@ export type Database = {
           sort_order?: number
           station?: string
           subcategory_id?: string
+          tax_label?: string | null
+          tax_rate_bp?: number | null
           updated_at?: string
           venue_id?: string
         }
@@ -836,11 +1019,16 @@ export type Database = {
       }
       order_items: {
         Row: {
+          added_by: string | null
+          added_via: string
           bumped_by: string | null
+          client_line_id: string | null
           components: Json | null
           created_at: string
+          guest_label: string | null
           id: string
           menu_item_id: string
+          modifiers: Json
           notes: string | null
           order_id: string
           quantity: number
@@ -851,14 +1039,20 @@ export type Database = {
           station: string
           status: Database["public"]["Enums"]["order_item_status"]
           unit_price: number
+          unit_price_minor: number | null
           venue_id: string
         }
         Insert: {
+          added_by?: string | null
+          added_via?: string
           bumped_by?: string | null
+          client_line_id?: string | null
           components?: Json | null
           created_at?: string
+          guest_label?: string | null
           id?: string
           menu_item_id: string
+          modifiers?: Json
           notes?: string | null
           order_id: string
           quantity?: number
@@ -869,14 +1063,20 @@ export type Database = {
           station?: string
           status?: Database["public"]["Enums"]["order_item_status"]
           unit_price: number
+          unit_price_minor?: number | null
           venue_id?: string
         }
         Update: {
+          added_by?: string | null
+          added_via?: string
           bumped_by?: string | null
+          client_line_id?: string | null
           components?: Json | null
           created_at?: string
+          guest_label?: string | null
           id?: string
           menu_item_id?: string
+          modifiers?: Json
           notes?: string | null
           order_id?: string
           quantity?: number
@@ -887,6 +1087,7 @@ export type Database = {
           station?: string
           status?: Database["public"]["Enums"]["order_item_status"]
           unit_price?: number
+          unit_price_minor?: number | null
           venue_id?: string
         }
         Relationships: [
@@ -1122,6 +1323,7 @@ export type Database = {
           table_session_id: string
           tip_amount: number
           total: number
+          total_minor: number | null
           updated_at: string
           venue_id: string
         }
@@ -1161,6 +1363,7 @@ export type Database = {
           table_session_id: string
           tip_amount?: number
           total?: number
+          total_minor?: number | null
           updated_at?: string
           venue_id?: string
         }
@@ -1200,6 +1403,7 @@ export type Database = {
           table_session_id?: string
           tip_amount?: number
           total?: number
+          total_minor?: number | null
           updated_at?: string
           venue_id?: string
         }
@@ -1227,6 +1431,52 @@ export type Database = {
           },
           {
             foreignKeyName: "orders_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_allocations: {
+        Row: {
+          amount_minor: number
+          order_item_id: string
+          payment_id: string
+          quantity: number
+          venue_id: string
+        }
+        Insert: {
+          amount_minor: number
+          order_item_id: string
+          payment_id: string
+          quantity: number
+          venue_id?: string
+        }
+        Update: {
+          amount_minor?: number
+          order_item_id?: string
+          payment_id?: string
+          quantity?: number
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_allocations_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: false
+            referencedRelation: "order_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_allocations_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_allocations_venue_id_fkey"
             columns: ["venue_id"]
             isOneToOne: false
             referencedRelation: "venues"
@@ -1389,6 +1639,105 @@ export type Database = {
             columns: ["venue_id"]
             isOneToOne: false
             referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payments: {
+        Row: {
+          amount_minor: number
+          check_id: string
+          created_at: string
+          currency: string
+          external_ref: string | null
+          fiscal_receipt_number: string | null
+          id: string
+          idempotency_key: string
+          kind: string
+          method: string
+          reason: string | null
+          recorded_by: string | null
+          refund_of: string | null
+          shift_id: string | null
+          status: string
+          tip_minor: number
+          venue_id: string
+          waiter_id: string | null
+        }
+        Insert: {
+          amount_minor: number
+          check_id: string
+          created_at?: string
+          currency: string
+          external_ref?: string | null
+          fiscal_receipt_number?: string | null
+          id?: string
+          idempotency_key: string
+          kind: string
+          method: string
+          reason?: string | null
+          recorded_by?: string | null
+          refund_of?: string | null
+          shift_id?: string | null
+          status?: string
+          tip_minor?: number
+          venue_id?: string
+          waiter_id?: string | null
+        }
+        Update: {
+          amount_minor?: number
+          check_id?: string
+          created_at?: string
+          currency?: string
+          external_ref?: string | null
+          fiscal_receipt_number?: string | null
+          id?: string
+          idempotency_key?: string
+          kind?: string
+          method?: string
+          reason?: string | null
+          recorded_by?: string | null
+          refund_of?: string | null
+          shift_id?: string | null
+          status?: string
+          tip_minor?: number
+          venue_id?: string
+          waiter_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: false
+            referencedRelation: "session_outcomes"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "payments_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: false
+            referencedRelation: "table_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_refund_of_fkey"
+            columns: ["refund_of"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_waiter_id_fkey"
+            columns: ["waiter_id"]
+            isOneToOne: false
+            referencedRelation: "waiters"
             referencedColumns: ["id"]
           },
         ]
@@ -1912,8 +2261,11 @@ export type Database = {
       restaurant_settings: {
         Row: {
           after_meal_prompt_minutes: number
+          currency: string
           day_ends_at: string | null
           default_cost_pct: Json
+          default_tax_rate_bp: number
+          fiscal_jurisdiction: string
           hold_auto_admitted: boolean | null
           hold_burst_sessions: number | null
           hold_first_order_items: number | null
@@ -1973,8 +2325,11 @@ export type Database = {
         }
         Insert: {
           after_meal_prompt_minutes?: number
+          currency?: string
           day_ends_at?: string | null
           default_cost_pct?: Json
+          default_tax_rate_bp?: number
+          fiscal_jurisdiction?: string
           hold_auto_admitted?: boolean | null
           hold_burst_sessions?: number | null
           hold_first_order_items?: number | null
@@ -2034,8 +2389,11 @@ export type Database = {
         }
         Update: {
           after_meal_prompt_minutes?: number
+          currency?: string
           day_ends_at?: string | null
           default_cost_pct?: Json
+          default_tax_rate_bp?: number
+          fiscal_jurisdiction?: string
           hold_auto_admitted?: boolean | null
           hold_burst_sessions?: number | null
           hold_first_order_items?: number | null
@@ -2469,6 +2827,38 @@ export type Database = {
           },
         ]
       }
+      staff_permissions: {
+        Row: {
+          granted_at: string
+          granted_by: string | null
+          permission: string
+          user_id: string
+          venue_id: string
+        }
+        Insert: {
+          granted_at?: string
+          granted_by?: string | null
+          permission: string
+          user_id: string
+          venue_id?: string
+        }
+        Update: {
+          granted_at?: string
+          granted_by?: string | null
+          permission?: string
+          user_id?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_permissions_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff_push_sent: {
         Row: {
           sent_at: string
@@ -2855,6 +3245,7 @@ export type Database = {
           blocked_at: string | null
           closed_at: string | null
           covers: number | null
+          crm_guest_id: string | null
           first_order_at: string | null
           guest_name: string | null
           host_client_id: string | null
@@ -2874,6 +3265,7 @@ export type Database = {
           blocked_at?: string | null
           closed_at?: string | null
           covers?: number | null
+          crm_guest_id?: string | null
           first_order_at?: string | null
           guest_name?: string | null
           host_client_id?: string | null
@@ -2893,6 +3285,7 @@ export type Database = {
           blocked_at?: string | null
           closed_at?: string | null
           covers?: number | null
+          crm_guest_id?: string | null
           first_order_at?: string | null
           guest_name?: string | null
           host_client_id?: string | null
@@ -2997,6 +3390,41 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "user_roles_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      venue_features: {
+        Row: {
+          config: Json
+          enabled: boolean
+          feature: string
+          updated_at: string
+          updated_by: string | null
+          venue_id: string
+        }
+        Insert: {
+          config?: Json
+          enabled?: boolean
+          feature: string
+          updated_at?: string
+          updated_by?: string | null
+          venue_id: string
+        }
+        Update: {
+          config?: Json
+          enabled?: boolean
+          feature?: string
+          updated_at?: string
+          updated_by?: string | null
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "venue_features_venue_id_fkey"
             columns: ["venue_id"]
             isOneToOne: false
             referencedRelation: "venues"
@@ -3386,6 +3814,7 @@ export type Database = {
           blocked_at: string | null
           closed_at: string | null
           covers: number | null
+          crm_guest_id: string | null
           first_order_at: string | null
           guest_name: string | null
           host_client_id: string | null
@@ -3432,6 +3861,7 @@ export type Database = {
       }
       cart_diet: { Args: { _cart_item_ids: string[] }; Returns: string }
       cart_has_drink: { Args: { _cart_item_ids: string[] }; Returns: boolean }
+      check_view: { Args: { _check_id: string }; Returns: Json }
       claim_ticket_print: {
         Args: { _device_id: string; _order_id: string; _ticket_type?: string }
         Returns: boolean
@@ -3550,6 +3980,16 @@ export type Database = {
         Args: { _alpha?: number; _beta?: number; _e: number; _n: number }
         Returns: number
       }
+      emit_event: {
+        Args: {
+          _aggregate_id: string
+          _aggregate_type: string
+          _idempotency_key?: string
+          _payload: Json
+          _type: string
+        }
+        Returns: string
+      }
       enqueue_order_ticket: {
         Args: { _order_id: string; _ticket_type?: string }
         Returns: string
@@ -3560,7 +4000,13 @@ export type Database = {
         Returns: Json
       }
       experiment_srm: { Args: { _experiment_id: string }; Returns: Json }
+      feature_enabled: {
+        Args: { _feature: string; _venue: string }
+        Returns: boolean
+      }
+      feature_is_locked: { Args: { _feature: string }; Returns: boolean }
       food_cost_coverage: { Args: never; Returns: Json }
+      from_minor: { Args: { _minor: number }; Returns: number }
       funnel_summary: { Args: { _from?: string; _to?: string }; Returns: Json }
       get_popular_items: {
         Args: { _days?: number; _limit?: number }
@@ -3797,6 +4243,10 @@ export type Database = {
         Args: { _qr_token: string; _table_number: number }
         Returns: Json
       }
+      has_permission: {
+        Args: { _permission: string; _venue: string }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -3811,6 +4261,15 @@ export type Database = {
           u2: number
         }[]
       }
+      idem_begin: {
+        Args: { _key: string; _request: Json; _scope: string }
+        Returns: Json
+      }
+      idem_finish: {
+        Args: { _key: string; _response: Json; _scope: string }
+        Returns: Json
+      }
+      idem_purge: { Args: { _older_than?: string }; Returns: number }
       in_service_hours: {
         Args: { _at: string; _close: string; _open: string }
         Returns: boolean
@@ -4691,6 +5150,7 @@ export type Database = {
           item_shown: number
         }[]
       }
+      to_minor: { Args: { _amount: number }; Returns: number }
       touch_session: { Args: { _id: string; _token: string }; Returns: boolean }
       two_proportion_interval: {
         Args: { _n_a: number; _n_b: number; _x_a: number; _x_b: number }

@@ -5,6 +5,7 @@ import {
   UtensilsCrossed, type LucideIcon,
 } from 'lucide-react';
 import { VENUES } from '@/lib/venues';
+import { FEATURE_NAV_PAGES } from '@/features/nav';
 
 /**
  * The admin's map: five areas, by what the manager is doing, and the pages
@@ -63,7 +64,7 @@ export const AREAS: readonly NavArea[] = [
 ];
 
 /** In the order the tabs show them; the first of an area is where the area opens the first time. */
-export const PAGES: readonly NavPage[] = [
+const CORE_PAGES: readonly NavPage[] = [
   // Home
   {
     label: 'Dashboard', path: '/admin', icon: LayoutDashboard, area: 'home',
@@ -174,6 +175,12 @@ export const PAGES: readonly NavPage[] = [
     keywords: ['team', 'admin', 'admins', 'manager', 'managers', 'appoint', 'owner', 'access', 'password', 'reset password', 'remove account', 'who can sign in', 'new manager'],
   },
 ];
+
+/**
+ * The core pages, then the phase-1 features' own (src/features/<ws>/nav.ts,
+ * docs/architecture/phase1.md 2.12): a feature adds its pages there, not here.
+ */
+export const PAGES: readonly NavPage[] = [...CORE_PAGES, ...FEATURE_NAV_PAGES];
 
 export const LAUNCHERS: readonly NavLauncher[] = [
   {

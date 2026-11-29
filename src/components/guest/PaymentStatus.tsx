@@ -2,7 +2,8 @@ import React, { useEffect } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Clock, AlertTriangle, Loader2, Hand, CreditCard, UtensilsCrossed } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useT } from '@/lib/i18n';
+import { useT, useLanguageStore } from '@/lib/i18n';
+import { Slot } from '@/components/slots';
 import { duration, easeEnter, springSuccess } from '@/lib/motion';
 import { haptic } from '@/lib/haptics';
 import OrderEta from '@/components/guest/OrderEta';
@@ -144,6 +145,7 @@ const Rise = ({ children, step, className }: { children: React.ReactNode; step: 
 const PaymentStatus = ({
   phase, orderCode, amountLabel, released, payLater, held, orderId, tableNumber, onRetryCard, onPayAtTable, onContinue, onTrackOrder, busy,
 }: Props) => {
+  const lang = useLanguageStore((st) => st.locale);
   const t = useT();
   const reduced = useReducedMotion();
 
@@ -285,6 +287,8 @@ const PaymentStatus = ({
           </Button>
         )}
       </Rise>
+      {/* Phase-1 features add to the confirmation here (the loyalty join card, phase1.md 3C). */}
+      <Slot name="guest.order-sent.after" props={{ orderId: orderId ?? null, orderCode, tableNumber: tableNumber ?? null, lang }} />
     </>,
   );
 };

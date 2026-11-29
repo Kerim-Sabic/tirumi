@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AREAS, LAUNCHERS, PAGES, ownerPaths, pageAt, pagesFor, pagesIn, searchScore, searchText } from './admin-nav';
 import { areaLanding, areaTarget, recentPages, rememberVisit } from './nav-memory';
+import { FEATURE_ADMIN_ROUTES } from '@/features/routes';
 
 /**
  * The admin's map against the app's routes: a page added to src/App.tsx and
@@ -20,7 +21,9 @@ function adminRoutes(): string[] {
   expect(start, 'the admin routes in src/App.tsx').toBeGreaterThan(-1);
   const block = app.slice(start, end);
   const paths = [...block.matchAll(/<Route path="([^"]+)" element=/g)].map((m) => m[1]).filter((p) => p !== '/admin');
-  return [...(/<Route index element=/.test(block) ? ['/admin'] : []), ...paths.map((p) => `/admin/${p}`)];
+  // Plus the phase-1 features' admin pages, which App.tsx renders from src/features.
+  const features = FEATURE_ADMIN_ROUTES.map((r) => `/admin/${r.path}`);
+  return [...(/<Route index element=/.test(block) ? ['/admin'] : []), ...paths.map((p) => `/admin/${p}`), ...features];
 }
 
 const OWNER = { owner: true, demo: false };

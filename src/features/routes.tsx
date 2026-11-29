@@ -1,0 +1,13 @@
+/** Every feature's routes, in workstream order (App.tsx renders them). */
+import type { FeatureRoute } from './types';
+import modifiers from './modifiers/routes';
+import waiter from './waiter/routes';
+import crm from './crm/routes';
+import menuTime from './menu-time/routes';
+import till from './till/routes';
+import connectors from './connectors/routes';
+
+const all = [modifiers, waiter, crm, menuTime, till, connectors];
+
+export const FEATURE_ADMIN_ROUTES: readonly FeatureRoute[] = all.flatMap((r) => r.admin);
+export const FEATURE_APP_ROUTES: readonly FeatureRoute[] = all.flatMap((r) => r.app);

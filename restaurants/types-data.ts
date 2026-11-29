@@ -91,11 +91,59 @@ export interface MenuCategoryEntry {
   sections: MenuSectionEntry[];
 }
 
+/**
+ * A group of options on dishes ("Milk", "Size", "Extras"): phase 1, workstream A
+ * (docs/architecture/phase1.md 3A; scripts/provision/modifiers.mjs reads it).
+ */
+export interface ModifierGroupEntry {
+  /** Referenced by dishes' `modifier_groups`. */
+  id: string;
+  name: string;
+  name_bs?: string | null;
+  name_ar?: string | null;
+  /** 0 = optional. */
+  min_select?: number;
+  max_select?: number;
+  options: {
+    id?: string;
+    name: string;
+    name_bs?: string | null;
+    name_ar?: string | null;
+    /** In KM; negative for "without". */
+    price_delta?: number;
+    is_default?: boolean;
+    max_quantity?: number;
+    kitchen_label?: string | null;
+  }[];
+  /** Dish ids (MenuItemEntry.id) the group is offered on. */
+  items?: string[];
+}
+
+/** A time of day the menu changes ("Breakfast" 07:00-11:30): phase 1, workstream D (3D). */
+export interface DaypartEntry {
+  id: string;
+  name: string;
+  name_bs?: string | null;
+  name_ar?: string | null;
+  /** 1 = Monday … 7 = Sunday; left out: every day. */
+  days?: number[];
+  /** "07:00". */
+  starts: string;
+  /** "11:30"; earlier than starts = past midnight. */
+  ends: string;
+  /** Dish ids on this daypart only. */
+  items?: string[];
+}
+
 /** One venue's menu, in the order the guest sees it. */
 export interface MenuFile {
   /** Where it came from and when, for whoever reads the file next. */
   source?: string;
   categories: MenuCategoryEntry[];
+  /** Phase 1, workstream A. Left out: no options. */
+  modifierGroups?: ModifierGroupEntry[];
+  /** Phase 1, workstream D. Left out: the whole menu all day. */
+  dayparts?: DaypartEntry[];
 }
 
 /** A part of the room and the tables in it. */

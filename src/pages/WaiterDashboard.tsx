@@ -71,6 +71,7 @@ import { useStaffVenue } from '@/hooks/useStaffVenue';
 import { forgetThisPhone, STAFF_PUSH_MESSAGE } from '@/lib/push-alerts';
 import { inWaiterApp } from '@/lib/waiter-app';
 import type { Database } from '@/integrations/supabase/types';
+import { Slot } from '@/components/slots';
 
 type OrderStatus = Database['public']['Enums']['order_status'];
 type OrderItemStatus = Database['public']['Enums']['order_item_status'];
@@ -1280,6 +1281,7 @@ const TableCard = ({
           <div>
             <p className={TABLE_TITLE}>Table {tableNumber}</p>
             {session.guest_name && <p className="text-sm text-muted-foreground mt-1 truncate max-w-[160px]">{session.guest_name}</p>}
+            <Slot name="waiter.table.header" props={{ checkId: session.id, tableId: session.table_id, tableNumber }} />
           </div>
           {/* Seated duration, on the seated scale. Colouring it with the
               ORDER scale turned every table twenty minutes into a normal
@@ -1292,6 +1294,8 @@ const TableCard = ({
           {activeOrders > 0 ? `${plural(activeOrders, 'order')} in the kitchen` : 'Nothing in the kitchen'}
         </p>
         {children}
+        {/* Phase-1 features add table actions here: order entry (3B), the pay sheet (3E). */}
+        <Slot name="waiter.table.actions" props={{ checkId: session.id, tableId: session.table_id, tableNumber }} />
         <div className="border-t border-border/60 pt-2">
           {/* Its own hover: the ghost one is the accent fill, and red on gold
               stayed on a phone after the tap, behind the dialog and after it. */}
