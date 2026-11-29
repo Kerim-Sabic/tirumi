@@ -397,7 +397,7 @@ export type Database = {
   })));
   out.push('  }\n}\n');
 
-  const helpers = readFileSync(path.join(HERE, 'gen-db-types.helpers.ts.txt'), 'utf8');
+  const helpers = readFileSync(path.join(HERE, 'gen-db-types.helpers.ts.txt'), 'utf8').split(CR).join(''); // git may check it out with CRLF
   out.push(helpers.trimEnd() + '\n');
 
   const enumConst = cat.enums.map((e) => {
