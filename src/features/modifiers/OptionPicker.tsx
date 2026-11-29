@@ -98,10 +98,12 @@ function GroupSection({ group, groups, value, onChange, locale, flagged }: {
       data-missing={!satisfied || undefined}
       className={`rounded-2xl transition-colors scroll-mt-4 scroll-mb-28 ${flagged ? 'ring-2 ring-destructive/60 ring-offset-4 ring-offset-card' : ''}`}
     >
-      <div className="flex items-baseline justify-between gap-3">
-        <h3 id={headingId} className="min-w-0 font-serif text-lg font-semibold text-foreground leading-snug">{localized(group, locale)}</h3>
+      {/* The badge sits beside the name, on the start side, and the row keeps the end side clear:
+          the sheet's close button (end-3, 44 px) is drawn over the top of the scrolled sheet. */}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 pe-14">
+        <h3 id={headingId} className="min-w-0 break-words font-serif text-lg font-semibold text-foreground leading-snug">{localized(group, locale)}</h3>
         {required ? (
-          <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-sans font-semibold ${
+          <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-sans font-semibold whitespace-nowrap ${
             satisfied ? 'bg-primary/10 text-primary' : flagged ? 'bg-destructive text-destructive-foreground' : 'bg-muted text-foreground'}`}
           >
             {satisfied

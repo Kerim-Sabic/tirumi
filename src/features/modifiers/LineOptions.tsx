@@ -24,18 +24,19 @@ const LineOptions = ({ item }: { item: CartItem }) => {
     <>
       {lines.length > 0 && (
         <ul
-          className="mt-0.5 text-[13px] font-sans text-muted-foreground leading-snug"
+          className="mt-0.5 space-y-0.5 text-[13px] font-sans text-muted-foreground leading-snug"
           aria-label={modifierText('options_of', locale, { name: getLocalizedName(item, locale) })}
           data-line-options
         >
           {lines.map((l, i) => {
             const delta = deltaLabel(l.price_delta_minor * l.quantity);
+            // One option per line. The name stays whole while it fits the text column; the price
+            // change is one chunk that moves to the next line as a whole when it does not fit beside
+            // the name. A name longer than the column wraps inside itself, as the last resort.
             return (
-              // One option per line: the cart's text column is narrow (about 170 px on a phone),
-              // and options run together on one line broke mid-option there.
-              <li key={item.modifiers![i].option_id}>
+              <li key={item.modifiers![i].option_id} className="flex max-w-full flex-wrap items-baseline gap-x-1.5">
                 <span className={l.removal ? 'font-medium text-foreground' : undefined}>{l.text}</span>
-                {delta && <span className="ms-1 tabular-nums whitespace-nowrap">(<span dir="ltr">{delta}</span>)</span>}
+                {delta && <span dir="ltr" className="whitespace-nowrap tabular-nums">{delta}</span>}
               </li>
             );
           })}
