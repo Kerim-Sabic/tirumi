@@ -47,3 +47,63 @@ export function formatComponents(raw: unknown, lineStation?: string | null): str
     return elsewhere ? `${text} (${c.station!.toUpperCase()})` : text;
   });
 }
+
+/**
+ * One option the guest chose on a line, as order_items.modifiers keeps it
+ * (20261203000100_a_modifiers.sql): the menu as it was when the order was
+ * placed, in menu order.
+ */
+export interface OrderModifier {
+  /** The English name on the menu. */
+  name: string;
+  /** What the kitchen reads instead of the name ("OAT", "NO ONION"), when the menu set one. */
+  kitchen_label: string | null;
+  /** Always at least 1. "Extra shot" × 2 is quantity 2. */
+  quantity: number;
+  /** Something taken away: the kitchen must see it. */
+  is_removal: boolean;
+}
+
+/** An option as one line on a staff screen: its text, and whether it is a removal. */
+export interface ModifierTextLine {
+  /** "OAT", "Large", "2× Extra shot" (the count only above one). */
+  text: string;
+  removal: boolean;
+  quantity: number;
+}
+
+/**
+ * The options of a line, tolerating null, a missing column (an older row,
+ * before the migration), or junk. An entry with no name is dropped: there is
+ * nothing for the cook to read.
+ */
+export function parseModifiers(raw: unknown): OrderModifier[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((m: unknown): OrderModifier[] => {
+    if (!m || typeof m !== 'object') return [];
+    const x = m as Record<string, unknown>;
+    const name = typeof x.name === 'string' ? x.name.trim() : '';
+    if (!name) return [];
+    const label = typeof x.kitchen_label === 'string' ? x.kitchen_label.trim() : '';
+    const quantity = typeof x.quantity === 'number' && Number.isFinite(x.quantity) ? Math.trunc(x.quantity) : 1;
+    return [{
+      name,
+      kitchen_label: label || null,
+      quantity: Math.max(1, quantity),
+      is_removal: x.is_removal === true,
+    }];
+  });
+}
+
+/**
+ * The options of a line as the kitchen reads them, in menu order: the
+ * kitchen label when the menu set one, the English name otherwise, and a
+ * count above one. A removal is flagged so the card can emphasise it.
+ */
+export function formatModifiers(raw: unknown): ModifierTextLine[] {
+  return parseModifiers(raw).map((m) => ({
+    text: `${m.quantity > 1 ? `${m.quantity}× ` : ''}${m.kitchen_label ?? m.name}`,
+    removal: m.is_removal,
+    quantity: m.quantity,
+  }));
+}

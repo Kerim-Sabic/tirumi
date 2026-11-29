@@ -12,6 +12,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import { ACCOUNTS, RESTAURANT, tableQrToken } from '../brand';
 import { keepAlive, seedDemo } from '../seed';
 import { ITEM, ITEMS } from '../seed/menu';
+import { DEMO_MODIFIER_IDS } from '../seed/phase1/modifiers';
 import { runPrinters } from '../seed/printers';
 import { addDays, businessDay } from '../seed/util';
 import { createDemoSchema } from '../testing/node-database';
@@ -42,7 +43,7 @@ const rpc = async <T>(name: string, args: Record<string, unknown>, who: Identity
 };
 
 /** A guest sits down at a free table and orders. */
-async function sitAndOrder(table: number, items: { menu_item_id: string; quantity: number; unit_price_seen?: number }[], method = 'cash') {
+async function sitAndOrder(table: number, items: { menu_item_id: string; quantity: number; unit_price_seen?: number; modifiers?: { option_id: string }[] }[], method = 'cash') {
   const session = await rpc<{ status: string; session_id: string; session_token: string }>('guest_start_table_session', {
     _table_number: table, _qr_token: tableQrToken(table), _client_id: `test-${table}-${Date.now()}`, _guest_name: 'Test guest',
   }, GUEST);
@@ -146,7 +147,9 @@ describe('an order, from the guest to the till', () => {
     const stop = await db.listen('demo_changes', (payload) => { heard.push((JSON.parse(payload) as { t: string }).t); });
 
     const { order } = await sitAndOrder(RESTAURANT.guestTable, [
-      { menu_item_id: ITEM.casaBurger, quantity: 1 }, { menu_item_id: ITEM.lemonMint, quantity: 2 },
+      { menu_item_id: ITEM.casaBurger, quantity: 1 },
+      // Size is a required group for the lemonade: the regular size costs nothing extra.
+      { menu_item_id: ITEM.lemonMint, quantity: 2, modifiers: [{ option_id: DEMO_MODIFIER_IDS.sizeRegular }] },
     ]);
     expect(order.status).toBe('pending');
     expect(order.held).toBe(false);

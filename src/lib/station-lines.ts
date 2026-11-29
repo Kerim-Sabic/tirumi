@@ -18,6 +18,8 @@
  * somewhere else. Pure, so it is unit-tested.
  */
 
+import type { OrderModifier } from '@/lib/order-components';
+
 export type StationView = 'all' | 'kitchen' | 'bar';
 
 export interface StationLinePart {
@@ -37,6 +39,11 @@ export interface StationLineLike<S extends string = string> {
   station: string;
   menu_item_name: string;
   components?: readonly StationLinePart[] | null;
+  /**
+   * The options the guest chose on this line (order_items.modifiers). Passed
+   * through untouched: they belong to this line, so a derived part has none.
+   */
+  modifiers?: readonly OrderModifier[] | null;
 }
 
 /** A combo part made at this station under a combo line made elsewhere. */
@@ -60,6 +67,7 @@ export interface StationPart<S extends string = string> {
   allergens: string[] | null;
   /** The combo line's status. */
   status: S;
+  // No options: a part's own options were never chosen, the combo line's were.
 }
 
 /** The order's own lines this station makes, and acts on. */

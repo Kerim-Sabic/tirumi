@@ -25,6 +25,7 @@ import {
   withPartAllergens, type KitchenPrintSettings,
 } from '@/lib/ticket-export';
 import { stationLines, stationParts, worksAt } from '@/lib/station-lines';
+import { parseModifiers } from '@/lib/order-components';
 import { isBluetoothConnected, tryReconnectBluetoothPrinter, printBytesBluetooth, printerStatusCapable } from '@/lib/printer-connect';
 import { enqueuePrint, retryPrintQueue, usePrintQueue } from '@/lib/print-queue';
 import { isDirectConnected, printBytesDirect, tryReconnectSerialPrinter, tryReconnectUsbPrinter } from '@/lib/printer-direct';
@@ -751,6 +752,7 @@ const KitchenDisplay = () => {
       allergens: oi.menu_items?.allergens ?? null,
       components: Array.isArray((oi as { components?: unknown }).components)
         ? ((oi as unknown as { components?: KitchenItem['components'] }).components ?? null) : null,
+      modifiers: parseModifiers(oi.modifiers),
     })),
   }), []);
 
