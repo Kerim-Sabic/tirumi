@@ -62,15 +62,27 @@ export interface AdminGroup {
   item_count?: number;
 }
 
-/** The restaurant's whole library, with each group's options and how many dishes use it. */
-export async function fetchLibrary(): Promise<AdminGroup[]> {
+/**
+ * The restaurant's whole library, with each group's options and how many dishes use it.
+ * `venueId`: only that restaurant's rows (an owner's staff rights reach every restaurant).
+ */
+export async function fetchLibrary(venueId?: string | null): Promise<AdminGroup[]> {
+  let groupsQuery = supabase.from('modifier_groups').select('*');
+  let optionsQuery = supabase.from('modifier_options').select('*');
+  let linksQuery = supabase.from('menu_item_modifier_groups').select('group_id');
+  if (venueId) {
+    groupsQuery = groupsQuery.eq('venue_id', venueId);
+    optionsQuery = optionsQuery.eq('venue_id', venueId);
+    linksQuery = linksQuery.eq('venue_id', venueId);
+  }
   const [groups, options, links] = await Promise.all([
-    supabase.from('modifier_groups').select('*').order('sort_order').order('name'),
-    supabase.from('modifier_options').select('*').order('sort_order'),
-    supabase.from('menu_item_modifier_groups').select('group_id'),
+    groupsQuery.order('sort_order').order('name'),
+    optionsQuery.order('sort_order'),
+    linksQuery,
   ]);
   if (groups.error) throw groups.error;
   if (options.error) throw options.error;
+  if (links.error) throw links.error;
   const count = new Map<string, number>();
   for (const l of links.data ?? []) count.set(l.group_id, (count.get(l.group_id) ?? 0) + 1);
   return (groups.data ?? []).map((g) => ({
@@ -86,7 +98,7 @@ export async function fetchLibrary(): Promise<AdminGroup[]> {
 }
 
 export function useLibrary(venueId: string | null) {
-  return useQuery({ queryKey: modifierKeys.library(venueId), queryFn: fetchLibrary, enabled: !!venueId });
+  return useQuery({ queryKey: modifierKeys.library(venueId), queryFn: () => fetchLibrary(venueId), enabled: !!venueId });
 }
 
 /** The ids of the groups a dish carries, in order. */

@@ -22,7 +22,7 @@ import { AdminPageHeader, AdminToolbar } from '@/components/admin/AdminPage';
 import { AdminCard, EmptyState } from '@/components/admin/AdminCard';
 import { cn } from '@/lib/utils';
 import { DIET_BY_KEY, getItemTags } from '@/lib/dietary';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
 import { isNew, saleScheduled } from '@/lib/promotions';
 import { shownVenueSlug } from '@/lib/current-venue';
 import {
@@ -31,6 +31,10 @@ import {
 } from '@/lib/menu-bin';
 import type { Database } from '@/integrations/supabase/types';
 import { withCurrency } from '@/lib/pack-locale';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useSlot } from '@/components/slots';
+import type { AdminOutletContext } from '@/components/admin/AdminLayout';
+import { venueBySlug } from '@/lib/venues';
 
 type CategoryInsert = Database['public']['Tables']['categories']['Insert'];
 type SubcategoryInsert = Database['public']['Tables']['subcategories']['Insert'];
@@ -673,6 +677,29 @@ const AdminMenu = () => {
 
   const busyTool = isTranslating ? 'Translating…' : isMigrating ? 'Moving images…' : null;
 
+  // Phase-1 features add tabs beside the dishes (slot admin.menu.tabs, phase1.md 2.12); ?tab=<id> opens one.
+  const extraTabs = useSlot('admin.menu.tabs');
+  const venueSlug = useOutletContext<AdminOutletContext | null>()?.venueSlug ?? null;
+  const activeTab = extraTabs.find((t) => t.id === searchParams.get('tab')) ?? null;
+  const menuTabs = extraTabs.length > 0 && (
+    <Tabs value={activeTab?.id ?? 'dishes'} onValueChange={(v) => setSearchParams((prev) => { if (v === 'dishes') prev.delete('tab'); else prev.set('tab', v); return prev; })}>
+      <TabsList aria-label="Menu" className="h-auto w-full justify-start gap-1 overflow-x-auto rounded-xl p-1 sm:w-auto">
+        {[{ id: 'dishes', label: 'Dishes' }, ...extraTabs].map((t) => (
+          <TabsTrigger key={t.id} value={t.id} className="min-h-[44px] flex-1 rounded-lg px-4 font-sans sm:min-h-[40px] sm:flex-none">{t.label ?? t.id}</TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
+  );
+  if (activeTab) {
+    const Tab = activeTab.Component;
+    return (
+      <div>
+        <AdminPageHeader title="Dishes">{menuTabs}</AdminPageHeader>
+        <Tab venueId={venueBySlug(venueSlug ?? undefined)?.dbId ?? null} venueSlug={venueSlug} />
+      </div>
+    );
+  }
+
   return (
     <div>
       <AdminPageHeader
@@ -728,7 +755,7 @@ const AdminMenu = () => {
             )}
           </>
         )}
-      />
+      >{menuTabs}</AdminPageHeader>
 
       {migrateResult && (
         <p className="mb-4 flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-xs font-sans text-muted-foreground">
