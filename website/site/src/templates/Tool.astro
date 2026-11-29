@@ -50,7 +50,7 @@ const jsonld = graph([
         <h1>{c.h1}</h1>
         <p class="lede">{c.lede}</p>
       </div>
-      <WebsiteCheck lang={lang} c={c} ctaHref={path('contact', lang)} serviceHref={path('website', lang)} selfHref={path('website-check', lang)} />
+      <WebsiteCheck lang={lang} c={c} selfHref={path('website-check', lang)} />
       <ul class="facts">{c.facts.map((f) => <li>{f}</li>)}</ul>
     </div>
   </section>

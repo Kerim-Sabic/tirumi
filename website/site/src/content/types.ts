@@ -303,6 +303,18 @@ export interface ToolPage {
   }>;
   checks: Record<CheckId, CheckCopy>;
   cta: { title: string; text: string; primary: string; secondary: string };
+  /** the call to action under the results: we fix it; a short form sent with the result attached */
+  fix: {
+    title: string;
+    button: string;
+    name: string;
+    contact: string;
+    contactHint: string;
+    send: string;
+    sending: string;
+    privacy: string;
+    required: string;
+  };
   method: {
     h2: string;
     intro: string;

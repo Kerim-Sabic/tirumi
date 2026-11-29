@@ -4,25 +4,26 @@
  * form shows a message instead (<noscript>). The words come from the page's copy as an
  * inert JSON block; the server returns ids and values only (src/grader/contract.ts).
  *
- * Results, top to bottom: the overall score ring with the grade; a ring per category with
- * what it means for guests; "Fix these first" (the failing checks that would raise the score
- * most, each with its points); every check, grouped and expandable, with Core Web Vitals as
- * gauges. One colour scale everywhere (green good, amber improve, red fix), always with an
- * icon and a word. Printable (the page's print styles keep only the result).
+ * Results are grades only (Kerim, 2026-11-29): the overall score ring with the letter
+ * grade, then one tile per category with its letter grade and score. Colour is never
+ * alone: every grade also has an icon and a word. Under them, "we can fix it": a short
+ * Netlify form (name, phone or email) that carries the checked address, the score and
+ * the grades in hidden fields, so whoever answers sees what to fix. The detailed checks
+ * stay on the server; the page's "How we grade" section explains them.
  */
 import type { Lang } from '../routes';
-import { languages } from '../routes';
+import { languages, path } from '../routes';
+import { brand } from '../brand';
 import type { ToolPage } from '../content/types';
 
-interface Props { lang: Lang; c: ToolPage; ctaHref: string; serviceHref: string; selfHref: string }
-const { lang, c, ctaHref, serviceHref, selfHref } = Astro.props;
+interface Props { lang: Lang; c: ToolPage; selfHref: string }
+const { lang, c, selfHref } = Astro.props;
 const data = JSON.stringify({
   lang: lang === 'en' ? 'en-GB' : languages[lang].htmlLang,
   progress: c.progress,
   results: c.results,
   errors: c.errors,
-  categories: c.categories,
-  checks: c.checks,
+  categories: Object.fromEntries(Object.entries(c.categories).map(([k, v]) => [k, v.name])),
 });
 ---
 <div class="wc" data-wc>
@@ -56,49 +57,59 @@ const data = JSON.stringify({
         <p class="wc-meta" data-wc-meta></p>
         <p class="wc-note" data-wc-note hidden></p>
         <div class="wc-actions">
-          <button type="button" class="btn btn--soft btn--sm" data-wc-print>{c.results.print}</button>
-          <button type="button" class="btn btn--soft btn--sm" data-wc-share data-copied={c.results.copied}>{c.results.share}</button>
           <button type="button" class="btn btn--soft btn--sm" data-wc-again>{c.results.again}</button>
         </div>
       </div>
     </div>
     <ul class="wc-cats" data-wc-cats></ul>
-    <section class="wc-first card" aria-labelledby="wc-first-title">
-      <h2 id="wc-first-title">{c.results.fixFirst}</h2>
-      <p class="wc-first-intro">{c.results.fixFirstIntro}</p>
-      <ol class="wc-first-list" data-wc-first></ol>
-    </section>
-    <h2 class="wc-all-title">{c.results.allChecks}</h2>
-    <div class="wc-groups" data-wc-groups></div>
-    <aside class="wc-cta" aria-labelledby="wc-cta-title">
+
+    <aside class="wc-fix" aria-labelledby="wc-fix-title">
       <span class="orb orb--tomato" style="width:70px;height:70px;right:6%;top:-26px" aria-hidden="true"></span>
-      <h2 id="wc-cta-title">{c.cta.title}</h2>
-      <p>{c.cta.text}</p>
-      <div class="btns">
-        <a class="btn btn--primary" href={ctaHref}>{c.cta.primary}</a>
-        <a class="btn btn--soft" href={serviceHref}>{c.cta.secondary}</a>
-      </div>
+      <h2 id="wc-fix-title">{c.fix.title}</h2>
+      <button type="button" class="btn btn--primary" data-wc-fix-open aria-expanded="false" aria-controls="wc-fix-form">{c.fix.button}</button>
+      <form
+        id="wc-fix-form" class="wc-fix-form" name={brand.checkFormName} method="POST" action={path('thanks', lang)}
+        data-netlify="true" netlify-honeypot="company-website" data-wc-fix hidden
+      >
+        <input type="hidden" name="form-name" value={brand.checkFormName} />
+        <input type="hidden" name="language" value={lang} />
+        <input type="hidden" name="checked-address" value="" data-wc-h="address" />
+        <input type="hidden" name="score" value="" data-wc-h="score" />
+        <input type="hidden" name="grade" value="" data-wc-h="grade" />
+        <input type="hidden" name="section-grades" value="" data-wc-h="sections" />
+        <p class="visually-hidden" aria-hidden="true">
+          <label>Leave this empty <input name="company-website" tabindex="-1" autocomplete="off" /></label>
+        </p>
+        <div class="wc-fix-fields">
+          <div class="field">
+            <label for="wc-fix-name">{c.fix.name} <span class="req" aria-hidden="true">*</span><span class="visually-hidden">({c.fix.required})</span></label>
+            <input id="wc-fix-name" name="name" autocomplete="name" required />
+          </div>
+          <div class="field">
+            <label for="wc-fix-contact">{c.fix.contact} <span class="req" aria-hidden="true">*</span><span class="visually-hidden">({c.fix.required})</span></label>
+            <input id="wc-fix-contact" name="phone-or-email" autocomplete="email" inputmode="email" required aria-describedby="wc-fix-hint" />
+          </div>
+        </div>
+        <p id="wc-fix-hint" class="wc-fix-hint">{c.fix.contactHint}</p>
+        <button type="submit" class="btn btn--primary" data-wc-fix-send data-busy={c.fix.sending}>{c.fix.send}</button>
+        <p class="wc-fix-privacy">{c.fix.privacy}</p>
+      </form>
     </aside>
   </section>
   <script type="application/json" id="wc-copy" set:html={data.replace(/</g, '\\u003c')} />
 </div>
 
 <script>
-  import { CHECKS, CATEGORY_ORDER, scoreOf } from '../grader/contract';
-  import type { CategoryId, CheckResult, ErrorBody, SiteReport, SpeedReport, Status } from '../grader/contract';
+  import { CATEGORY_ORDER, gradeOf, scoreOf } from '../grader/contract';
+  import type { CategoryId, ErrorBody, SiteReport, SpeedReport, Status } from '../grader/contract';
 
-  type Words = { name: string; why: string; pass: string; improve: string; fail: string; steps: string[] };
   type Tone = 'good' | 'mid' | 'bad' | 'none';
   interface Copy {
     lang: string;
     progress: Record<'site' | 'speed' | 'speedSlow' | 'done', string>;
-    results: Record<string, string> & {
-      status: Record<Status, string>; fields: Record<string, string>; menuKinds: Record<string, string>; months: string[];
-      gain: { one: string; few: string; many: string }; gauge: { good: string; mid: string; poor: string };
-    };
+    results: Record<string, string> & { status: Record<Status, string>; months: string[] };
     errors: Record<string, string>;
-    categories: Record<CategoryId, { name: string; text: string; guests: Record<'good' | 'mid' | 'bad', string> }>;
-    checks: Record<string, Words>;
+    categories: Record<CategoryId, string>;
   }
 
   const root = document.querySelector<HTMLElement>('[data-wc]');
@@ -114,44 +125,34 @@ const data = JSON.stringify({
     const errorEl = $('[data-wc-error]');
     const live = $('[data-wc-live]');
     const results = $('[data-wc-results]');
+    const fixForm = $<HTMLFormElement>('[data-wc-fix]');
+    const fixOpen = $<HTMLButtonElement>('[data-wc-fix-open]');
     const R = copy.results;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''));
     const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
-    const dec = (n: number, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toString().replace('.', R.decimal);
-    const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${R.and} ${xs[xs.length - 1]}`);
     const stamp = (iso: string) => {
       const d = new Date(iso);
       const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
       return fill(R.dateFormat, { d: d.getDate(), month: R.months[d.getMonth()], y: d.getFullYear(), time });
     };
-    // Bosnian has three plural forms (1 bod, 2 boda, 5 bodova); English uses one/many.
-    const gainText = (n: number) => {
-      const one = n % 10 === 1 && n % 100 !== 11;
-      const few = n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14);
-      return fill(one ? R.gain.one : few ? R.gain.few : R.gain.many, { n });
-    };
-    const toneOfScore = (v: number): Tone => (v >= 80 ? 'good' : v >= 50 ? 'mid' : 'bad');
-    const toneOfStatus: Record<Status, Tone> = { pass: 'good', improve: 'mid', fail: 'bad', skip: 'none' };
-    const wordOfTone: Record<Tone, string> = { good: R.status.pass, mid: R.status.improve, bad: R.status.fail, none: R.status.skip };
+    const toneOf = (v: number): Tone => (v >= 80 ? 'good' : v >= 50 ? 'mid' : 'bad');
+    const wordOf: Record<Tone, string> = { good: R.status.pass, mid: R.status.improve, bad: R.status.fail, none: R.status.skip };
     const ICON: Record<Tone, string> = {
       good: '<path d="M4 8.5l2.6 2.6L12.2 5.4"/>',
       mid: '<path d="M8 3.8v5.4"/><circle cx="8" cy="12" r=".6"/>',
       bad: '<path d="M4.8 4.8l6.4 6.4M11.2 4.8l-6.4 6.4"/>',
       none: '<path d="M4.5 8h7"/>',
     };
-    const chip = (t: Tone, word = wordOfTone[t]) =>
-      `<span class="st" data-t="${t}"><svg viewBox="0 0 16 16" aria-hidden="true">${ICON[t]}</svg>${esc(word)}</span>`;
-    /** an SVG ring; `v` 0-100 or null while pending */
+    const chip = (t: Tone) => `<span class="st" data-t="${t}"><svg viewBox="0 0 16 16" aria-hidden="true">${ICON[t]}</svg>${esc(wordOf[t])}</span>`;
     const ring = (v: number | null, size: number, stroke: number, inner: string) => {
       const r = (size - stroke) / 2;
       const c = 2 * Math.PI * r;
-      const t = v === null ? 'none' : toneOfScore(v);
+      const t = v === null ? 'none' : toneOf(v);
       const off = v === null ? c : c * (1 - v / 100);
       return `<span class="ring" data-t="${t}" style="width:${size}px;height:${size}px"><svg viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle class="trk" cx="${size / 2}" cy="${size / 2}" r="${r}" stroke-width="${stroke}"/><circle class="val" cx="${size / 2}" cy="${size / 2}" r="${r}" stroke-width="${stroke}" stroke-dasharray="${c}" stroke-dashoffset="${reduced ? off : c}" data-off="${off}" transform="rotate(-90 ${size / 2} ${size / 2})"/></svg><span class="in">${inner}</span></span>`;
     };
-    /** fill rings once they are in the page: from empty to their value (static with reduced motion) */
     const animate = (scope: HTMLElement) => {
       if (reduced) return;
       requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -161,29 +162,6 @@ const data = JSON.stringify({
         });
       }));
     };
-
-    function valueText(c: CheckResult): string {
-      if (c.value === undefined) return '';
-      if (c.unit === 's') return `${dec(c.value)} s`;
-      if (c.unit === 'ms') return `${Math.round(c.value)} ms`;
-      if (c.unit === undefined) return dec(c.value, 2);
-      return String(Math.round(c.value));
-    }
-    const itemsText = (c: CheckResult) => list((c.items ?? []).map((x) => R.fields[x] ?? R.menuKinds[x] ?? x));
-    const sentence = (c: CheckResult) => (c.status === 'skip' ? R.status.skip : fill(copy.checks[c.id][c.status], { value: valueText(c), items: itemsText(c) }));
-
-    // Core Web Vitals as gauges: good / needs work / poor zones on a fixed scale.
-    function gauge(c: CheckResult, field: boolean): string {
-      if (c.value === undefined) return '';
-      const spec = c.id === 'speed-lcp' ? { a: 2.5, b: 4, max: 6, f: (n: number) => `${dec(n)} s` }
-        : c.id === 'speed-cls' ? { a: 0.1, b: 0.25, max: 0.4, f: (n: number) => dec(n, 2) }
-        : c.id === 'speed-responsiveness' ? (field ? { a: 200, b: 500, max: 800, f: (n: number) => `${n} ms` } : { a: 200, b: 600, max: 1000, f: (n: number) => `${n} ms` })
-        : null;
-      if (!spec) return '';
-      const pct = (n: number) => Math.min(100, (n / spec.max) * 100);
-      const at = Math.max(1.5, Math.min(98.5, pct(c.value)));
-      return `<div class="gauge" aria-hidden="true"><div class="zones"><i data-t="good" style="width:${pct(spec.a)}%"></i><i data-t="mid" style="width:${pct(spec.b) - pct(spec.a)}%"></i><i data-t="bad" style="width:${100 - pct(spec.b)}%"></i><b style="left:${at}%"></b></div><div class="glabels"><span style="width:${pct(spec.a)}%">${esc(R.gauge.good)} ≤ ${spec.f(spec.a)}</span><span style="width:${pct(spec.b) - pct(spec.a)}%">${esc(R.gauge.mid)}</span><span>${esc(R.gauge.poor)} &gt; ${spec.f(spec.b)}</span></div></div>`;
-    }
 
     let run = 0;
     let site: SiteReport | null = null;
@@ -268,16 +246,12 @@ const data = JSON.stringify({
       const checks = [...site.checks, ...(speed?.checks ?? [])];
       const settled = speedState !== 'pending';
       const score = scoreOf(checks);
-      const field = !!speed?.fieldData;
 
-      // the overall ring
       $('[data-wc-big]').innerHTML = ring(settled ? score.total : null, 168, 16,
         settled ? `<b class="letter">${score.grade}</b><small><b>${score.total}</b> ${esc(R.scoreOutOf)}</small>` : '<b class="letter">…</b>');
       $('[data-wc-site]').textContent = site.finalUrl;
       $('[data-wc-summary]').textContent = settled ? fill(R.summary, { grade: score.grade, score: score.total }) : R.speedPending;
-      const meta = [fill(R.checkedAt, { date: stamp(site.checkedAt) })];
-      if (speed) meta.push(field ? R.fieldData : R.labData);
-      $('[data-wc-meta]').textContent = meta.join(' · ');
+      $('[data-wc-meta]').textContent = fill(R.checkedAt, { date: stamp(site.checkedAt) });
       const note = $('[data-wc-note]');
       const notes: string[] = [];
       if (site.cached) notes.push(R.cached);
@@ -285,65 +259,46 @@ const data = JSON.stringify({
       note.textContent = notes.join(' ');
       note.hidden = notes.length === 0;
 
-      // a ring per category, with what it means for guests
+      // one grade per section: letter, score, and an icon with a word (colour never alone)
       $('[data-wc-cats]').innerHTML = CATEGORY_ORDER.map((cat) => {
         const v = score.categories[cat];
-        const C = copy.categories[cat];
-        const pending = cat === 'speed' && !settled;
+        const name = esc(copy.categories[cat]);
         if (v === undefined) {
-          return `<li class="cat"><a href="#wc-g-${cat}">${ring(null, 64, 7, pending ? '…' : '–')}<span class="cn">${esc(C.name)}</span><span class="cg">${esc(pending ? R.speedPending : copy.errors.speed_unavailable)}</span></a></li>`;
+          const pending = cat === 'speed' && !settled;
+          return `<li class="cat">${ring(null, 76, 8, `<b class="lt">${pending ? '…' : '–'}</b>`)}<span class="cn">${name}</span><span class="cg">${esc(pending ? R.speedPending : copy.errors.speed_unavailable)}</span></li>`;
         }
-        const t = toneOfScore(v);
-        return `<li class="cat"><a href="#wc-g-${cat}">${ring(v, 64, 7, `<b>${v}</b>`)}<span class="cn">${esc(C.name)}</span>${chip(t)}<span class="cg">${esc(C.guests[t as 'good' | 'mid' | 'bad'])}</span></a></li>`;
+        return `<li class="cat">${ring(v, 76, 8, `<b class="lt">${gradeOf(v)}</b><small>${v}</small>`)}<span class="cn">${name}</span>${chip(toneOf(v))}</li>`;
       }).join('');
 
-      // fix these first: what each failing check would add to the total if it passed
-      const gainOf = (c: CheckResult) => scoreOf(checks.map((x) => (x === c ? { ...x, status: 'pass' as Status } : x))).total - score.total;
-      const todo = checks.filter((c) => c.status === 'fail' || c.status === 'improve').map((c) => ({ c, g: gainOf(c) }));
-      const first = todo.filter((x) => x.g > 0).sort((a, b) => b.g - a.g || (a.c.status === 'fail' ? -1 : 1)).slice(0, 5);
-      const gains = new Map(todo.map((x) => [x.c.id, x.g]));
-      $('[data-wc-first]').innerHTML = first.length
-        ? first.map(({ c, g }, i) => {
-          const w = copy.checks[c.id];
-          return `<li class="fx" data-t="${toneOfStatus[c.status]}"><span class="fx-n" aria-hidden="true">${i + 1}</span><div class="fx-b"><div class="fx-h"><h3>${esc(w.name)}</h3><span class="gain">${esc(gainText(g))}</span></div>${chip(toneOfStatus[c.status], R.status[c.status])}<p class="fx-what">${esc(sentence(c))}</p><p class="why"><b>${esc(R.whyLabel)}:</b> ${esc(w.why)}</p><p class="steps-t">${esc(R.stepsLabel)}</p><ol class="steps">${w.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol></div></li>`;
-        }).join('')
-        : `<li class="fx none">${chip('good')} <p>${esc(R.nothingToFix)}</p></li>`;
-
-      // every check, grouped, the ones to fix first; passes closed
-      const order: Record<Status, number> = { fail: 0, improve: 1, pass: 2, skip: 3 };
-      $('[data-wc-groups]').innerHTML = CATEGORY_ORDER.map((cat) => {
-        const mine = checks.filter((c) => CHECKS[c.id].category === cat).sort((a, b) => order[a.status] - order[b.status]);
-        const pending = cat === 'speed' && !settled;
+      // what the "we can fix it" form sends along
+      const set = (k: string, v: string) => { root.querySelector<HTMLInputElement>(`[data-wc-h="${k}"]`)!.value = v; };
+      set('address', site.finalUrl);
+      set('score', settled ? String(score.total) : '');
+      set('grade', settled ? score.grade : '');
+      set('sections', CATEGORY_ORDER.map((cat) => {
         const v = score.categories[cat];
-        const toFix = mine.filter((c) => c.status === 'fail' || c.status === 'improve').length;
-        const rows = mine.map((c) => {
-          const w = copy.checks[c.id];
-          const t = toneOfStatus[c.status];
-          const g = gains.get(c.id) ?? 0;
-          // timings and scores read at a glance; counts and lengths are in the sentence
-          const val = c.unit === 's' || c.unit === 'ms' || c.unit === 'score' || (c.unit === undefined && c.value !== undefined) ? valueText(c) : '';
-          return `<details class="chk" data-t="${t}"${c.status === 'pass' || c.status === 'skip' ? '' : ' open'}><summary>${chip(t, R.status[c.status])}<span class="cname">${esc(w.name)}</span>${val ? `<span class="cval">${esc(val)}</span>` : ''}</summary><div class="cbody"><p>${esc(sentence(c))}</p>${gauge(c, field)}<p class="why"><b>${esc(R.whyLabel)}:</b> ${esc(w.why)}</p>${c.status === 'fail' || c.status === 'improve' ? `<p class="steps-t">${esc(R.stepsLabel)}${g > 0 ? ` <span class="gain">${esc(gainText(g))}</span>` : ''}</p><ol class="steps">${w.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}</div></details>`;
-        }).join('');
-        const extra = pending ? `<p class="pending"><span class="wc-dots" aria-hidden="true"><i></i><i></i><i></i></span> ${esc(R.speedPending)}</p>`
-          : (!mine.length ? `<p class="pending">${esc(copy.errors.speed_unavailable)}</p>` : '');
-        return `<section class="grp card" id="wc-g-${cat}"><header>${ring(v ?? null, 44, 5, v === undefined ? '–' : `<b>${v}</b>`)}<div><h3>${esc(copy.categories[cat].name)}</h3><p class="grp-text">${esc(copy.categories[cat].text)}</p></div>${toFix ? `<span class="tofix">${esc(fill(R.toFix, { n: toFix }))}</span>` : ''}</header>${rows}${extra}</section>`;
-      }).join('');
+        return `${cat}: ${v === undefined ? '-' : `${gradeOf(v)} ${v}`}`;
+      }).join('; '));
       animate(results);
     }
 
     form.addEventListener('submit', (e) => { e.preventDefault(); void check(input.value); });
     $('[data-wc-again]').addEventListener('click', () => {
       controller?.abort(); run++; setBusy(false); results.hidden = true; input.value = '';
+      fixForm.hidden = true; fixOpen.setAttribute('aria-expanded', 'false');
       const page = new URL(location.href); page.searchParams.delete('url'); history.replaceState(null, '', page);
       input.focus(); form.scrollIntoView({ block: 'center' });
     });
-    $('[data-wc-print]').addEventListener('click', () => window.print());
-    // a printed result shows every check open
-    addEventListener('beforeprint', () => root.querySelectorAll('details').forEach((d) => { d.dataset.wasOpen = String(d.open); d.open = true; }));
-    addEventListener('afterprint', () => root.querySelectorAll('details').forEach((d) => { d.open = d.dataset.wasOpen === 'true'; }));
-    const share = $<HTMLButtonElement>('[data-wc-share]');
-    share.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(location.href); const t = share.textContent; share.textContent = share.dataset.copied!; live.textContent = share.dataset.copied!; setTimeout(() => { share.textContent = t; }, 2000); } catch { /* clipboard off: the address bar has the link */ }
+    fixOpen.addEventListener('click', () => {
+      const open = fixForm.hidden;
+      fixForm.hidden = !open;
+      fixOpen.setAttribute('aria-expanded', String(open));
+      if (open) $<HTMLInputElement>('#wc-fix-name').focus();
+    });
+    fixForm.addEventListener('submit', () => {
+      const b = $<HTMLButtonElement>('[data-wc-fix-send]');
+      b.disabled = true;
+      b.textContent = b.dataset.busy!;
     });
     const pre = new URL(location.href).searchParams.get('url');
     if (pre) { input.value = pre; void check(pre); }
@@ -373,10 +328,10 @@ const data = JSON.stringify({
   .wc-nojs { margin-top: 12px; font-weight: 700; background: var(--butter); color: #3d2e0e; padding: 12px 16px; border-radius: 14px; }
   .wc-privacy { margin-top: 14px; font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; }
 
-  /* one colour scale everywhere: good / improve / fix (text colours reach WCAG AA on their chips) */
+  /* one colour scale: good / improve / fix (text on chips meets WCAG AA; rings 3:1) */
   .wc-results {
     --good: #3e9a6f; --good-ink: #1d5c3f; --good-bg: #d8efe2;
-    --mid: #b8790f; --mid-ink: #6e4600; --mid-bg: #ffe9b0; /* amber 3.4:1 on cream, as graphics need 3:1 */
+    --mid: #b8790f; --mid-ink: #6e4600; --mid-bg: #ffe9b0;
     --bad: #c23e1c; --bad-ink: #94290f; --bad-bg: #fde0d6;
     margin-top: clamp(32px, 5vw, 56px); display: grid; gap: 18px;
   }
@@ -410,94 +365,32 @@ const data = JSON.stringify({
   .wc-note { margin-top: 10px; font-size: 0.9rem; background: var(--oat-light); padding: 10px 14px; border-radius: 14px; }
   .wc-actions { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; }
 
-  .wc-cats { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
-  .wc-cats :global(.cat a) {
-    display: grid; grid-template-columns: 64px 1fr; grid-template-rows: auto auto 1fr; column-gap: 14px; row-gap: 4px; height: 100%;
-    background: var(--cream); border-radius: 22px; padding: 16px; box-shadow: var(--shadow-sm); text-decoration: none; color: inherit;
+  /* one grade per section */
+  .wc-cats { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+  .wc-cats :global(.cat) {
+    display: grid; grid-template-columns: 76px 1fr; grid-template-rows: auto auto; column-gap: 14px; row-gap: 6px; align-items: center;
+    background: var(--cream); border-radius: 22px; padding: 16px; box-shadow: var(--shadow-sm);
   }
-  .wc-cats :global(.cat a:hover) { box-shadow: var(--shadow-sm), inset 0 0 0 2px var(--line); }
-  .wc-cats :global(.cat .ring) { grid-row: 1 / span 3; align-self: start; font-size: 1.15rem; }
-  .wc-cats :global(.cn) { font-weight: 800; line-height: 1.25; }
-  .wc-cats :global(.cat .st) { justify-self: start; }
-  .wc-cats :global(.cg) { font-size: 0.88rem; color: var(--slate); line-height: 1.45; }
+  .wc-cats :global(.cat .ring) { grid-row: 1 / span 2; }
+  .wc-cats :global(.lt) { display: block; font-size: 1.6rem; letter-spacing: -0.03em; }
+  .wc-cats :global(.ring small) { display: block; margin-top: 2px; font-size: 0.78rem; font-weight: 700; color: var(--slate); }
+  .wc-cats :global(.cn) { font-weight: 800; line-height: 1.25; align-self: end; }
+  .wc-cats :global(.cat .st) { justify-self: start; align-self: start; }
+  .wc-cats :global(.cg) { font-size: 0.85rem; color: var(--slate); align-self: start; }
 
-  .wc-first { padding: clamp(20px, 3vw, 32px); }
-  .wc-first h2, .wc-all-title { font-size: clamp(1.5rem, 1.15rem + 1vw, 2rem); }
-  .wc-all-title { margin-top: 18px; }
-  .wc-first-intro { margin-top: 6px; color: var(--muted); }
-  .wc-first-list { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 14px; }
-  .wc-first-list :global(.fx) { display: grid; grid-template-columns: 40px 1fr; gap: 14px; padding: 18px; border-radius: 20px; background: var(--oat-light); border-left: 6px solid var(--muted); }
-  .wc-first-list :global(.fx[data-t='bad']) { border-left-color: var(--bad); }
-  .wc-first-list :global(.fx[data-t='mid']) { border-left-color: var(--mid); }
-  .wc-first-list :global(.fx.none) { display: flex; align-items: center; gap: 10px; border-left-color: var(--good); }
-  .wc-first-list :global(.fx-n) { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--cream); font-weight: 800; }
-  .wc-first-list :global(.fx-h) { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; margin-bottom: 6px; }
-  .wc-first-list :global(.fx-h h3) { font-size: 1.12rem; }
-  .wc-first-list :global(.fx-what) { margin-top: 8px; font-weight: 600; font-size: 1rem; line-height: 1.5; }
-  @media (max-width: 520px) { .wc-first-list :global(.fx) { grid-template-columns: 1fr; padding: 16px; } .wc-first-list :global(.fx-n) { width: 30px; height: 30px; font-size: 0.9rem; } .wc-first-list :global(.fx-what) { font-size: 0.95rem; } }
-  .wc-results :global(.gain) { text-transform: none; letter-spacing: 0; font-size: 0.85rem; font-weight: 800; color: var(--good-ink); background: var(--good-bg); padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
-  .wc-results :global(.why) { margin-top: 6px; font-size: 0.9rem; color: var(--slate); }
-  .wc-results :global(.steps-t) { margin-top: 10px; font-size: 0.82rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tomato-deep); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .wc-results :global(.steps) { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; font-size: 0.92rem; color: var(--ink); }
-
-  .wc-groups { display: grid; gap: 18px; }
-  @media (min-width: 1000px) { .wc-groups { grid-template-columns: 1fr 1fr; align-items: start; } }
-  .wc-groups :global(.grp) { padding: clamp(18px, 2.6vw, 26px); scroll-margin-top: 110px; }
-  .wc-groups :global(.grp header) { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; }
-  @media (max-width: 520px) { .wc-groups :global(.grp header) { display: grid; grid-template-columns: 44px 1fr; column-gap: 12px; row-gap: 6px; } .wc-groups :global(.grp header .tofix) { grid-column: 2; justify-self: start; } }
-  .wc-groups :global(.grp header > div) { flex: 1; min-width: 0; }
-  .wc-groups :global(.grp header .ring) { font-size: 0.9rem; }
-  .wc-groups :global(.grp h3) { font-size: 1.15rem; }
-  .wc-groups :global(.tofix) { font-size: 0.78rem; font-weight: 800; color: var(--bad-ink); background: var(--bad-bg); padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
-  .wc-groups :global(.grp-text) { margin-top: 2px; font-size: 0.88rem; color: var(--muted); }
-  .wc-groups :global(.chk) { border-top: 1px solid var(--line); }
-  .wc-groups :global(.chk summary) { list-style: none; cursor: pointer; display: flex; gap: 10px; align-items: center; padding: 12px 28px 12px 0; position: relative; font-weight: 700; }
-  .wc-groups :global(.chk summary::-webkit-details-marker) { display: none; }
-  .wc-groups :global(.chk summary::after) { content: ''; position: absolute; right: 6px; top: 50%; width: 8px; height: 8px; border-right: 2px solid var(--slate); border-bottom: 2px solid var(--slate); transform: translateY(-70%) rotate(45deg); transition: transform 0.2s; }
-  .wc-groups :global(.chk[open] summary::after) { transform: translateY(-30%) rotate(-135deg); }
-  .wc-groups :global(.chk summary:focus-visible) { outline: 3px solid var(--tomato-deep); outline-offset: 2px; border-radius: 8px; }
-  .wc-groups :global(.cname) { flex: 1; min-width: 0; font-size: 0.97rem; }
-  .wc-groups :global(.cval) { font-size: 0.85rem; font-weight: 800; color: var(--slate); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .wc-groups :global(.cbody) { padding: 0 0 14px; font-size: 0.93rem; color: var(--slate); }
-  .wc-groups :global(.pending) { padding: 12px 0 2px; border-top: 1px solid var(--line); color: var(--slate); display: flex; gap: 10px; align-items: center; }
-  .wc-groups :global(.wc-dots) { display: inline-flex; gap: 5px; align-items: center; }
-  .wc-groups :global(.wc-dots i) { width: 9px; height: 9px; border-radius: 50%; background: var(--tomato); animation: wc-pulse 1.2s ease-in-out infinite; }
-  .wc-groups :global(.wc-dots i:nth-child(2)) { background: var(--butter); animation-delay: 0.15s; }
-  .wc-groups :global(.wc-dots i:nth-child(3)) { background: var(--mint); animation-delay: 0.3s; }
-  @keyframes wc-pulse { 0%, 100% { opacity: 0.35; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1); } }
-  @media (max-width: 520px) { .wc-groups :global(.chk summary) { flex-wrap: wrap; } .wc-groups :global(.cname) { flex-basis: 100%; order: 3; } }
-
-  /* Core Web Vitals gauge */
-  .wc-groups :global(.gauge) { margin: 12px 0 6px; }
-  .wc-groups :global(.zones) { position: relative; display: flex; height: 12px; border-radius: 99px; overflow: visible; }
-  .wc-groups :global(.zones i) { display: block; height: 100%; }
-  .wc-groups :global(.zones i:first-child) { border-radius: 99px 0 0 99px; }
-  .wc-groups :global(.zones i:nth-child(3)) { border-radius: 0 99px 99px 0; }
-  .wc-groups :global(.zones i[data-t='good']) { background: var(--good); }
-  .wc-groups :global(.zones i[data-t='mid']) { background: var(--mid); }
-  .wc-groups :global(.zones i[data-t='bad']) { background: var(--bad); }
-  .wc-groups :global(.zones b) { position: absolute; top: -5px; width: 6px; height: 22px; margin-left: -3px; border-radius: 3px; background: var(--ink); box-shadow: 0 0 0 2px var(--cream); }
-  .wc-groups :global(.glabels) { display: flex; margin-top: 6px; font-size: 0.75rem; font-weight: 700; color: var(--slate); }
-  .wc-groups :global(.glabels span) { flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 4px; }
-  .wc-groups :global(.glabels span:last-child) { flex: 1; text-align: right; padding-right: 0; }
-
-  .wc-cta { position: relative; background: var(--butter); border-radius: 32px; padding: clamp(28px, 4vw, 48px); box-shadow: var(--shadow), inset 0 -6px 0 rgba(0, 0, 0, 0.05); }
-  .wc-cta h2 { font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.3rem); max-width: 22em; }
-  .wc-cta p { margin: 14px 0 24px; color: #3d3420; max-width: 44em; }
-  @media (max-width: 600px) { .wc-cta .orb { display: none; } }
+  /* we can fix it */
+  .wc-fix { position: relative; background: var(--butter); border-radius: 32px; padding: clamp(28px, 4vw, 48px); box-shadow: var(--shadow), inset 0 -6px 0 rgba(0, 0, 0, 0.05); }
+  .wc-fix h2 { font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.5rem); max-width: 20em; margin-bottom: 22px; }
+  .wc-fix-form { margin-top: 24px; max-width: 640px; }
+  .wc-fix-fields { display: grid; gap: 14px; }
+  @media (min-width: 640px) { .wc-fix-fields { grid-template-columns: 1fr 1fr; } }
+  .wc-fix .field label { color: #2b2210; }
+  .wc-fix-hint { margin: 10px 0 18px; font-size: 0.9rem; color: #3d3420; }
+  .wc-fix-privacy { margin-top: 12px; font-size: 0.82rem; color: #3d3420; }
+  @media (max-width: 600px) { .wc-fix .orb { display: none; } }
 
   @media (prefers-reduced-motion: reduce) {
-    .wc-results :global(.ring .val), .wc-groups :global(.chk summary::after) { transition: none; }
-    .wc-spin, .wc-groups :global(.wc-dots i) { animation: none; }
-  }
-
-  /* print: the result only, every check open (the page's print rules hide the rest) */
-  @media print {
-    .wc-form, .wc-actions, .wc-cta { display: none !important; }
-    .wc-results { margin-top: 0; }
-    .wc-results :global(.card), .wc-cats :global(.cat a) { box-shadow: none !important; border: 1px solid #ccc; break-inside: avoid; }
-    .wc-groups { grid-template-columns: 1fr !important; }
-    .wc-groups :global(.chk summary::after) { display: none; }
-    .wc-first-list :global(.fx), .wc-groups :global(.chk) { break-inside: avoid; }
+    .wc-results :global(.ring .val) { transition: none; }
+    .wc-spin { animation: none; }
   }
 </style>

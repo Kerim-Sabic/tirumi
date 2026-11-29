@@ -26,6 +26,8 @@ export const brand = {
   },
   /** Netlify Forms form name for "book a demo" (same in every language). */
   formName: 'book-demo',
+  /** Netlify Forms form name for the website check's "we can fix it" request (carries the result in hidden fields). */
+  checkFormName: 'website-check-fix',
   /** Social and company profiles. Empty until they exist; used for Organization.sameAs. */
   sameAs: [] as string[],
   colors: {

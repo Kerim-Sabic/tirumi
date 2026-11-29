@@ -306,6 +306,17 @@ export const toolEn: ToolPage = {
     primary: 'Book a demo',
     secondary: 'How the restaurant website works',
   },
+  fix: {
+    title: 'Want a better grade? We can fix it for you.',
+    button: 'Contact us',
+    name: 'Your name',
+    contact: 'Phone or email',
+    contactHint: 'We send your result with it, so you do not have to explain anything.',
+    send: 'Send',
+    sending: 'Sending…',
+    privacy: 'We use these details only to contact you about your website.',
+    required: 'required',
+  },
   method: {
     h2: 'How we grade',
     intro: 'We check one page, the address you paste, the way Google and AI assistants see it: the HTML as it arrives, the site’s robots.txt and sitemap, and Google PageSpeed Insights on a simulated phone.',
