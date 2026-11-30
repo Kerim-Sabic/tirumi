@@ -130,6 +130,16 @@ describe('the menu as the pad lists it', () => {
     expect(by.deal).toMatchObject({ has_options: true, must_choose: true });
     expect(by.espresso.orderable).toBe(false);
   });
+
+  it('shows a dish outside its daypart or out of portions (workstream D) as not available', () => {
+    const state = (id: string, reason: 'daypart' | 'stock') => [id, {
+      menu_item_id: id, orderable: false, reason, until: null, available_from: reason === 'daypart' ? '2099-01-01T07:00:00Z' : null,
+      remaining: reason === 'stock' ? 0 : null, low_stock: false, on_daily_menu: false,
+    }] as const;
+    const items = buildPadItems(data as never, () => false, new Date(), new Map([state('burger', 'daypart'), state('latte', 'stock')]));
+    const by = Object.fromEntries(items.map((i) => [i.id, i.orderable]));
+    expect(by).toMatchObject({ burger: false, latte: false, bowl: true });
+  });
 });
 
 describe('the guest\'s words', () => {

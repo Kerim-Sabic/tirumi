@@ -8,6 +8,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { isOrderable, type OrderableItem } from '@/lib/availability';
 import { unitPrice, type SaleFields } from '@/lib/promotions';
 import { useCombos } from '@/lib/promotions-api';
+import { useMenuTime } from '@/features/menu-time/api';
+import { itemStateMap, type ItemTimeState } from '@/features/menu-time/model';
 import { fetchModifierMenu } from '@/features/modifiers/api';
 import { groupsForItem, type ModifierMenu } from '@/features/modifiers/model';
 import { quickKeys, WAITER_KEYS, type QuickKey } from './api';
@@ -53,7 +55,14 @@ function optionFlags(menu: ModifierMenu, itemId: string): { has_options: boolean
   };
 }
 
-export function buildPadItems(data: MenuData, comboNeedsChoice: (itemId: string) => boolean, at: Date = new Date()): PadItem[] {
+/**
+ * `menuTime`: workstream D's state of the dishes it affects (dayparts, the daily menu, stock 86), so
+ * a dish outside its daypart or out of portions is shown as not available before it is tapped.
+ */
+export function buildPadItems(
+  data: MenuData, comboNeedsChoice: (itemId: string) => boolean, at: Date = new Date(),
+  menuTime: ReadonlyMap<string, ItemTimeState> = new Map(),
+): PadItem[] {
   const subs = new Map(data.subcategories.map((s) => [s.id, s]));
   const cats = new Map(data.categories.map((c, index) => [c.id, { ...c, index }]));
   const out: (PadItem & { order: number[] })[] = [];
@@ -69,7 +78,7 @@ export function buildPadItems(data: MenuData, comboNeedsChoice: (itemId: string)
       price_minor: Math.round(unitPrice(row, at.getTime()) * 100),
       category_id: cat.id, category_name: cat.name, subcategory_name: sub.name,
       station: row.station === 'bar' ? 'bar' : 'kitchen',
-      orderable: isOrderable(row, at),
+      orderable: isOrderable(row, at, menuTime.get(row.id)),
       sort: out.length,
       has_options: flags.has_options || combo,
       must_choose: flags.must_choose || combo,
@@ -84,17 +93,18 @@ export function useOrderMenu(): { items: PadItem[]; quick: QuickKey[]; loading: 
   const menu = useQuery({ queryKey: WAITER_KEYS.menu, queryFn: fetchMenu, staleTime: 60_000, refetchInterval: 120_000 });
   const keys = useQuery({ queryKey: WAITER_KEYS.quick, queryFn: () => quickKeys(12), staleTime: 5 * 60_000, retry: 1 });
   const combos = useCombos();
+  const menuTime = useMenuTime();
   const items = useMemo(() => {
     if (!menu.data) return [];
     // A combo whose every part is fixed needs no choosing; one with a choice opens the sheet.
     const choosy = new Set((combos.data ?? []).filter((c) => c.slots.some((s) => s.options.length > 1)).map((c) => c.combo_item_id));
-    return buildPadItems(menu.data, (id) => choosy.has(id));
-  }, [menu.data, combos.data]);
+    return buildPadItems(menu.data, (id) => choosy.has(id), new Date(), itemStateMap(menuTime.data));
+  }, [menu.data, combos.data, menuTime.data]);
   return {
     items,
     quick: keys.data ?? [],
     loading: menu.isLoading,
     error: menu.isError,
-    reload: () => { void menu.refetch(); void keys.refetch(); },
+    reload: () => { void menu.refetch(); void keys.refetch(); void menuTime.refetch(); },
   };
 }
