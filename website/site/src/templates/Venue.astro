@@ -7,7 +7,7 @@ import CtaBand from '../components/CtaBand.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
 import { copy } from '../content';
 import { more, pageInfo } from '../content/more';
-import { path, trail, url, venueIds, type Lang, type VenueId } from '../routes';
+import { path, routes, trail, url, venueIds, type Lang, type VenueId } from '../routes';
 import { graph, webPage, breadcrumbs, faqPage } from '../lib/schema';
 import { isPhone } from '../lib/screens';
 
@@ -104,7 +104,8 @@ const others = venueIds.filter((x) => x !== id);
         {others.map((o, i) => (
           <>{i > 0 && ' · '}<a href={path(o, lang)}>{m.venues[o].name}</a></>
         ))}
-        {' · '}<a href={path('compare', lang)}>{m.compareHub.name}</a>
+        {/* The comparisons name competitors: linked only once they are approved (routes.ts index). */}
+        {routes.compare.index && <>{' · '}<a href={path('compare', lang)}>{m.compareHub.name}</a></>}
       </p>
     </div>
   </section>
