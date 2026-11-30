@@ -307,7 +307,7 @@ CREATE FUNCTION public.crm_loyalty_json(_venue uuid, _language text) RETURNS jso
     AS $$
   SELECT CASE WHEN p.venue_id IS NULL THEN NULL ELSE jsonb_build_object(
     'stamps_required', p.stamps_required, 'head_start', p.head_start, 'min_order_minor', p.min_order_minor,
-    'reward_kind', p.reward_kind, 'reward_amount_minor', p.reward_amount_minor,
+    'reward_kind', p.reward_kind, 'reward_amount_minor', p.reward_amount_minor, 'daily_cap', p.daily_cap,
     'reward_label', CASE WHEN _language = 'bs' THEN COALESCE(p.reward_label_bs, p.reward_label)
                          ELSE COALESCE(p.reward_label, p.reward_label_bs) END,
     'currency', public.crm_currency(_venue)) END
@@ -359,7 +359,7 @@ BEGIN
   v_session := public.assert_guest_session(_session_id, _token);
   v_venue := v_session.venue_id;
   IF NOT public.feature_enabled(v_venue, 'crm') THEN
-    RETURN jsonb_build_object('enabled', false, 'venue_name', public.crm_venue_name(v_venue), 'join_offered', false,
+    RETURN jsonb_build_object('enabled', false, 'venue_name', public.crm_venue_name(v_venue), 'currency', public.crm_currency(v_venue), 'join_offered', false,
       'loyalty', NULL, 'codes_enabled', false, 'channels', '[]'::jsonb, 'whatsapp_number', NULL,
       'texts', jsonb_build_object('marketing', '{}'::jsonb, 'service', NULL), 'member', NULL);
   END IF;
@@ -404,6 +404,7 @@ BEGIN
   RETURN jsonb_build_object(
     'enabled', true,
     'venue_name', public.crm_venue_name(v_venue),
+    'currency', public.crm_currency(v_venue),
     'join_offered', v_has_order AND v_member IS NULL,
     'loyalty', public.crm_loyalty_json(v_venue, v_lang),
     'codes_enabled', public.feature_enabled(v_venue, 'discount_codes'),
@@ -722,7 +723,8 @@ CREATE FUNCTION public.crm_guest_page_json(_guest uuid, _venue uuid) RETURNS jso
     'guest', jsonb_build_object('guest_id', g.id, 'first_name', g.first_name, 'language', g.language,
       'birthday_md', g.birthday_md, 'created_at', g.created_at, 'holdout', g.holdout,
       'phone', (SELECT value FROM public.crm_contact_of(g.id, 'whatsapp')),
-      'email', (SELECT value FROM public.crm_contact_of(g.id, 'email'))),
+      'email', (SELECT value FROM public.crm_contact_of(g.id, 'email')),
+      'email_verified', COALESCE((SELECT verified FROM public.crm_contact_of(g.id, 'email')), false)),
     'consents', public.crm_consent_map(g.id),
     'consent_history', (SELECT COALESCE(jsonb_agg(jsonb_build_object('channel', e.channel, 'purpose', e.purpose,
         'action', e.action, 'method', e.method, 'occurred_at', e.occurred_at, 'text_version', t.version)

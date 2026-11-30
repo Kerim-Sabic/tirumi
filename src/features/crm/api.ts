@@ -34,6 +34,8 @@ export interface LoyaltyOffer {
   min_order_minor: number;
   reward_kind: 'item' | 'amount';
   reward_amount_minor: number;
+  /** Most stamps one guest can earn in a business day. */
+  daily_cap: number;
   /** In the guest's language when the venue wrote it; else null (the UI words it from the amount). */
   reward_label: string | null;
   currency: string;
@@ -65,6 +67,7 @@ export interface GuestMember {
 export interface GuestCrmState {
   enabled: boolean;
   venue_name: string;
+  currency: string;
   /** The join card is offered: an order was sent and this phone is not a member yet. */
   join_offered: boolean;
   loyalty: LoyaltyOffer | null;
@@ -100,6 +103,7 @@ export interface GuestPage {
     birthday_md: string | null;
     phone: string | null;
     email: string | null;
+    email_verified: boolean;
     created_at: string;
     holdout: boolean;
   };
@@ -321,8 +325,8 @@ export interface FeedbackAlert { id: string; rating: number; created_at: string;
 
 // ------------------------------------------------------------ guest calls
 
-export const guestState = (sessionId: string, sessionToken: string, guestToken: string | null) =>
-  call<GuestCrmState>('crm_guest_state', { _session_id: sessionId, _token: sessionToken, _guest_token: guestToken });
+export const guestState = (sessionId: string, sessionToken: string, guestToken: string | null, language: GuestLanguage | null = null) =>
+  call<GuestCrmState>('crm_guest_state', { _session_id: sessionId, _token: sessionToken, _guest_token: guestToken, _language: language });
 
 export const joinGuest = (a: { sessionId: string; sessionToken: string; phone: string; language: GuestLanguage; firstName?: string | null; clientId?: string | null }) =>
   call<JoinResult>('crm_join', {
