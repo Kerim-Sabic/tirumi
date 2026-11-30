@@ -49,6 +49,8 @@ export interface FiscalReceiptRequest {
   payment_id: string;
   kind: 'receipt' | 'refund';
   refund_of_receipt?: string;
+  /** When the original receipt was issued (refunds; SUF devices need it as referentDocumentDT). */
+  refund_of_issued_at?: string;
   currency: CurrencyCode;
   issued_at: string;
   cashier_label: string;
