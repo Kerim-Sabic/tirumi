@@ -33,10 +33,13 @@ const SiteDailyMenu = ({ venue }: { venue: Venue }) => {
           id="daily-menu-title"
           eyebrow={mt('today', locale)}
           title={dailyMenuTitle(menu, locale)}
-          lead={menu.note ?? undefined}
           align="center"
           className="max-w-[40rem]"
         />
+        {/* The restaurant's note, in whatever language it was written in: its own direction (SectionHeading's lead has none). */}
+        {menu.note && (
+          <p dir="auto" className="mx-auto mt-4 max-w-[36rem] text-center text-[16px] leading-[1.7] text-ls-grey sm:text-[17px]">{menu.note}</p>
+        )}
         <Reveal delay={0.08}>
           <ul className="mt-12 divide-y divide-ls-forest/10 border-y border-ls-forest/10">
             {entries.map((e) => {
