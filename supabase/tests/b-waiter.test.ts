@@ -706,3 +706,81 @@ describe('guest_get_tab', () => {
     expect(t.totals).toMatchObject({ gross_minor: 2200, paid_minor: 1000, due_minor: 1200 });
   });
 });
+
+describe('stock 86 (workstream D) through the waiter, the shared cart and another round', () => {
+  const stockOn = async () => {
+    await db.exec(`DELETE FROM public.venue_features WHERE feature = 'stock_86';
+                   INSERT INTO public.venue_features(venue_id, feature, enabled) VALUES ('${VENUE}', 'stock_86', true);`);
+  };
+  const setStock = (remaining: number) =>
+    as<{ remaining: number }>(MANAGER, `SELECT public.admin_set_stock($1, $2, NULL, NULL, NULL, $3) AS r`, [SPRITZ, remaining, key()]);
+  const stockOf = async () =>
+    (await rows<{ remaining: number | null }>(`SELECT remaining FROM public.menu_item_stock WHERE menu_item_id = $1`, [SPRITZ]))[0]?.remaining ?? null;
+  /** The error a call raises, with its DETAIL and HINT (null when it does not fail). */
+  const refusal = async (user: string | null, sql: string, params: unknown[]) => {
+    await actAs(db, user);
+    try {
+      await db.query(sql, params);
+      return null;
+    } catch (e) {
+      return e as { message: string; detail?: string; hint?: string };
+    } finally {
+      await actAs(db, null);
+    }
+  };
+
+  beforeEach(stockOn);
+
+  it('staff_place_order passes D\'s refusal through: the dish, its id in DETAIL, what is left in HINT; nothing is written', async () => {
+    await setStock(2);
+    const err = await refusal(WAITER, `SELECT public.staff_place_order($1, $2::jsonb, $3)`,
+      [S7, JSON.stringify([{ menu_item_id: COLA }, { menu_item_id: SPRITZ, quantity: 3 }]), key()]);
+    expect(err?.message).toBe('Unavailable: Aperol Spritz');
+    expect(err?.detail).toBe(JSON.stringify([SPRITZ]));
+    expect(err?.hint).toBe('2 left');
+    expect(await rows(`SELECT 1 FROM public.orders`)).toHaveLength(0);
+    expect(await rows(`SELECT 1 FROM public.order_items`)).toHaveLength(0);
+    expect(await stockOf()).toBe(2);
+    // The refused round was not used up: the same key sends the round that fits.
+    const k = key();
+    await expect(placeAsWaiter([{ menu_item_id: COLA }, { menu_item_id: SPRITZ, quantity: 2 }], k)).resolves.toMatchObject({ lines: 2 });
+    expect(await stockOf()).toBe(0);
+    expect((await rows<{ is_available: boolean }>(`SELECT is_available FROM public.menu_items WHERE id = $1`, [SPRITZ]))[0].is_available).toBe(false);
+  });
+
+  it('guest_cart_place passes the same refusal through; the cart keeps its lines so the phone can take the dish out', async () => {
+    await setStock(2);
+    await upsert(PHONE_A, { client_line_id: uuid(), menu_item_id: COLA, quantity: 1 });
+    await upsert(PHONE_A, { client_line_id: uuid(), menu_item_id: SPRITZ, quantity: 3 });
+    const err = await refusal(null, `SELECT public.guest_cart_place($1, $2, $3, $4, 'cash', $5, $6)`,
+      [S7, TOKEN7, uuid(), PHONE_A.name, PHONE_A.client, PHONE_A.tag]);
+    expect(err?.message).toBe('Unavailable: Aperol Spritz');
+    expect(err?.detail).toBe(JSON.stringify([SPRITZ]));
+    expect(err?.hint).toBe('2 left');
+    expect(await rows(`SELECT 1 FROM public.orders`)).toHaveLength(0);
+    expect((await cartOf(PHONE_A)).lines).toHaveLength(2);
+    expect(await stockOf()).toBe(2);
+  });
+
+  it('another round gives the portions left and reports the rest as sold out, instead of failing the round', async () => {
+    await setStock(5);
+    await placeAsWaiter([{ menu_item_id: COLA, quantity: 1 }, { menu_item_id: SPRITZ, quantity: 3 }]);
+    expect(await stockOf()).toBe(2);
+    const round = await as<{
+      from_order_id: string; drinks_only: boolean;
+      lines: { line: { menu_item_id: string; quantity: number }; quantity: number }[];
+      unavailable: { menu_item_id: string; name: string; quantity: number; reason: string }[];
+    }>(WAITER, `SELECT public.another_round($1) AS r`, [S7]);
+    expect(round.drinks_only).toBe(true);
+    expect(round.lines.find((l) => l.line.menu_item_id === SPRITZ)).toMatchObject({ quantity: 2, line: { quantity: 2 } });
+    expect(round.lines.find((l) => l.line.menu_item_id === COLA)).toMatchObject({ quantity: 1 });
+    expect(round.unavailable).toEqual([{ menu_item_id: SPRITZ, name: 'Aperol Spritz', name_bs: 'Aperol Spritz', name_ar: null, quantity: 1, reason: 'sold_out' }]);
+
+    // With nothing left at all, the whole dish is listed and no line is offered for it.
+    await setStock(0);
+    const none = await as<{ lines: { line: { menu_item_id: string } }[]; unavailable: { menu_item_id: string; quantity: number; reason: string }[] }>(
+      WAITER, `SELECT public.another_round($1) AS r`, [S7]);
+    expect(none.lines.map((l) => l.line.menu_item_id)).toEqual([COLA]);
+    expect(none.unavailable).toEqual([expect.objectContaining({ menu_item_id: SPRITZ, quantity: 3, reason: 'sold_out' })]);
+  });
+});

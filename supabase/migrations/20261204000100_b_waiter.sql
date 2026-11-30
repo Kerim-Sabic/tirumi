@@ -930,7 +930,9 @@ $$;
  * With no `_from_order_id`: the most recent order of the check that has drinks (bar lines),
  * and only its drinks; a check with no drinks yet gives its latest order whole. With one: all
  * the lines of that order. A dish that is sold out, off the menu or whose options changed is
- * listed under `unavailable` with the reason, never dropped without a word.
+ * listed under `unavailable` with the reason, never dropped without a word. A counted dish (stock
+ * 86) that has fewer portions left than the round asks for gives what is left, and the rest is
+ * listed as sold_out with its quantity.
  *
  * A guest calls it with the table's token; staff (order.take) without one.
  * Returns { from_order_id, order_code, drinks_only, lines: [{ line: OrderLineInput, name, name_bs,
@@ -955,6 +957,8 @@ DECLARE
   v_reason text;
   v_lines jsonb := '[]'::jsonb;
   v_unavailable jsonb := '[]'::jsonb;
+  v_left integer;
+  v_short integer;
 BEGIN
   IF _session_token IS NOT NULL THEN
     v_session := public.assert_guest_session(_check_id, _session_token);
@@ -1009,6 +1013,7 @@ BEGIN
     CONTINUE WHEN v_qty <= 0;
     v_reason := NULL;
     v_priced := NULL;
+    v_short := 0;
     SELECT * INTO v_mi FROM public.menu_items mi WHERE mi.id = v_oi.menu_item_id;
 
     v_line := jsonb_build_object('menu_item_id', v_oi.menu_item_id, 'quantity', LEAST(v_qty, 10));
@@ -1044,14 +1049,34 @@ BEGIN
       END;
     END IF;
 
+    -- A counted dish (stock 86) gives what is left now; the rest is reported as sold out, not dropped.
+    IF v_reason IS NULL THEN
+      SELECT s.remaining INTO v_left FROM public.menu_item_stock s
+       WHERE s.menu_item_id = v_mi.id AND s.remaining IS NOT NULL
+         AND public.feature_enabled(v_mi.venue_id, 'stock_86');
+      IF v_left IS NOT NULL AND v_left < LEAST(v_qty, 10) THEN
+        IF v_left <= 0 THEN
+          v_reason := 'sold_out';
+        ELSE
+          v_short := LEAST(v_qty, 10) - v_left;
+          v_line := jsonb_set(v_line, '{quantity}', to_jsonb(v_left));
+        END IF;
+      END IF;
+    END IF;
+
     IF v_reason IS NOT NULL THEN
       v_unavailable := v_unavailable || jsonb_build_array(jsonb_build_object(
         'menu_item_id', v_oi.menu_item_id, 'name', v_mi.name, 'name_bs', v_mi.name_bs, 'name_ar', v_mi.name_ar,
         'quantity', v_qty, 'reason', v_reason));
     ELSE
+      IF v_short > 0 THEN
+        v_unavailable := v_unavailable || jsonb_build_array(jsonb_build_object(
+          'menu_item_id', v_oi.menu_item_id, 'name', v_mi.name, 'name_bs', v_mi.name_bs, 'name_ar', v_mi.name_ar,
+          'quantity', v_short, 'reason', 'sold_out'));
+      END IF;
       v_lines := v_lines || jsonb_build_array(jsonb_build_object(
         'line', v_line, 'name', v_mi.name, 'name_bs', v_mi.name_bs, 'name_ar', v_mi.name_ar,
-        'quantity', LEAST(v_qty, 10), 'station', v_oi.station,
+        'quantity', (v_line->>'quantity')::int, 'station', v_oi.station,
         'unit_price_minor', round((v_priced->>'unit_price')::numeric * 100)::bigint,
         'modifiers', COALESCE(v_priced->'modifiers', '[]'::jsonb), 'components', v_priced->'components'));
     END IF;
