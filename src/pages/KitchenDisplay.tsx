@@ -39,6 +39,7 @@ import KitchenOrderCard, {
 } from '@/components/staff/KitchenOrderCard';
 import { kitchenStart, orderStatusLabel } from '@/components/staff/order-status';
 import AllDayPanel from '@/components/staff/AllDayPanel';
+import { SoldOutButton } from '@/features/menu-time/SoldOutButton';
 import FreeTableDialog from '@/components/staff/FreeTableDialog';
 import HeldOrdersCard from '@/components/staff/HeldOrdersCard';
 import { useStaffDocument } from '@/components/staff/useStaffDocument';
@@ -1544,6 +1545,9 @@ const KitchenDisplay = () => {
                 </SegmentButton>
               ))}
             </div>
+
+            {/* 86 a dish or count portions (workstream D: src/features/menu-time). */}
+            <SoldOutButton variant="kitchen" />
 
             {sections.length > 0 && (
               <select

@@ -72,6 +72,7 @@ import { forgetThisPhone, STAFF_PUSH_MESSAGE } from '@/lib/push-alerts';
 import { inWaiterApp } from '@/lib/waiter-app';
 import type { Database } from '@/integrations/supabase/types';
 import { Slot } from '@/components/slots';
+import { SoldOutButton } from '@/features/menu-time/SoldOutButton';
 
 type OrderStatus = Database['public']['Enums']['order_status'];
 type OrderItemStatus = Database['public']['Enums']['order_item_status'];
@@ -869,6 +870,8 @@ const WaiterDashboard = () => {
             it the header took 42% of a 390px phone and 48% of a 360px one,
             and the list it exists to show was barely on screen. */}
         <MenuOnlyNotice audience="waiter" />
+        {/* 86 a dish or count portions (workstream D: src/features/menu-time). */}
+        <SoldOutButton variant="waiter" />
         {staffVenue && <EndOfDayTables hours={staffVenue.venue.hours} />}
         {/* On top while there is something to do about it (turn it on, add the
             app to the Home Screen, unblock notifications); below the tables
