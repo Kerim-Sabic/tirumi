@@ -20,7 +20,9 @@ import { useT, useLanguageStore, getLocalizedName, getLocalizedDescription, useI
 import { useSessionHeartbeat } from '@/hooks/useSessionHeartbeat';
 import { duration, easeEnter, exitTransition, springPill, springSheet } from '@/lib/motion';
 import { DIET_TAGS, DIET_BY_KEY, getItemTags, matchesDietFilter, useDietFilterStore } from '@/lib/dietary';
-import { MERCH_LABELS, merchBadges, unorderableReason, windowLabel } from '@/lib/availability';
+import { MERCH_LABELS, merchBadges } from '@/lib/availability';
+import { useGuestMenuTime } from '@/features/menu-time/useGuestMenuTime';
+import { useMenuTimeT } from '@/features/menu-time/strings';
 import { categoryPath, sectionSlug } from '@/lib/menu-sections';
 import { PriceTag, SaleBadge, NewBadge, ComboBadge } from '@/components/guest/PriceTag';
 import { useComboMap } from '@/lib/promotions-api';
@@ -347,6 +349,9 @@ const CategoryPage = () => {
 
   const comboMap = useComboMap();
   const needOptions = useItemsNeedingOptions(allItems.map((i) => i.id));
+  // Dayparts, the daily menu and stock (src/features/menu-time): labels, hidden dishes, "only N left".
+  const menuTime = useGuestMenuTime();
+  const mtT = useMenuTimeT();
 
   // The clock the prices on this page are read at. It moves exactly when a
   // sale on this page starts or ends, so a happy hour ending at 18:00 takes
@@ -386,9 +391,9 @@ const CategoryPage = () => {
   const searchResults = useMemo(() => {
     if (!searching) return [] as MenuItemRow[];
     const matched = allItems.filter((it) => [it.name, it.name_bs, it.name_ar, it.description, it.description_bs, it.description_ar]
-      .filter((v): v is string => Boolean(v)).some((f) => f.toLowerCase().includes(q)));
+      .filter((v): v is string => Boolean(v)).some((f) => f.toLowerCase().includes(q)) && !menuTime.dish(it).hidden);
     return filterDiet(matched);
-  }, [searching, allItems, q, filterDiet]);
+  }, [searching, allItems, q, filterDiet, menuTime]);
 
   // ---- effects ----
   useEffect(() => { try { localStorage.setItem(storageKey('menu-view'), view); } catch { /* ignore */ } }, [view]);
@@ -421,9 +426,9 @@ const CategoryPage = () => {
   // filter has emptied are left out, along with their pill.
   const sections = useMemo(
     () => subcategories
-      .map((sub) => ({ sub, items: filterDiet(allItems.filter((it) => it.subcategory_id === sub.id)) }))
+      .map((sub) => ({ sub, items: filterDiet(allItems.filter((it) => it.subcategory_id === sub.id && !menuTime.dish(it).hidden)) }))
       .filter((s) => s.items.length > 0),
-    [subcategories, allItems, filterDiet],
+    [subcategories, allItems, filterDiet, menuTime],
   );
   const activeSubId = spySubId && sections.some((s) => s.sub.id === spySubId) ? spySubId : sections[0]?.sub.id;
 
@@ -610,11 +615,7 @@ const CategoryPage = () => {
   };
   useEffect(() => () => clearTimeout(openingTimer.current), []);
 
-  const blockedLabel = (item: MenuItemRow) => {
-    const blocked = unorderableReason(item);
-    if (!blocked) return null;
-    return blocked === 'sold_out' ? t('sold_out') : windowLabel(item);
-  };
+  const blockedLabel = (item: MenuItemRow) => menuTime.dish(item).label;
 
   // ---- item rendering (shared by every section + search results) ----
   /**
@@ -698,10 +699,12 @@ const CategoryPage = () => {
     // the same: one word, one style, on every card.
     const taggedPopular = !fresh && (item.merchandising_tags ?? []).find((tag) => tag !== 'new' && MERCH_LABELS[tag]) === 'popular';
     const popular = !blocked && !fresh && (taggedPopular || (!marketing && popularIds.has(item.id)));
-    if (!blocked && !sale && !combo && !fresh && !marketing && !popular && !section) return null;
+    const left = menuTime.dish(item).left;
+    if (!blocked && !sale && !combo && !fresh && !marketing && !popular && !section && left === null) return null;
     return (
       <div className="flex items-center gap-1.5 flex-wrap mt-1">
         {blocked && <span className="px-2 py-0.5 rounded-full bg-foreground/80 text-[11px] font-sans font-semibold text-background">{blocked}</span>}
+        {left !== null && <span className="text-xs font-sans font-semibold text-primary">{mtT('only_left', { n: left })}</span>}
         {sale && <SaleBadge label={item.sale_label} percentOff={sale.percentOff} />}
         {combo && !blocked && <ComboBadge />}
         {fresh && <NewBadge />}
@@ -960,7 +963,7 @@ const CategoryPage = () => {
     )),
     // renderItems is recreated each render; the value deps below fully determine its output.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sections, deferredView, locale, popularIds, cartItems, hasSession, subNameById, t, eagerSectionId, comboMap, needOptions, priceNow, ristorante],
+    [sections, deferredView, locale, popularIds, cartItems, hasSession, subNameById, t, eagerSectionId, comboMap, needOptions, priceNow, ristorante, menuTime],
   );
 
   const loadFailed = categoryFailed || subsFailed || itemsFailed;

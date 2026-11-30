@@ -92,6 +92,11 @@ export interface Venue {
   /** How its guest pages are drawn; 'classic' when left out. */
   look?: VenueLook;
   /**
+   * A dish outside its dayparts (phase 1, workstream D): 'show' it greyed with
+   * when it is served ("Available from 12:00"), or 'hide' it until then. 'show' when left out.
+   */
+  outOfDaypart?: 'show' | 'hide';
+  /**
    * Where it is, as each language says it: titles, the website and what
    * search engines read say "in Sarajevo" / "u Sarajevu". Left out, the
    * city's name is used as written (placeOf() below).

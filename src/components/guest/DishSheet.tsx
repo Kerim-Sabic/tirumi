@@ -1,7 +1,6 @@
 import React from 'react';
 import MenuItemDetail from '@/components/guest/MenuItemDetail';
-import { useT } from '@/lib/i18n';
-import { unorderableReason, windowLabel } from '@/lib/availability';
+import { useGuestMenuTime } from '@/features/menu-time/useGuestMenuTime';
 import type { MenuItemRow } from '@/lib/promotions-api';
 
 /**
@@ -12,9 +11,8 @@ import type { MenuItemRow } from '@/lib/promotions-api';
  * is why it takes the whole row rather than whatever a card happened to have.
  */
 const DishSheet = ({ row, canOrder, onClose }: { row: MenuItemRow; canOrder: boolean; onClose: () => void }) => {
-  const t = useT();
-  const blocked = unorderableReason(row);
-  const unavailableLabel = !blocked ? null : blocked === 'sold_out' ? t('sold_out') : windowLabel(row);
+  // Sold out, "back at 16:00", "Available from 11:30": the menu's one read of dayparts and stock (src/features/menu-time).
+  const unavailableLabel = useGuestMenuTime().dish(row).label;
   return (
     <MenuItemDetail
       item={{

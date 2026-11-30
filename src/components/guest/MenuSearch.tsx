@@ -14,6 +14,7 @@ import { PriceTag, SaleBadge } from '@/components/guest/PriceTag';
 import { useComboMap } from '@/lib/promotions-api';
 import { useItemsNeedingOptions } from '@/features/modifiers/api';
 import { knownPrices, saleView } from '@/lib/promotions';
+import { useGuestMenuTime } from '@/features/menu-time/useGuestMenuTime';
 
 interface SearchRow {
   id: string;
@@ -99,7 +100,9 @@ const MenuSearch = ({ canOrder, onOpenItem }: Props) => {
     return translated === name.toLowerCase() ? name : translated;
   };
 
-  const grouped = useMemo(() => data, [data]);
+  // Sold out, "back at 16:00", "Available from 11:30", or left out where the pack hides dishes outside their dayparts (src/features/menu-time).
+  const { dish } = useGuestMenuTime();
+  const grouped = useMemo(() => data.filter((item) => !dish(item).hidden), [data, dish]);
   const comboMap = useComboMap();
   const needOptions = useItemsNeedingOptions(grouped.map((i) => i.id));
   const active = trimmed.length >= 2;
@@ -149,6 +152,7 @@ const MenuSearch = ({ canOrder, onOpenItem }: Props) => {
                 const sale = known && Number(known.price) === item.price ? saleView(known) : null;
                 const isCombo = comboMap.has(item.id);
                 const needsOptions = needOptions.has(item.id);
+                const unavailable = dish(item).label;
                 return (
                   <li key={item.id} className="card-lux p-3 flex items-center gap-3">
                     <SmartImage
@@ -174,8 +178,8 @@ const MenuSearch = ({ canOrder, onOpenItem }: Props) => {
                       <p className="text-sm font-sans font-semibold text-foreground">
                         <PriceTag price={sale ? sale.price : item.price} regular={sale?.regular} />
                       </p>
-                      {!item.is_available ? (
-                        <span className="text-xs font-sans font-medium text-muted-foreground">{t('sold_out')}</span>
+                      {unavailable ? (
+                        <span className="text-xs font-sans font-medium text-muted-foreground">{unavailable}</span>
                       ) : canOrder && isCombo && onOpenItem ? (
                         <button
                           onClick={() => { haptic('tick'); onOpenItem(item.id); }}

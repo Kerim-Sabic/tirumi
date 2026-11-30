@@ -29,6 +29,7 @@ import InstallPrompt from '@/components/guest/InstallPrompt';
 import RecentOrdersRow from '@/components/guest/RecentOrdersRow';
 import MenuSearch from '@/components/guest/MenuSearch';
 import HomePromotions from '@/components/guest/HomePromotions';
+import DailyMenuSection from '@/features/menu-time/DailyMenuSection';
 import DishSheet from '@/components/guest/DishSheet';
 import { rememberPrices } from '@/lib/promotions';
 import type { MenuItemRow } from '@/lib/promotions-api';
@@ -328,6 +329,8 @@ const GuestMenu = () => {
         <MenuSearch canOrder={seated} onOpenItem={(id) => { void openById(id); }} />
 
         {seated && <RecentOrdersRow />}
+
+        <DailyMenuSection onOpen={setSheetItem} />
 
         {/* The ristorante look leads with its courses, as a printed menu does; its specialities follow them. */}
         {!ristorante && <HomePromotions onOpen={setSheetItem} />}

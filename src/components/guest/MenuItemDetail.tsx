@@ -18,6 +18,7 @@ import RollingNumber from '@/components/guest/RollingNumber';
 import { PriceTag, SaleBadge, NewBadge, ComboBadge } from '@/components/guest/PriceTag';
 import { useComboMap } from '@/lib/promotions-api';
 import { unorderableReason } from '@/lib/availability';
+import { useGuestMenuTime } from '@/features/menu-time/useGuestMenuTime';
 import { useVenue } from '@/hooks/useVenue';
 import { useMenuOnly } from '@/hooks/useMenuOnly';
 import {
@@ -105,6 +106,8 @@ const MenuItemDetail = ({ item, onClose, onAdded, canOrder = true, unavailableLa
   const squarePhoto = useVenue().look === 'ristorante';
   const localizedDesc = getLocalizedDescription(item, locale);
   const orderable = canOrder && !unavailableLabel;
+  // A combo's part sold out by its count or outside its dayparts cannot be chosen either (src/features/menu-time).
+  const { stateOf } = useGuestMenuTime();
   const menuOnly = useMenuOnly();
 
   // ---- Sale, new, combo ------------------------------------------------
@@ -371,7 +374,7 @@ const MenuItemDetail = ({ item, onClose, onAdded, canOrder = true, unavailableLa
                       <div role={fixed ? undefined : 'radiogroup'} aria-labelledby={`slot-${slot.id}`} className="mt-2 grid gap-2">
                         {slot.options.map((opt) => {
                           const name = getLocalizedName(opt, locale);
-                          const gone = unorderableReason(opt) !== null;
+                          const gone = unorderableReason(opt, undefined, stateOf(opt.item_id)) !== null;
                           const selected = choices[slot.id] === opt.item_id;
                           const extra = Number(opt.surcharge);
                           const body = (
