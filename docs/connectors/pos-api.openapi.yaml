@@ -335,7 +335,8 @@ components:
       enum: [check.opened, check.closed, order.placed, order.status_changed, order.cancelled, line.voided,
              adjustment.applied, adjustment.voided, payment.recorded, payment.voided, refund.recorded,
              shift.opened, shift.closed, day.closed, menu.changed, item.availability_changed,
-             fiscal.requested, fiscal.issued, fiscal.failed, fiscal.unknown, guest.joined]
+             fiscal.requested, fiscal.issued, fiscal.failed, fiscal.unknown, guest.joined,
+             print.failed, print.reprinted, print.recovered]
     EventEnvelope:
       type: object
       required: [event_id, type, version, venue_id, occurred_at, aggregate, payload]

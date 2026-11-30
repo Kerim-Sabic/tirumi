@@ -10,8 +10,9 @@ import connectors from './connectors/routes';
 import venueFeatures from './venue-features/routes';
 import onboarding from './onboarding/routes';
 import pickup from './pickup/routes';
+import printSafety from './print-safety/routes';
 
-const all = [modifiers, waiter, crm, menuTime, till, inventory, connectors, venueFeatures, onboarding, pickup];
+const all = [modifiers, waiter, crm, menuTime, till, inventory, connectors, venueFeatures, onboarding, pickup, printSafety];
 
 export const FEATURE_ADMIN_ROUTES: readonly FeatureRoute[] = all.flatMap((r) => r.admin);
 export const FEATURE_APP_ROUTES: readonly FeatureRoute[] = all.flatMap((r) => r.app);

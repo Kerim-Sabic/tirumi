@@ -18,11 +18,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { BellRing, Home, Play, RotateCcw, ShieldAlert, UserPlus, Users, X } from 'lucide-react';
+import { BellRing, Home, Play, Printer, RotateCcw, ShieldAlert, UserPlus, Users, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { ACCOUNTS, PRODUCT, RESTAURANT, areaForPath } from '../brand';
 import { demoRuntime } from '../runtime';
 import { simulateArrival, simulateCall, simulateLargeOrder } from '../seed/live';
+import { simulatePrinterOutage } from '../seed/printers';
 import { TirumiLogo } from './Brand';
 
 const HIDE_KEY = 'tableflow-demo.control';
@@ -153,6 +154,21 @@ const DemoControl = () => {
               })}
             >
               <span className={TILE}><ShieldAlert className="h-4 w-4" aria-hidden /></span> A large first order, held to confirm
+            </button>
+            <button
+              type="button" disabled={busy} className={ROW}
+              onClick={() => run(async () => {
+                const { backend } = await demoRuntime();
+                const outage = await simulatePrinterOutage(backend);
+                if (outage) toast.success(`The bar printer is offline. Table ${outage.table} ordered a drink: its ticket cannot print`);
+                else toast.message('Every table is taken. Close one from the waiter screen first.');
+              })}
+            >
+              <span className={TILE}><Printer className="h-4 w-4" aria-hidden /></span>
+              <span className="flex-1">
+                The bar printer goes offline
+                <span className="block text-[11px] font-normal text-[#FFF7EE]/55">A drink cannot print, then the printer returns</span>
+              </span>
             </button>
             <button type="button" role="switch" aria-checked={auto} className={ROW} onClick={() => setAuto((on) => !on)}>
               <span className={TILE}><Play className="h-4 w-4" aria-hidden /></span>

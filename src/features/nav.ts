@@ -10,5 +10,6 @@ import connectors from './connectors/nav';
 import venueFeatures from './venue-features/nav';
 import onboarding from './onboarding/nav';
 import pickup from './pickup/nav';
+import printSafety from './print-safety/nav';
 
-export const FEATURE_NAV_PAGES: readonly NavPage[] = [...modifiers, ...waiter, ...crm, ...menuTime, ...till, ...inventory, ...connectors, ...venueFeatures, ...onboarding, ...pickup];
+export const FEATURE_NAV_PAGES: readonly NavPage[] = [...modifiers, ...waiter, ...crm, ...menuTime, ...till, ...inventory, ...connectors, ...venueFeatures, ...onboarding, ...pickup, ...printSafety];

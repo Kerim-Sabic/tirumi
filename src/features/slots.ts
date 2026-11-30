@@ -9,3 +9,4 @@ import './connectors/slots';
 import './venue-features/slots';
 import './onboarding/slots';
 import './pickup/slots';
+import './print-safety/slots';

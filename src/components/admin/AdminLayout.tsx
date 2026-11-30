@@ -25,6 +25,7 @@ import { markWhatsNewSeen, whatsNewSeen } from '@/components/admin/nav/whats-new
 import { VENUES } from '@/lib/venues';
 import EndOfDayTables from '@/components/staff/EndOfDayTables';
 import MenuOnlyNotice from '@/components/staff/MenuOnlyNotice';
+import { Slot } from '@/components/slots';
 import { countPendingReservations } from '@/lib/reservations';
 import type { User } from '@supabase/supabase-js';
 
@@ -439,6 +440,8 @@ const AdminLayout = () => {
         <main className="mx-auto w-full max-w-7xl flex-1 pb-[calc(env(safe-area-inset-bottom)+5.5rem)] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-5 sm:px-6 sm:pt-6 lg:px-8 lg:pb-12 lg:pt-8">
           {/* What needs saying before the page, as one quiet stack; nothing is drawn when there is nothing to say. */}
           <div className="mb-6 flex flex-col gap-3 empty:hidden print:hidden">
+            {/* A ticket that did not print, for the manager (src/features/print-safety). */}
+            <Slot name="staff.print-alert" props={{ screen: 'admin' }} />
             {/* A guest is looking at their phone for an answer about a table: said on every page but the one that answers. */}
             {staffVenue && !ownerPage && pendingReservations > 0 && location.pathname !== RESERVATIONS_PATH && (
               <Link

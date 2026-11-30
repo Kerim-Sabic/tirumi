@@ -108,6 +108,8 @@ Every event, whatever its type, arrives as:
 | `item.availability_changed` | `menu_item_id, available, until, reason ('manual'\|'stock'\|'daypart')` |
 | `fiscal.requested`, `fiscal.issued`, `fiscal.failed`, `fiscal.unknown` | `fiscal_document_id, payment_id, adapter`, and `receipt_number` or `error` |
 | `guest.joined` | `guest_id, check_id` (never a phone number or a name) |
+| `print.failed` | `ticket_id, station ('kitchen'\|'bar'), kind ('printer_error'\|'no_printer'\|'no_ack'), printer, table_number, order_code`: a kitchen or bar ticket needs a person (no guest data) |
+| `print.reprinted`, `print.recovered` | `ticket_id, station, previous_status` / `ticket_id, station, fallback`: a person printed it again / it printed after it had failed |
 
 `order.status_changed` is reserved and not sent in phase 1. A connection can subscribe to a subset of types; by default it gets all of them. Guests' consent records never leave tirumi as events.
 

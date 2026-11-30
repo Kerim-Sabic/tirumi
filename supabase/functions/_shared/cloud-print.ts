@@ -27,6 +27,7 @@ import {
   buildTicket, ticketToEposXml, ticketToStarPrnt, ticketToText, foldToAscii, partItemIds, withPartAllergens,
   type TicketOrder,
 } from './ticket-layout.ts';
+import { buildBatchTicket } from './print-batch.ts';
 
 export interface CloudPrinter {
   id: string;
@@ -45,6 +46,11 @@ export interface ClaimedTicket {
   original_printed_at: string | null;
   paper_width: number;
   plain_text: boolean;
+  /**
+   * Every ticket of the job, the lead (ticket_id) first. More than one when the station has a batching window and several
+   * orders arrived inside it: they print as ONE ticket and are confirmed together. Absent on the old claim function.
+   */
+  batch?: { ticket_id: string; order_id: string; ticket_type: string; original_printed_at: string | null }[];
 }
 
 export interface CloudPrintBackend {
@@ -151,6 +157,39 @@ async function loadTicketOrder(backend: CloudPrintBackend, orderId: string): Pro
   return { ...order, items: withPartAllergens(order.items, found) };
 }
 
+/**
+ * The paper for a claimed job: one order's ticket, or the orders of a batching window as one ticket.
+ *
+ * Null when an order could not be loaded; the whole job is then reported failed (every ticket of a batch is confirmed or
+ * failed together), so the engine retries it and, in the end, raises the alert, instead of a missing order being
+ * confirmed as printed.
+ */
+async function renderClaimed(backend: CloudPrintBackend, token: string, claimed: ClaimedTicket, now: Date): Promise<Rendered | null> {
+  const station = stationOfTicket(claimed.ticket_type);
+  const members = claimed.batch && claimed.batch.length > 1 ? claimed.batch : null;
+  if (!members) {
+    const order = await loadTicketOrder(backend, claimed.order_id);
+    if (!order) {
+      await backend.report(token, claimed.ticket_id, false, 'The order could not be loaded');
+      return null;
+    }
+    return render(backend, token, order, { paperWidth: claimed.paper_width, station, reprintOf: claimed.original_printed_at, now });
+  }
+
+  const loaded = await Promise.all(members.map(async (m) => ({ order: await loadTicketOrder(backend, m.order_id), reprintOf: m.original_printed_at })));
+  const orders = loaded.flatMap((l) => (l.order ? [{ order: l.order, reprintOf: l.reprintOf }] : []));
+  if (orders.length !== loaded.length) {
+    await backend.report(token, claimed.ticket_id, false, 'An order of this batch could not be loaded');
+    return null;
+  }
+  const settings = await backend.settings(token).catch(() => ({ header: null, footer: null }));
+  return {
+    lines: buildBatchTicket(orders, {
+      paperWidth: claimed.paper_width, header: settings.header, footer: settings.footer, showPrices: false, station, now,
+    }),
+  };
+}
+
 /* ------------------------------------------------------------------------ */
 /* Star CloudPRNT                                                             */
 /* ------------------------------------------------------------------------ */
@@ -193,18 +232,10 @@ async function starJob(url: URL, token: string, backend: CloudPrintBackend, now:
   } else {
     const claimed = await backend.claim(token, jobToken);
     if (!claimed) return text('No job', 404);
-    const order = await loadTicketOrder(backend, claimed.order_id);
-    if (!order) {
-      await backend.report(token, claimed.ticket_id, false, 'The order could not be loaded');
-      return text('No job', 404);
-    }
+    const made = await renderClaimed(backend, token, claimed, now);
+    if (!made) return text('No job', 404);
     plain = claimed.plain_text;
-    rendered = await render(backend, token, order, {
-      paperWidth: claimed.paper_width,
-      station: stationOfTicket(claimed.ticket_type),
-      reprintOf: claimed.original_printed_at,
-      now,
-    });
+    rendered = made;
   }
 
   if (!plain && wanted.startsWith(STAR_STARPRNT)) {
@@ -273,17 +304,8 @@ async function epson(req: Request, token: string, backend: CloudPrintBackend, no
   const claimed = await backend.claim(token, null);
   // "Nothing to print" is an empty answer, not an error.
   if (!claimed) return text('', 200, EPSON_XML);
-  const order = await loadTicketOrder(backend, claimed.order_id);
-  if (!order) {
-    await backend.report(token, claimed.ticket_id, false, 'The order could not be loaded');
-    return text('', 200, EPSON_XML);
-  }
-  const rendered = await render(backend, token, order, {
-    paperWidth: claimed.paper_width,
-    station: stationOfTicket(claimed.ticket_type),
-    reprintOf: claimed.original_printed_at,
-    now,
-  });
+  const rendered = await renderClaimed(backend, token, claimed, now);
+  if (!rendered) return text('', 200, EPSON_XML);
   return text(epsonPrintRequest(ticketToEposXml(rendered.lines), claimed.ticket_id), 200, EPSON_XML);
 }
 

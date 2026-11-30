@@ -4059,19 +4059,29 @@ export type Database = {
       order_ticket_events: {
         Row: {
           attempts: number
+          batch_id: string | null
           claimed_at: string | null
           claimed_by_device: string | null
           created_at: string
           destination: string | null
           exported_at: string | null
+          failed_at: string | null
+          failed_device: string | null
+          failure_kind: string | null
+          fallback_used: boolean
           format: string
+          hold_until: string | null
           id: string
           last_error: string | null
+          next_attempt_at: string | null
           order_id: string
           original_printed_at: string | null
           payload: Json
           print_verified: boolean | null
           printed_at: string | null
+          reprint_requested_at: string | null
+          retry_count: number
+          route_printer_id: string | null
           status: string
           ticket_type: string
           updated_at: string
@@ -4079,19 +4089,29 @@ export type Database = {
         }
         Insert: {
           attempts?: number
+          batch_id?: string | null
           claimed_at?: string | null
           claimed_by_device?: string | null
           created_at?: string
           destination?: string | null
           exported_at?: string | null
+          failed_at?: string | null
+          failed_device?: string | null
+          failure_kind?: string | null
+          fallback_used?: boolean
           format?: string
+          hold_until?: string | null
           id?: string
           last_error?: string | null
+          next_attempt_at?: string | null
           order_id: string
           original_printed_at?: string | null
           payload?: Json
           print_verified?: boolean | null
           printed_at?: string | null
+          reprint_requested_at?: string | null
+          retry_count?: number
+          route_printer_id?: string | null
           status?: string
           ticket_type?: string
           updated_at?: string
@@ -4099,19 +4119,29 @@ export type Database = {
         }
         Update: {
           attempts?: number
+          batch_id?: string | null
           claimed_at?: string | null
           claimed_by_device?: string | null
           created_at?: string
           destination?: string | null
           exported_at?: string | null
+          failed_at?: string | null
+          failed_device?: string | null
+          failure_kind?: string | null
+          fallback_used?: boolean
           format?: string
+          hold_until?: string | null
           id?: string
           last_error?: string | null
+          next_attempt_at?: string | null
           order_id?: string
           original_printed_at?: string | null
           payload?: Json
           print_verified?: boolean | null
           printed_at?: string | null
+          reprint_requested_at?: string | null
+          retry_count?: number
+          route_printer_id?: string | null
           status?: string
           ticket_type?: string
           updated_at?: string
@@ -4137,6 +4167,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_ticket_events_route_printer_id_fkey"
+            columns: ["route_printer_id"]
+            isOneToOne: false
+            referencedRelation: "printers"
             referencedColumns: ["id"]
           },
           {
@@ -4866,6 +4903,129 @@ export type Database = {
           },
           {
             foreignKeyName: "pickup_signals_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      print_failures: {
+        Row: {
+          created_at: string
+          handled_at: string | null
+          handled_by: string | null
+          id: string
+          kind: string
+          order_code: string | null
+          order_id: string
+          printer_name: string | null
+          reason: string | null
+          reprint_requested_at: string | null
+          resolved_at: string | null
+          resolved_how: string | null
+          station: string
+          status: string
+          table_number: number | null
+          ticket_id: string
+          venue_id: string
+        }
+        Insert: {
+          created_at?: string
+          handled_at?: string | null
+          handled_by?: string | null
+          id?: string
+          kind: string
+          order_code?: string | null
+          order_id: string
+          printer_name?: string | null
+          reason?: string | null
+          reprint_requested_at?: string | null
+          resolved_at?: string | null
+          resolved_how?: string | null
+          station: string
+          status?: string
+          table_number?: number | null
+          ticket_id: string
+          venue_id?: string
+        }
+        Update: {
+          created_at?: string
+          handled_at?: string | null
+          handled_by?: string | null
+          id?: string
+          kind?: string
+          order_code?: string | null
+          order_id?: string
+          printer_name?: string | null
+          reason?: string | null
+          reprint_requested_at?: string | null
+          resolved_at?: string | null
+          resolved_how?: string | null
+          station?: string
+          status?: string
+          table_number?: number | null
+          ticket_id?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "print_failures_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "order_ticket_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "print_failures_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      print_station_settings: {
+        Row: {
+          ack_timeout_seconds: number
+          batch_window_seconds: number
+          fallback_printer_id: string | null
+          max_retries: number
+          station: string
+          updated_at: string
+          updated_by: string | null
+          venue_id: string
+        }
+        Insert: {
+          ack_timeout_seconds?: number
+          batch_window_seconds?: number
+          fallback_printer_id?: string | null
+          max_retries?: number
+          station: string
+          updated_at?: string
+          updated_by?: string | null
+          venue_id?: string
+        }
+        Update: {
+          ack_timeout_seconds?: number
+          batch_window_seconds?: number
+          fallback_printer_id?: string | null
+          max_retries?: number
+          station?: string
+          updated_at?: string
+          updated_by?: string | null
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "print_station_settings_fallback_printer_id_fkey"
+            columns: ["fallback_printer_id"]
+            isOneToOne: false
+            referencedRelation: "printers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "print_station_settings_venue_id_fkey"
             columns: ["venue_id"]
             isOneToOne: false
             referencedRelation: "venues"
@@ -8139,19 +8299,29 @@ export type Database = {
         Args: { _types: string[] }
         Returns: {
           attempts: number
+          batch_id: string | null
           claimed_at: string | null
           claimed_by_device: string | null
           created_at: string
           destination: string | null
           exported_at: string | null
+          failed_at: string | null
+          failed_device: string | null
+          failure_kind: string | null
+          fallback_used: boolean
           format: string
+          hold_until: string | null
           id: string
           last_error: string | null
+          next_attempt_at: string | null
           order_id: string
           original_printed_at: string | null
           payload: Json
           print_verified: boolean | null
           printed_at: string | null
+          reprint_requested_at: string | null
+          retry_count: number
+          route_printer_id: string | null
           status: string
           ticket_type: string
           updated_at: string
@@ -10260,6 +10430,80 @@ export type Database = {
           unit_price: number
         }[]
       }
+      print_ack_timeout: {
+        Args: { _type: string; _venue: string }
+        Returns: number
+      }
+      print_checkin: {
+        Args: {
+          _mac?: string
+          _protocol?: string
+          _status?: string
+          _token: string
+        }
+        Returns: Json
+      }
+      print_claim: {
+        Args: { _ticket_id?: string; _token: string }
+        Returns: Json
+      }
+      print_failure_handle: {
+        Args: { _failure_id: string; _idempotency_key: string }
+        Returns: Json
+      }
+      print_handle_failure: { Args: { _ticket_id: string }; Returns: string }
+      print_next_ticket: {
+        Args: { _only_ticket?: string; _printer_id: string }
+        Returns: string
+      }
+      print_payload_int: {
+        Args: { _key: string; _payload: Json }
+        Returns: number
+      }
+      print_printer_back: { Args: { _printer_id: string }; Returns: number }
+      print_printer_online: {
+        Args: { p: Database["public"]["Tables"]["printers"]["Row"] }
+        Returns: boolean
+      }
+      print_report: {
+        Args: {
+          _error?: string
+          _ok: boolean
+          _ticket_id: string
+          _token: string
+        }
+        Returns: string
+      }
+      print_reprint: {
+        Args: { _idempotency_key: string; _ticket_id: string }
+        Returns: Json
+      }
+      print_save_station: {
+        Args: { _idempotency_key: string; _settings: Json; _station: string }
+        Returns: Json
+      }
+      print_state: { Args: never; Returns: Json }
+      print_station_cfg: {
+        Args: { _station: string; _venue: string }
+        Returns: {
+          ack_timeout_seconds: number
+          batch_window_seconds: number
+          fallback_printer_id: string | null
+          max_retries: number
+          station: string
+          updated_at: string
+          updated_by: string | null
+          venue_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "print_station_settings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      print_sweep: { Args: { _venue?: string }; Returns: Json }
+      print_sweep_venue: { Args: { _venue: string }; Returns: Json }
       printer_health: {
         Args: never
         Returns: {
@@ -10650,6 +10894,7 @@ export type Database = {
       run_scheduled_legal_retention: { Args: never; Returns: Json }
       run_scheduled_maintenance: { Args: never; Returns: Json }
       run_scheduled_pickup_release: { Args: never; Returns: number }
+      run_scheduled_print: { Args: never; Returns: Json }
       run_scheduled_reco_measuring: { Args: never; Returns: Json }
       run_scheduled_reservation_sweep: { Args: never; Returns: Json }
       run_scheduled_table_close: { Args: never; Returns: Json }
