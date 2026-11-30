@@ -9,9 +9,10 @@ import { seedTill } from './till';
 import { seedWaiter } from './waiter';
 import { seedCrm } from './crm';
 import { seedConnectors } from './connectors';
+import { seedInventory } from './inventory';
 
 export async function seedPhase1(db: SqlDb, now: Date): Promise<void> {
-  for (const seed of [seedModifiers, seedMenuTime, seedTill, seedWaiter, seedCrm, seedConnectors]) {
+  for (const seed of [seedModifiers, seedMenuTime, seedTill, seedWaiter, seedCrm, seedConnectors, seedInventory]) {
     await seed(db, now);
   }
 }
