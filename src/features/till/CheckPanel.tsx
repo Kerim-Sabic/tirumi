@@ -170,7 +170,9 @@ export default function CheckPanel({ check, settings, openChecks, venueName, onC
         )}
       </div>
 
-      <div className="space-y-2 border-t border-border/70 pt-3">
+      {/* Pinned to the bottom of the screen while the check scrolls: on a 1280×800 till, Pay sat
+          about 270 px below the fold of a long check. */}
+      <div className="sticky bottom-0 z-10 -mx-1 space-y-2 border-t border-border/70 bg-background px-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] pt-3">
         <p className="text-xs text-muted-foreground">{selected.size ? `${selected.size} line${selected.size > 1 ? 's' : ''} selected` : 'Tap lines to void, discount or move them.'}</p>
         {/* Three across at every width: six in a row left "Discount" touching its border. */}
         <div className="grid grid-cols-3 gap-2">

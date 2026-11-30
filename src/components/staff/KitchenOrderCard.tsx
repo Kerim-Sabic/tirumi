@@ -540,16 +540,18 @@ const KitchenOrderCard = React.forwardRef<HTMLDivElement, Props>(({
                     dish, not louder than it. */}
                 {item.notes && <NoteChip>{item.notes}</NoteChip>}
                 {item.allergens && item.allergens.length > 0 && <AllergenChip allergens={item.allergens} />}
+                {/* Undo under the dish, not between it and Ready: beside them it squeezed the
+                    dish's name to a word per line on a 1280 board, and covered part of it. */}
+                {prev && (
+                  <UndoButton
+                    since={undoSince}
+                    windowSeconds={undoSeconds}
+                    label="Undo"
+                    className="mt-1"
+                    onUndo={() => { void run(`${item.id}:undo`, () => onBumpItem(item.id, prev)); }}
+                  />
+                )}
               </div>
-
-              {prev && (
-                <UndoButton
-                  since={undoSince}
-                  windowSeconds={undoSeconds}
-                  label="Undo"
-                  onUndo={() => { void run(`${item.id}:undo`, () => onBumpItem(item.id, prev)); }}
-                />
-              )}
 
               {next ? (
                 <Button
@@ -650,7 +652,7 @@ const KitchenOrderCard = React.forwardRef<HTMLDivElement, Props>(({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="ghost" size="sm" className="min-h-[44px] rounded-lg gap-1.5 text-sm" onClick={() => onPrint(order)}>
+          <Button variant="ghost" size="sm" className="min-h-[48px] rounded-lg gap-1.5 text-sm" onClick={() => onPrint(order)}>
             <Printer className="w-4 h-4" /> {failedPrint || printStates.some((p) => p.tone === 'bad' || p.tone === 'ok') ? 'Reprint' : 'Print'}
           </Button>
 
@@ -659,7 +661,7 @@ const KitchenOrderCard = React.forwardRef<HTMLDivElement, Props>(({
               mis-tap next to Print, so they live behind one overflow menu. */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="min-h-[44px] min-w-[44px] rounded-lg" aria-label="More ticket actions">
+              <Button variant="ghost" size="icon" className="min-h-[48px] min-w-[48px] rounded-lg" aria-label="More ticket actions">
                 <MoreHorizontal className="w-4 h-4" />
               </Button>
             </DropdownMenuTrigger>
@@ -687,7 +689,7 @@ const KitchenOrderCard = React.forwardRef<HTMLDivElement, Props>(({
               variant="ghost"
               size="sm"
               onClick={() => onCancel(order)}
-              className="min-h-[44px] ml-auto rounded-lg gap-1.5 text-sm text-destructive hover:text-destructive hover:bg-destructive/10"
+              className="min-h-[48px] ml-auto rounded-lg gap-1.5 text-sm text-destructive hover:text-destructive hover:bg-destructive/10"
             >
               <Ban className="w-3.5 h-3.5" /> Void
             </Button>
