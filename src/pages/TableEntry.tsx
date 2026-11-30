@@ -10,7 +10,7 @@ import BrandEmblem from '@/components/BrandEmblem';
 import { useT } from '@/lib/i18n';
 import { menuPath, menuHome } from '@/lib/venues';
 import { guestVenue, rememberGuestVenue } from '@/lib/current-venue';
-import { realGuestName, rememberedGuestName, rememberGuestName } from '@/lib/guest-name';
+import { realGuestName, rememberedGuestName, rememberGuestName, saveGuestName } from '@/lib/guest-name';
 import {
   autoApproveJoinRequest,
   getJoinRequest,
@@ -51,7 +51,12 @@ const TableEntry = () => {
     if (!tableNumber || !token) return;
     setTable(Number.parseInt(tableNumber, 10), token);
     setSession(sid, sessionToken);
-    setGuestName(realGuestName(name));
+    // The server's own placeholder ("Guest") is not a name: this phone's remembered one stands in
+    // for it, and the table's session is given it so the waiter and the till read it too.
+    const given = realGuestName(name);
+    const known = given ?? rememberedGuestName();
+    setGuestName(known);
+    if (known && !given) void saveGuestName(known);
     startHeartbeat();
     const params = new URLSearchParams({ table: tableNumber, token });
     navigate(menuHome(params), { replace: true });
