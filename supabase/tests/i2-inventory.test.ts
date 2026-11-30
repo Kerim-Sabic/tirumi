@@ -248,11 +248,12 @@ describe('recipes and the food cost they give a dish', () => {
     const lettuce = await newIngredient('Lettuce', 'kg', 400);         // 0.4 a gram
     expect(await dish(BURGER)).toEqual({ food_cost: null, source: 'manual' });
     const k = key();
-    const r = await saveRecipe(MANAGER, BURGER, [
+    const lines = [
       { ingredient_id: beef, quantity: 150, unit: 'g' },
       { ingredient_id: bun, quantity: 1, unit: 'piece' },
       { ingredient_id: lettuce, quantity: 30, unit: 'g', waste_pct: 25 },   // 30 g left after 25 % waste: 40 g bought
-    ], {}, k);
+    ];
+    const r = await saveRecipe(MANAGER, BURGER, lines, {}, k);
     expect(r.error).toBeNull();
     // 150 x 2 + 40 + 40 x 0.4 = 356 minor
     expect(r.data).toMatchObject({ cost_minor: 356, food_cost: 3.56, food_cost_source: 'recipe', portions: 1 });
@@ -263,8 +264,8 @@ describe('recipes and the food cost they give a dish', () => {
     expect(audit).toHaveLength(1);
     expect(audit[0]).toMatchObject({ entity_id: BURGER, correlation_id: k, actor_user_id: MANAGER, venue_id: VENUE });
     expect((await saveRecipe(MANAGER, BURGER, [{ ingredient_id: beef, quantity: 150, unit: 'g' }], {}, k)).error?.message).toBe('idempotency_conflict');
-    expect((await saveRecipe(MANAGER, BURGER, r.data!.lines.map((l) => ({ ingredient_id: l.ingredient_id, quantity: num(l.quantity), unit: l.unit, waste_pct: num(l.waste_pct) })), {}, k)).data)
-      .toMatchObject({ replayed: true });
+    expect((await saveRecipe(MANAGER, BURGER, lines, {}, k)).data).toMatchObject({ replayed: true, cost_minor: 356 });
+    expect(await audits(db, 'recipe.saved')).toHaveLength(1);
   });
 
   it('divides a batch recipe by its yield, and converts the units a line is typed in', async () => {
