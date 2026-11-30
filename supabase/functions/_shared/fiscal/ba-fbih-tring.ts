@@ -396,7 +396,7 @@ export function createTringAdapter(settings: AdapterSettings, deps: AdapterDeps,
 
   async function issueLocked(req: FiscalReceiptRequest): Promise<FiscalResult> {
     const built = buildReceiptXml(req, options);
-    if (!built.ok) return failed(built.error, false);
+    if ('error' in built) return failed(built.error, false);
     const early = await login();
     if (early) return early;
 

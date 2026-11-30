@@ -63,7 +63,7 @@ describe('runDispatch', () => {
     const seen: { url: string; headers: Record<string, string>; body: string }[] = [];
     const fetch = (async (url: string, init: RequestInit) => {
       seen.push({ url, headers: init.headers as Record<string, string>, body: String(init.body) });
-      return new Response('', { status: url.includes('down') ? 503 : 204 });
+      return new Response(null, { status: url.includes('down') ? 503 : 204 });
     }) as unknown as typeof globalThis.fetch;
     const now = new Date('2026-12-04T19:02:11Z');
     const summary = await runDispatch({ rpc: db.rpc, fetch, now: () => now, readSecret: async (ref) => (ref === 'vault-1' ? SECRET : null) });

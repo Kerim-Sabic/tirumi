@@ -1,6 +1,7 @@
-/** Workstream F — open POS API, fiscal adapters, venue agent: its routes. Empty until the workstream adds pages. */
+/** Workstream F — open POS API, fiscal adapters, venue agent: its routes. Admin -> Connections at /admin/connections. */
 import type { FeatureRoutes } from '../types';
+import ConnectionsPage from './ConnectionsPage';
 
-const routes: FeatureRoutes = { admin: [], app: [] };
+const routes: FeatureRoutes = { admin: [{ path: 'connections', element: <ConnectionsPage /> }], app: [] };
 
 export default routes;

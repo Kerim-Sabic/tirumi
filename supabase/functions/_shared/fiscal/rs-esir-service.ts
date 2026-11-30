@@ -59,7 +59,7 @@ export function createEsirServiceAdapter(settings: AdapterSettings, deps: Adapte
         labels, defaultGtin: settings.config.default_gtin ? String(settings.config.default_gtin) : undefined,
         refundOfIssuedAt: req.refund_of_issued_at,
       });
-      if (!mapped.ok) return failed(mapped.error, false);
+      if ('error' in mapped) return failed(mapped.error, false);
       const requestId = await sufRequestId(req.idempotency_key);
       const res = await fiscalHttp(deps, url(invoicePath), { method: 'POST', headers: headers(requestId), body: JSON.stringify(mapped.invoice) });
       if (res.kind === 'not_sent') return failed(res.error, true);

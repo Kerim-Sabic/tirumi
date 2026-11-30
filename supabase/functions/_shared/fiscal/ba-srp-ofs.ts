@@ -109,9 +109,9 @@ export function createOfsAdapter(settings: AdapterSettings, deps: AdapterDeps, s
 
     async issue(req): Promise<FiscalResult> {
       const labels = await readLabels();
-      if (!labels.ok) return labels.result;
+      if ('result' in labels) return labels.result;
       const mapped = toSufInvoice(req, { labels: labels.labels, defaultGtin, refundOfIssuedAt: req.refund_of_issued_at });
-      if (!mapped.ok) return failed(mapped.error, false);
+      if ('error' in mapped) return failed(mapped.error, false);
 
       const requestId = await sufRequestId(req.idempotency_key);
       const r = await fiscalHttp(deps, `${base}/api/invoices`, {
