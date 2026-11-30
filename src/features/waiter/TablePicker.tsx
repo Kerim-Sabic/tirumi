@@ -52,7 +52,7 @@ export default function TablePicker({ open, onOpenChange, myWaiterId }: {
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="max-h-[88dvh] overflow-y-auto rounded-t-3xl px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <SheetContent side="bottom" className="mx-auto max-h-[88dvh] max-w-3xl overflow-y-auto rounded-t-3xl px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <SheetHeader className="mb-3 pe-10 text-start">
           <SheetTitle className="font-serif text-xl">Which table?</SheetTitle>
           <SheetDescription>A free table is opened as yours.</SheetDescription>

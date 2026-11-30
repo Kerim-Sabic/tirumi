@@ -53,7 +53,7 @@ export default function WaiterLoyalty({ checkId, tableNumber }: SlotProps['waite
         <Stamp className="mr-1.5 h-4 w-4" /> Guest card
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="bottom" className="max-h-[92dvh] overflow-y-auto rounded-t-3xl">
+        <SheetContent side="bottom" className="mx-auto max-h-[92dvh] max-w-3xl overflow-y-auto rounded-t-3xl">
           <SheetHeader className="mb-3 text-start">
             <SheetTitle>Table {tableNumber} · guest card</SheetTitle>
             <SheetDescription>Type the code the guest shows: a reward or a discount code.</SheetDescription>

@@ -184,6 +184,14 @@
   .font-serif { font-family: var(--font-serif), serif; }
   .font-sans { font-family: var(--font-sans), sans-serif; }
 
+  /* Small coloured words on a tint of their own colour (pills, badges): the plain
+     colour measured 4.2 to 4.4:1 there, under the 4.5:1 that 11-12px text needs.
+     The same hue a fifth darker passes; on dark themes the plain colour already does. */
+  .text-primary-strong { color: color-mix(in srgb, hsl(var(--primary)) 80%, black); }
+  .text-destructive-strong { color: color-mix(in srgb, hsl(var(--destructive)) 80%, black); }
+  .dark .text-primary-strong { color: hsl(var(--primary)); }
+  .dark .text-destructive-strong { color: hsl(var(--destructive)); }
+
   /* ---- The 'ristorante' look ---------------------------------------------
      The arched niche, the brass hairline, the label caps. Its colours
      (--vi-*) are set by the theme of each venue that wears it. */

@@ -117,7 +117,7 @@ export default function DaypartsPage() {
                       <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className={cn('min-w-0 text-[15px] font-sans font-semibold', !dp.is_active && 'text-muted-foreground')}>{dp.name}</span>
                         {runs && (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2 py-px text-[11px] font-sans font-semibold leading-[18px] text-primary">
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2 py-px text-[11px] font-sans font-semibold leading-[18px] text-primary-strong">
                             <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />On now{ends ? `, ${untilLabel(ends, now, TIME_ZONE)}` : ''}
                           </span>
                         )}
@@ -172,5 +172,5 @@ export default function DaypartsPage() {
 }
 
 const Fact = ({ children, tone = 'muted' }: { children: React.ReactNode; tone?: 'muted' | 'primary' }) => (
-  <span className={cn('rounded-full px-2.5 py-1 font-medium tabular-nums', tone === 'primary' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground')}>{children}</span>
+  <span className={cn('rounded-full px-2.5 py-1 font-medium tabular-nums', tone === 'primary' ? 'bg-primary/10 text-primary-strong' : 'bg-muted text-muted-foreground')}>{children}</span>
 );

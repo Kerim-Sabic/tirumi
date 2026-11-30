@@ -33,7 +33,7 @@ const GroupRow = ({ group, busy, onEdit, onToggle }: {
       <button type="button" onClick={onEdit} className="min-w-0 flex-1 rounded-lg py-1 text-start" aria-label={`Edit ${group.name}`}>
         <span className={cn('flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-sans font-medium leading-snug', group.is_active ? 'text-foreground' : 'text-muted-foreground')}>
           <span className="break-words">{group.name}</span>
-          <span className={cn('rounded-full px-1.5 py-px text-[11px] font-semibold', group.min_select > 0 ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground')}>
+          <span className={cn('rounded-full px-1.5 py-px text-[11px] font-semibold', group.min_select > 0 ? 'bg-primary/10 text-primary-strong' : 'bg-muted text-muted-foreground')}>
             {ruleLabel(group.min_select, group.max_select)}
           </span>
           {/* On a wider screen the switch's own label says it. */}

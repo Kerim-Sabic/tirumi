@@ -83,11 +83,12 @@ export default function DayCloseSection({ venueId }: SlotProps['admin.reports.ta
 
         <div className="space-y-2">
           <p className="text-sm font-medium">For the accountant (CSV, semicolons, decimal comma)</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-11 w-auto" aria-label="From" />
-            <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-11 w-auto" aria-label="To" />
-            <Button variant="outline" className="h-11 rounded-xl" onClick={() => exportCsv('csv_daily')}><Download className="mr-1.5 h-4 w-4" />Days (Z)</Button>
-            <Button variant="outline" className="h-11 rounded-xl" onClick={() => exportCsv('csv_lines')}><Download className="mr-1.5 h-4 w-4" />Every line</Button>
+          {/* On a phone two even rows (the dates, then the two files); one row from tablet width up. */}
+          <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
+            <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-11 min-w-0 px-2 sm:w-auto sm:px-3" aria-label="From" />
+            <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-11 min-w-0 px-2 sm:w-auto sm:px-3" aria-label="To" />
+            <Button variant="outline" className="h-11 rounded-xl px-2 sm:px-4" onClick={() => exportCsv('csv_daily')}><Download className="mr-1.5 h-4 w-4" />Days (Z)</Button>
+            <Button variant="outline" className="h-11 rounded-xl px-2 sm:px-4" onClick={() => exportCsv('csv_lines')}><Download className="mr-1.5 h-4 w-4" />Every line</Button>
           </div>
         </div>
       </AdminCardContent>

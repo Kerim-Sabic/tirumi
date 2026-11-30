@@ -210,13 +210,13 @@ const OrderPad = () => {
                 role="radio"
                 aria-checked={seat === label}
                 onClick={() => setSeat(label)}
-                className={`h-10 shrink-0 rounded-full border px-4 text-sm font-semibold ${seat === label ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground'}`}
+                className={`h-11 shrink-0 rounded-full border px-4 text-sm font-semibold ${seat === label ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground'}`}
               >
                 {label ?? 'Whole table'}
               </button>
             ))}
             <button type="button" aria-label="One more guest" onClick={() => { setSeats((n) => Math.min(n + 1, 20)); setSeat(seatLabel(Math.min(seats + 1, 20))); }}
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-dashed border-border text-muted-foreground">
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-dashed border-border text-muted-foreground">
               <Plus className="h-4 w-4" aria-hidden />
             </button>
           </div>
@@ -248,7 +248,7 @@ const OrderPad = () => {
             {menuSections.map((s) => (
               <a key={s.id} href={`#pad-${s.id}`}
                 onClick={(e) => { e.preventDefault(); document.getElementById(`pad-${s.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}
-                className="flex h-9 shrink-0 items-center rounded-full bg-muted px-3.5 text-sm font-medium text-foreground">
+                className="flex h-11 shrink-0 items-center rounded-full bg-muted px-4 text-sm font-medium text-foreground">
                 {s.name}
               </a>
             ))}
@@ -296,7 +296,7 @@ const OrderPad = () => {
               </section>
             )}
             {menuSections.map((s) => (
-              <section key={s.id} id={`pad-${s.id}`} aria-label={s.name} className="mb-5 scroll-mt-[11.5rem]">
+              <section key={s.id} id={`pad-${s.id}`} aria-label={s.name} className="mb-5 scroll-mt-[12rem]">
                 <h2 className="mb-2 font-serif text-lg font-semibold">{s.name}</h2>
                 <Grid items={s.items} counts={counts} onTap={tap} onOptions={setConfiguring} />
               </section>
@@ -342,7 +342,7 @@ const OrderPad = () => {
       <ItemSheet item={configuring} onClose={() => setConfiguring(null)} onAdd={(item, opts) => { add(item, opts); setConfiguring(null); }} />
 
       <Sheet open={ticketOpen} onOpenChange={setTicketOpen}>
-        <SheetContent side="bottom" className="max-h-[88dvh] overflow-y-auto rounded-t-3xl px-4">
+        <SheetContent side="bottom" className="mx-auto max-h-[88dvh] max-w-3xl overflow-y-auto rounded-t-3xl px-4">
           <SheetHeader className="mb-2 pe-10 text-start">
             <SheetTitle className="font-serif text-xl">This round{tableNumber ? ` · Table ${tableNumber}` : ''}</SheetTitle>
             <SheetDescription>{count} for {money(total)}. Not sent yet.</SheetDescription>
@@ -364,11 +364,11 @@ const OrderPad = () => {
                         <Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden />
                       </button>
                     </div>
-                    <button type="button" className="min-w-0 flex-1 text-start" onClick={() => setNoteFor(noteFor === l.id ? null : l.id)} aria-label={`${l.name}: add a note`}>
+                    <button type="button" className="flex min-h-[44px] min-w-0 flex-1 flex-col justify-center text-start" onClick={() => setNoteFor(noteFor === l.id ? null : l.id)} aria-label={`${l.name}: add a note`}>
                       <span className={`block text-[15px] font-medium leading-snug ${bad ? 'text-destructive' : ''}`}>{l.name}</span>
                       {lineDetail(l) && <span className="block text-[13px] leading-snug text-muted-foreground">{lineDetail(l)}</span>}
                       {(l.guest_label || l.from_cart) && (
-                        <span className="mt-0.5 inline-block rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-foreground">
+                        <span className="mt-0.5 inline-block self-start rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-foreground">
                           {l.guest_label ?? 'Guest'}{l.from_cart ? ' · from their cart' : ''}
                         </span>
                       )}
@@ -450,7 +450,7 @@ function Tile({ item, count, onTap, onOptions }: { item: PadItem; count: number;
         !item.orderable ? 'border-border/60 bg-muted/40 text-muted-foreground'
           : count > 0 ? 'border-primary bg-primary/5' : 'border-border bg-card shadow-[0_1px_2px_hsl(150_10%_15%/0.04)]'}`}
     >
-      <span className={`line-clamp-2 break-words text-[14px] font-semibold leading-tight ${count > 0 ? 'pe-3' : ''} ${item.orderable ? 'text-foreground' : 'line-through'}`}>{item.name}</span>
+      <span className={`line-clamp-3 break-words text-[14px] font-semibold leading-tight ${count > 0 ? 'pe-3' : ''} ${item.orderable ? 'text-foreground' : 'line-through'}`}>{item.name}</span>
       <span className="mt-1 flex items-center justify-between gap-1 text-xs tabular-nums text-muted-foreground">
         {item.orderable ? money(item.price_minor) : 'Out for now'}
         {item.has_options && item.orderable && <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden />}

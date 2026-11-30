@@ -172,10 +172,10 @@ export const FormDialog = ({ open, onOpenChange, title, description, footer, chi
 );
 
 const TONE: Record<StockTone, string> = {
-  ok: 'bg-primary/10 text-primary',
+  ok: 'bg-primary/10 text-primary-strong',
   low: 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
-  out: 'bg-destructive/10 text-destructive',
-  off: 'bg-destructive/10 text-destructive',
+  out: 'bg-destructive/10 text-destructive-strong',
+  off: 'bg-destructive/10 text-destructive-strong',
   uncounted: 'bg-muted text-muted-foreground',
 };
 

@@ -133,7 +133,7 @@ export default function CheckPanel({ check, settings, openChecks, venueName, onC
                   <span className="flex items-center gap-2">
                     <span className="tabular-nums">−{km(a.amount_minor)}</span>
                     {!a.voided_at && (
-                      <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Remove discount" onClick={() => open({ removeDiscount: a.id })}>
+                      <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Remove discount" onClick={() => open({ removeDiscount: a.id })}>
                         <X className="h-4 w-4" />
                       </Button>
                     )}
@@ -158,8 +158,8 @@ export default function CheckPanel({ check, settings, openChecks, venueName, onC
                     <span className="tabular-nums">{p.kind === 'refund' ? '−' : ''}{km(p.amount_minor)}</span>
                     {p.kind === 'sale' && p.status === 'recorded' && (
                       <>
-                        <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Void payment" onClick={() => open({ voidPayment: p.id })}><Ban className="h-4 w-4" /></Button>
-                        <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Refund" onClick={() => open({ refund: p.id })}><RotateCcw className="h-4 w-4" /></Button>
+                        <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Void payment" onClick={() => open({ voidPayment: p.id })}><Ban className="h-4 w-4" /></Button>
+                        <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Refund" onClick={() => open({ refund: p.id })}><RotateCcw className="h-4 w-4" /></Button>
                       </>
                     )}
                   </span>
@@ -172,12 +172,13 @@ export default function CheckPanel({ check, settings, openChecks, venueName, onC
 
       <div className="space-y-2 border-t border-border/70 pt-3">
         <p className="text-xs text-muted-foreground">{selected.size ? `${selected.size} line${selected.size > 1 ? 's' : ''} selected` : 'Tap lines to void, discount or move them.'}</p>
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-          <Button variant="outline" className="h-12 rounded-xl" disabled={!voidable.length} onClick={() => open('void')}><Ban className="mr-1.5 h-4 w-4" />Void</Button>
-          <Button variant="outline" className="h-12 rounded-xl" disabled={check.due_minor <= 0} onClick={() => open('discount')}><BadgePercent className="mr-1.5 h-4 w-4" />Discount</Button>
-          <Button variant="outline" className="h-12 rounded-xl" disabled={!selected.size || !others.length} onClick={() => open('move')}><ArrowRightLeft className="mr-1.5 h-4 w-4" />Move</Button>
-          <Button variant="outline" className="h-12 rounded-xl" disabled={!others.length} onClick={() => open('merge')}><Combine className="mr-1.5 h-4 w-4" />Merge</Button>
-          <Button variant="outline" className="h-12 rounded-xl" onClick={printTheBill}><Printer className="mr-1.5 h-4 w-4" />Bill</Button>
+        {/* Three across at every width: six in a row left "Discount" touching its border. */}
+        <div className="grid grid-cols-3 gap-2">
+          <Button variant="outline" className="h-12 rounded-xl px-1.5 text-[13px] sm:px-2 sm:text-sm" disabled={!voidable.length} onClick={() => open('void')}><Ban className="mr-1.5 h-4 w-4" />Void</Button>
+          <Button variant="outline" className="h-12 rounded-xl px-1.5 text-[13px] sm:px-2 sm:text-sm" disabled={check.due_minor <= 0} onClick={() => open('discount')}><BadgePercent className="mr-1.5 h-4 w-4" />Discount</Button>
+          <Button variant="outline" className="h-12 rounded-xl px-1.5 text-[13px] sm:px-2 sm:text-sm" disabled={!selected.size || !others.length} onClick={() => open('move')}><ArrowRightLeft className="mr-1.5 h-4 w-4" />Move</Button>
+          <Button variant="outline" className="h-12 rounded-xl px-1.5 text-[13px] sm:px-2 sm:text-sm" disabled={!others.length} onClick={() => open('merge')}><Combine className="mr-1.5 h-4 w-4" />Merge</Button>
+          <Button variant="outline" className="h-12 rounded-xl px-1.5 text-[13px] sm:px-2 sm:text-sm" onClick={printTheBill}><Printer className="mr-1.5 h-4 w-4" />Bill</Button>
           {check.due_minor > 0 ? (
             <Button className="col-span-3 h-12 rounded-xl text-base font-semibold sm:col-span-1" onClick={() => open('pay')}><CreditCard className="mr-1.5 h-4 w-4" />Pay</Button>
           ) : (

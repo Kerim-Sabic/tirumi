@@ -434,7 +434,7 @@ function SetCountDialog({ line, onClose }: { line: Line | null; onClose: () => v
 const Fact = ({ children, tone = 'muted' }: { children: React.ReactNode; tone?: 'muted' | 'low' | 'out' }) => (
   <span className={cn(
     'rounded-full px-2.5 py-1 font-medium tabular-nums',
-    tone === 'low' ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300' : tone === 'out' ? 'bg-destructive/10 text-destructive' : 'bg-muted text-muted-foreground',
+    tone === 'low' ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300' : tone === 'out' ? 'bg-destructive/10 text-destructive-strong' : 'bg-muted text-muted-foreground',
   )}
   >
     {children}

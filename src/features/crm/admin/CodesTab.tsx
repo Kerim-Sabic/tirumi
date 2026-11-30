@@ -83,7 +83,7 @@ const CodeEditor = ({ open, code, onClose }: { open: boolean; code: DiscountCode
                     {([['percent', '%'], ['amount', unit]] as const).map(([k, label]) => (
                       <button key={k} type="button" role="radio" aria-checked={d.kind === k} aria-label={k === 'percent' ? 'A percentage' : 'An amount'}
                         onClick={() => set({ kind: k, value: '' })}
-                        className={cn('h-[42px] min-w-[48px] px-2.5 text-sm font-sans font-semibold transition-colors md:h-[38px]', d.kind === k ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground hover:bg-muted')}>
+                        className={cn('h-11 min-w-[48px] px-2.5 text-sm font-sans font-semibold transition-colors md:h-[38px]', d.kind === k ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground hover:bg-muted')}>
                         {label}
                       </button>
                     ))}

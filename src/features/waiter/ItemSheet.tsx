@@ -25,7 +25,7 @@ interface Props {
 export default function ItemSheet({ item, onClose, onAdd }: Props) {
   return (
     <Sheet open={item !== null} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <SheetContent side="bottom" className="max-h-[92dvh] overflow-y-auto rounded-t-3xl px-4 pb-0">
+      <SheetContent side="bottom" className="mx-auto max-h-[92dvh] max-w-3xl overflow-y-auto rounded-t-3xl px-4 pb-0">
         {item && <Body key={item.id} item={item} onAdd={onAdd} />}
       </SheetContent>
     </Sheet>

@@ -18,10 +18,10 @@ export type PillTone = 'muted' | 'primary' | 'good' | 'warn' | 'bad';
 
 const PILL: Record<PillTone, string> = {
   muted: 'bg-muted text-muted-foreground',
-  primary: 'bg-primary/10 text-primary',
-  good: 'bg-emerald-600/10 text-emerald-700 dark:text-emerald-400',
+  primary: 'bg-primary/10 text-primary-strong',
+  good: 'bg-emerald-600/10 text-emerald-800 dark:text-emerald-400',
   warn: 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
-  bad: 'bg-destructive/10 text-destructive',
+  bad: 'bg-destructive/10 text-destructive-strong',
 };
 
 export const Pill = ({ tone = 'muted', children, className, title }: { tone?: PillTone; children: ReactNode; className?: string; title?: string }) => (

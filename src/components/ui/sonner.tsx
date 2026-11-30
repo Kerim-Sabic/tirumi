@@ -24,7 +24,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
             "group toast group-[.toaster]:bg-foreground group-[.toaster]:text-background group-[.toaster]:border-0 group-[.toaster]:shadow-xl group-[.toaster]:rounded-2xl group-[.toaster]:py-3",
           title: "group-[.toast]:font-semibold",
           description: "group-[.toast]:text-background/70",
-          actionButton: "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
+          // Sonner draws a 24px button; a thumb needs 44.
+          actionButton: "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground group-[.toast]:!h-11 group-[.toast]:!rounded-xl group-[.toast]:!px-3.5 group-[.toast]:!text-[13px] group-[.toast]:!font-semibold",
           cancelButton: "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground",
         },
       }}

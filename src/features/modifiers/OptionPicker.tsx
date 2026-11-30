@@ -104,7 +104,7 @@ function GroupSection({ group, groups, value, onChange, locale, flagged }: {
         <h3 id={headingId} className="min-w-0 break-words font-serif text-lg font-semibold text-foreground leading-snug">{localized(group, locale)}</h3>
         {required ? (
           <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-sans font-semibold whitespace-nowrap ${
-            satisfied ? 'bg-primary/10 text-primary' : flagged ? 'bg-destructive text-destructive-foreground' : 'bg-muted text-foreground'}`}
+            satisfied ? 'bg-primary/10 text-primary-strong' : flagged ? 'bg-destructive text-destructive-foreground' : 'bg-muted text-foreground'}`}
           >
             {satisfied
               ? <><Check className="inline w-3 h-3 -mt-0.5 me-0.5" aria-hidden />{modifierText('required', locale)}</>

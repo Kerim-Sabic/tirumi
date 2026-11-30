@@ -120,13 +120,13 @@ export default function DailyMenuPage() {
     <div className="max-w-5xl">
       <AdminPageHeader
         title="Daily menu"
-        description="Dnevni meni: a short menu for one day, on the guest menu and your website once you publish it. Its dishes can be ordered all that day, whatever their menu time."
+        description="A short menu for one day (“dnevni meni”), on the guest menu and your website once you publish it. Its dishes can be ordered all that day, whatever their menu time."
         loading={menus.isFetching && !loading}
       >
         {!loading && !loadError && (
           <AdminToolbar aria-label="Today’s daily menu" className="text-xs font-sans text-muted-foreground">
             {todays?.published ? (
-              <span className="rounded-full bg-primary/10 px-2.5 py-1 font-medium text-primary">
+              <span className="rounded-full bg-primary/10 px-2.5 py-1 font-medium text-primary-strong">
                 Published today: {todays.title}, {todays.entries.length === 1 ? '1 dish' : `${todays.entries.length} dishes`}
               </span>
             ) : (

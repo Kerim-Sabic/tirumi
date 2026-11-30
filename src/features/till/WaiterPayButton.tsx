@@ -24,7 +24,7 @@ export default function WaiterPayButton({ checkId, tableNumber }: SlotProps['wai
         <CreditCard className="mr-1.5 h-4 w-4" /> Pay or split
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="bottom" className="max-h-[92dvh] overflow-y-auto rounded-t-3xl">
+        <SheetContent side="bottom" className="mx-auto max-h-[92dvh] max-w-3xl overflow-y-auto rounded-t-3xl">
           <SheetHeader className="mb-3 text-start">
             <SheetTitle>Table {tableNumber}{check.data ? ` · ${km(check.data.due_minor)}` : ''}</SheetTitle>
             <SheetDescription>Record what the table paid.</SheetDescription>

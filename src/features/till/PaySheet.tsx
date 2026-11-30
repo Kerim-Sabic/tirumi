@@ -119,7 +119,8 @@ export default function PaySheet({ check, settings, onPaid, initialMode = 'all' 
 
   return (
     <div className="min-w-0 w-full space-y-5">
-      <div className="-mx-1 flex min-w-0 gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="How to split">
+      {/* Wraps to two rows on a phone: in one scrolling row "Split equally" and "Amount" were cut off. */}
+      <div className="flex min-w-0 flex-wrap gap-2" role="group" aria-label="How to split">
         {MODES.map((m) => <Pill key={m.id} active={mode === m.id} onClick={() => setMode(m.id)}>{m.label}</Pill>)}
       </div>
 

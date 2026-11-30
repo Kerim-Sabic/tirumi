@@ -42,18 +42,17 @@ export default function TillScreen({ venueName }: { venueName: string }) {
               {list.map((c) => (
                 <li key={c.check_id}>
                   <button type="button" onClick={() => setSelected(c.check_id)} aria-current={selected === c.check_id}
-                    className={cn('flex w-full min-h-[72px] items-center justify-between gap-3 rounded-2xl border p-3 text-start transition-colors',
+                    className={cn('grid w-full min-h-[72px] grid-cols-[minmax(0,1fr)_auto] content-center items-center gap-x-3 rounded-2xl border p-3 text-start transition-colors',
                       selected === c.check_id ? 'border-primary bg-primary/10' : 'border-border/70 bg-card hover:bg-muted')}>
-                    <span className="min-w-0">
-                      <span className="flex items-center gap-1.5 font-serif text-xl font-bold leading-none">
-                        {c.table_number}
-                        {c.bill_requested && <BellRing className="h-4 w-4 text-accent" aria-label="Asked for the bill" />}
-                      </span>
-                      <span className="mt-1 block truncate text-xs text-muted-foreground">{c.waiter ?? c.guest_name ?? ''}</span>
+                    <span className="flex items-center gap-1.5 font-serif text-xl font-bold leading-none">
+                      {c.table_number}
+                      {c.bill_requested && <BellRing className="h-4 w-4 text-accent" aria-label="Asked for the bill" />}
                     </span>
-                    <span className={cn('shrink-0 text-base font-semibold tabular-nums', c.due_minor === 0 && 'text-muted-foreground')}>
+                    <span className={cn('text-base font-semibold tabular-nums', c.due_minor === 0 && 'text-muted-foreground')}>
                       {c.due_minor === 0 ? (c.gross_minor > 0 ? 'Paid' : '—') : km(c.due_minor)}
                     </span>
+                    {/* Its own line, the card's full width: beside the amount a phone showed "Amra K…". */}
+                    <span className="col-span-2 mt-1 block truncate text-xs text-muted-foreground">{c.waiter ?? c.guest_name ?? ''}</span>
                   </button>
                 </li>
               ))}
@@ -63,7 +62,7 @@ export default function TillScreen({ venueName }: { venueName: string }) {
 
         <section aria-label="Check" className={cn('min-h-0 rounded-2xl border border-border/70 bg-background p-3 sm:p-4', !selected && 'hidden lg:block')}>
           {selected && (
-            <Button variant="ghost" className="mb-2 h-10 px-2 lg:hidden" onClick={() => setSelected(null)}>
+            <Button variant="ghost" className="mb-2 h-11 px-2 lg:hidden" onClick={() => setSelected(null)}>
               <ArrowLeft className="mr-1 h-4 w-4" /> All tables
             </Button>
           )}

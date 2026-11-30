@@ -84,7 +84,7 @@ export default function TableCart({ lang }: SlotProps['guest.tab.after-orders'])
               <LineOptions item={asCartItem(l)} />
               {l.notes && <p className="text-[13px] font-sans leading-snug text-muted-foreground">{l.notes}</p>}
               {l.problem && <p className="mt-0.5 text-[13px] font-sans text-destructive">{tt(l.problem === 'sold_out' ? 'sold_out_line' : 'options_line')}</p>}
-              <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-sans font-semibold ${l.mine ? 'bg-primary/10 text-primary' : 'bg-muted text-foreground'}`}>
+              <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-sans font-semibold ${l.mine ? 'bg-primary/10 text-primary-strong' : 'bg-muted text-foreground'}`}>
                 {who(l)}
               </span>
             </div>

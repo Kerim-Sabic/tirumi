@@ -38,8 +38,8 @@ function CopyField({ label, value }: { label: string; value: string }) {
     <div className="space-y-1.5">
       <Label htmlFor={id} className="text-xs text-muted-foreground">{label}</Label>
       <div className="flex gap-2">
-        <Input id={id} readOnly value={value} className="font-mono text-xs" onFocus={(e) => e.currentTarget.select()} />
-        <Button type="button" variant="outline" size="icon" aria-label="Copy" title="Copy"
+        <Input id={id} readOnly value={value} className="h-11 font-mono text-xs md:h-10" onFocus={(e) => e.currentTarget.select()} />
+        <Button type="button" variant="outline" size="icon" className="h-11 w-11 shrink-0 md:h-10 md:w-10" aria-label="Copy" title="Copy"
           onClick={async () => { await navigator.clipboard?.writeText(value); setCopied(true); }}>
           {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
         </Button>
@@ -67,7 +67,7 @@ function SecretsDialog({ saved, onClose }: { saved: SavedConnector | null; onClo
             </p>
           )}
         </div>
-        <DialogFooter><Button onClick={onClose}>I have copied them</Button></DialogFooter>
+        <DialogFooter><Button className="min-h-[44px] md:min-h-[40px]" onClick={onClose}>I have copied them</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );
@@ -98,8 +98,8 @@ function AddConnection({ onSaved, save }: { onSaved: (s: SavedConnector) => void
   if (!kind) {
     return (
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" onClick={() => setKind('webhook')}><Cable className="mr-1.5 h-4 w-4" />Add a till</Button>
-        <Button variant="outline" onClick={() => setKind('agent')}><Server className="mr-1.5 h-4 w-4" />Add a venue agent</Button>
+        <Button variant="outline" className="min-h-[44px] md:min-h-[40px]" onClick={() => setKind('webhook')}><Cable className="mr-1.5 h-4 w-4" />Add a till</Button>
+        <Button variant="outline" className="min-h-[44px] md:min-h-[40px]" onClick={() => setKind('agent')}><Server className="mr-1.5 h-4 w-4" />Add a venue agent</Button>
       </div>
     );
   }
@@ -112,19 +112,19 @@ function AddConnection({ onSaved, save }: { onSaved: (s: SavedConnector) => void
       <AdminCardContent className="space-y-4">
         <div className="space-y-1.5">
           <Label htmlFor="conn-name">Name</Label>
-          <Input id="conn-name" value={name} maxLength={80} placeholder={kind === 'webhook' ? 'Bar till' : 'Counter PC'} onChange={(e) => setName(e.target.value)} />
+          <Input id="conn-name" className="h-11 md:h-10" value={name} maxLength={80} placeholder={kind === 'webhook' ? 'Bar till' : 'Counter PC'} onChange={(e) => setName(e.target.value)} />
         </div>
         {kind === 'webhook' && (
           <div className="space-y-1.5">
             <Label htmlFor="conn-url">Webhook address</Label>
-            <Input id="conn-url" value={url} inputMode="url" placeholder="https://till.example/tirumi/events" onChange={(e) => setUrl(e.target.value)} />
+            <Input id="conn-url" className="h-11 md:h-10" value={url} inputMode="url" placeholder="https://till.example/tirumi/events" onChange={(e) => setUrl(e.target.value)} />
             {url && problem && <p className="text-[13px] text-destructive">{problem}</p>}
           </div>
         )}
         <p className="text-[13px] text-muted-foreground">The connection starts switched off. Switch it on once the other side is set up.</p>
         <div className="flex gap-2">
-          <Button onClick={submit} disabled={busy || !name.trim() || !!problem}>Create</Button>
-          <Button variant="ghost" onClick={() => setKind(null)}>Cancel</Button>
+          <Button className="min-h-[44px] md:min-h-[40px]" onClick={submit} disabled={busy || !name.trim() || !!problem}>Create</Button>
+          <Button variant="ghost" className="min-h-[44px] md:min-h-[40px]" onClick={() => setKind(null)}>Cancel</Button>
         </div>
       </AdminCardContent>
     </AdminCard>
@@ -154,7 +154,7 @@ function ConnectorRow({ c, now, onToggle, onRotate }: { c: ConnectorSummary; now
         {locked && <p className="text-[12px] text-muted-foreground">Locked until tirumi switches this adapter on for your restaurant.</p>}
       </div>
       {!isFiscal && (
-        <Button variant="ghost" size="sm" onClick={onRotate}><RotateCw className="mr-1.5 h-3.5 w-3.5" />New token</Button>
+        <Button variant="ghost" size="sm" className="min-h-[44px] md:min-h-[36px]" onClick={onRotate}><RotateCw className="mr-1.5 h-3.5 w-3.5" />New token</Button>
       )}
       <div className="flex items-center gap-2">
         <Label htmlFor={`on-${c.id}`} className="text-[13px] text-muted-foreground">{c.enabled ? 'On' : 'Off'}</Label>
@@ -185,7 +185,7 @@ function ResolveDialog({ doc, onClose, resolve }: {
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="What the device shows">
             {(['issued', 'not_issued'] as const).map((o) => (
-              <Button key={o} type="button" role="radio" aria-checked={outcome === o} variant={outcome === o ? 'default' : 'outline'} onClick={() => setOutcome(o)}>
+              <Button key={o} type="button" role="radio" aria-checked={outcome === o} variant={outcome === o ? 'default' : 'outline'} className="min-h-[44px] md:min-h-[40px]" onClick={() => setOutcome(o)}>
                 {o === 'issued' ? 'It was issued' : 'It was not issued'}
               </Button>
             ))}
@@ -193,7 +193,7 @@ function ResolveDialog({ doc, onClose, resolve }: {
           {outcome === 'issued' && (
             <div className="space-y-1.5">
               <Label htmlFor="resolve-number">Receipt number on the device</Label>
-              <Input id="resolve-number" value={receipt} onChange={(e) => setReceipt(e.target.value)} />
+              <Input id="resolve-number" className="h-11 md:h-10" value={receipt} onChange={(e) => setReceipt(e.target.value)} />
             </div>
           )}
           <div className="space-y-1.5">
@@ -202,8 +202,8 @@ function ResolveDialog({ doc, onClose, resolve }: {
           </div>
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button disabled={!ok || busy} onClick={async () => {
+          <Button variant="ghost" className="min-h-[44px] md:min-h-[40px]" onClick={onClose}>Cancel</Button>
+          <Button className="min-h-[44px] md:min-h-[40px]" disabled={!ok || busy} onClick={async () => {
             setBusy(true);
             try { await resolve(outcome, outcome === 'issued' ? receipt.trim() : null, reason.trim()); onClose(); }
             catch (e) { toast.error(e instanceof Error ? e.message : 'Could not save'); }
@@ -251,7 +251,7 @@ export default function ConnectionsPage() {
                       <p className="font-medium">{f.status === 'unknown' ? 'Fiscal receipt: outcome unknown' : 'Fiscal receipt failed'}</p>
                       <p className="text-[13px] text-muted-foreground">{f.error ?? ''} · {relativeTime(f.requested_at, now)}{f.environment !== 'production' && ` · ${f.environment}`}</p>
                     </div>
-                    {f.status === 'unknown' && <Button size="sm" variant="outline" onClick={() => setResolving(f)}>Check the device</Button>}
+                    {f.status === 'unknown' && <Button size="sm" variant="outline" className="min-h-[44px] md:min-h-[36px]" onClick={() => setResolving(f)}>Check the device</Button>}
                   </li>
                 ))}
                 {data.dead_letters.map((d) => (
@@ -261,7 +261,7 @@ export default function ConnectionsPage() {
                       <p className="font-medium">{nameOf(d.connector_id)} did not accept {d.event_type}</p>
                       <p className="text-[13px] text-muted-foreground">{d.attempts} tries · {d.last_error ?? 'no answer'}</p>
                     </div>
-                    <Button size="sm" variant="outline" onClick={() => actions.retryDelivery(d.id).catch((e) => toast.error(e.message))}>Send again</Button>
+                    <Button size="sm" variant="outline" className="min-h-[44px] md:min-h-[36px]" onClick={() => actions.retryDelivery(d.id).catch((e) => toast.error(e.message))}>Send again</Button>
                   </li>
                 ))}
               </ul>
