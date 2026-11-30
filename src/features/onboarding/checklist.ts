@@ -106,7 +106,7 @@ export function buildChecklist(s: OnboardingState, options: { featuresRoute?: bo
       id: 'test', title: 'A test order', required: false, cta: 'Start a test order', action: 'test',
       status: testSeen ? 'done' : testOpen ? 'waiting' : 'todo',
       summary: testSeen
-        ? s.state.test_cleared_at ? 'The test order reached the kitchen and was cancelled: no money, stock or report was touched' : `Order ${s.test_order?.code ?? ''} reached the kitchen`.replace('  ', ' ')
+        ? s.state.test_cleared_at ? 'The test order reached the kitchen and was cancelled: no money or stock was touched (the day’s report counts it as one cancelled order)' : `Order ${s.test_order?.code ?? ''} reached the kitchen`.replace('  ', ' ')
         : testOpen ? `Waiting for an order from table ${s.state.test_table?.number ?? ''}`.trim() : c.items_available > 0 && c.tables > 0 ? 'Not tried yet' : 'Needs a menu and a table first',
       hint: 'We open your guest menu at a free table. Order one dish as a guest would, then watch it arrive in the kitchen. The test is cancelled afterwards: it is never counted as a sale.',
     },

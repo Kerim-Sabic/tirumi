@@ -62,7 +62,7 @@ export function reviewFlags(rows: readonly ImportRow[], existing: ExistingMenu =
       if (there) {
         const differs = row.price_minor !== null && there.price_minor !== null && row.price_minor !== there.price_minor;
         if (row.on_duplicate === 'update' && differs) add(row.id, { code: 'dup_menu_update', level: 'info', text: `Already on your menu: the price changes from ${fmt(there.price_minor)} to ${fmt(row.price_minor)}.` });
-        else if (differs) add(row.id, { code: 'dup_menu_differs', level: 'warn', text: `Already on your menu at ${fmt(there.price_minor)}: kept as it is. Choose “Update price” to take ${fmt(row.price_minor)}.` });
+        else if (differs) add(row.id, { code: 'dup_menu_differs', level: 'warn', text: `Already on your menu at ${fmt(there.price_minor)}: kept as it is.` });
         else add(row.id, { code: 'dup_menu', level: 'info', text: 'Already on your menu: kept as it is.' });
       }
     }

@@ -2,7 +2,7 @@
  * Admin → Setup → Get ready to open: the way from an empty restaurant to its first real order. Every step
  * shows where it stands from the restaurant's own data, says in plain words what is left, and is one tap
  * from the screen that does it. The test order runs through the real guest menu and is cancelled
- * cleanly afterwards (admin_onboarding_test_finish: no money, stock or report is touched).
+ * cleanly afterwards (admin_onboarding_test_finish: no money or stock is touched; the day’s report counts one cancelled order).
  */
 import * as React from 'react';
 import { Link } from 'react-router-dom';
@@ -84,7 +84,7 @@ function TestOrder({ data, step }: { data: OnboardingState; step: Step }) {
             <a href={url} target="_blank" rel="noreferrer" data-testid="test-order-link">Open the guest menu at table {table.number} <ExternalLink className="h-4 w-4" aria-hidden /></a>
           </Button>
           <Button variant="outline" disabled={m.finishTest.isPending} className="min-h-[44px] rounded-lg font-sans" data-testid="test-order-finish"
-            onClick={() => m.finishTest.mutate(undefined, { onSuccess: (r) => toast.success(r.cancelled ? 'The test order was cancelled. No money, stock or report was touched.' : 'The test is over.'), onError: (e) => toast.error(errorText(e)) })}>
+            onClick={() => m.finishTest.mutate(undefined, { onSuccess: (r) => toast.success(r.cancelled ? 'The test order was cancelled. No money or stock was touched.' : 'The test is over.'), onError: (e) => toast.error(errorText(e)) })}>
             {m.finishTest.isPending ? 'Cancelling…' : arrived ? 'Cancel the test order' : 'Stop the test'}
           </Button>
         </div>

@@ -184,6 +184,12 @@ function ReviewRowImpl({ row, index, flags, selected, expanded, currencyLabel, c
           {errors.map((f) => <li key={f.code} className="font-medium text-destructive-strong">{f.text}</li>)}
           {warns.map((f) => <li key={f.code} className="text-foreground">{f.text}</li>)}
           {infos.map((f) => <li key={f.code} className="text-muted-foreground">{f.text}</li>)}
+          {flags.some((f) => f.code === 'dup_menu_differs') && (
+            <li><button type="button" onClick={() => onChange(row.id, { on_duplicate: 'update' })} className="min-h-[44px] rounded-lg text-[13px] font-sans font-semibold text-primary underline-offset-2 hover:underline md:min-h-[32px]">Update the price to {minorToText(row.price_minor)}</button></li>
+          )}
+          {flags.some((f) => f.code === 'dup_menu_update') && (
+            <li><button type="button" onClick={() => onChange(row.id, { on_duplicate: 'skip' })} className="min-h-[44px] rounded-lg text-[13px] font-sans font-semibold text-primary underline-offset-2 hover:underline md:min-h-[32px]">Keep the old price</button></li>
+          )}
         </ul>
       )}
 

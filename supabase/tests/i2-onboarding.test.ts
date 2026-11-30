@@ -247,6 +247,8 @@ describe('the checklist', () => {
     it('picks the lowest-numbered free table, then a guest\'s order there is the test order, and it is cancelled without a trace', async () => {
       // Stock counted on the cake: 5 left.
       await db.exec(`INSERT INTO public.menu_item_stock(menu_item_id, venue_id, remaining, reset_policy) VALUES ('${CAKE}', '${VENUE}', 5, 'none')`);
+      // The day's reconciliation (E's report of takings, sales and payments) before the test.
+      const dayBefore = (await as(db, MANAGER, `SELECT public.day_reconciliation() AS r`)).data;
       const started = await startTest();
       expect(started.error).toBeNull();
       expect(started.data!.table_number).toBe(7);
@@ -276,6 +278,10 @@ describe('the checklist', () => {
       // The table is free again, and the kitchen's ticket was cancelled.
       expect(await count(`SELECT count(*)::int AS n FROM public.table_sessions WHERE table_id = '${started.data!.table_id}' AND is_active`)).toBe(0);
       expect(await count(`SELECT count(*)::int AS n FROM public.order_ticket_events WHERE order_id = '${placed.data!.order_id}' AND status <> 'cancelled'`)).toBe(0);
+      // The day's report has no money, sales or payment figure changed. The one trace is honest: it counts a cancelled order.
+      const dayAfter = (await as<Record<string, unknown>>(db, MANAGER, `SELECT public.day_reconciliation() AS r`)).data!;
+      expect({ ...dayAfter, cancelled_orders: 0 }).toEqual({ ...(dayBefore as Record<string, unknown>), cancelled_orders: 0 });
+      expect(dayAfter.cancelled_orders).toBe(Number((dayBefore as Record<string, unknown>).cancelled_orders) + 1);
       // The audit says what happened; the step stays done.
       expect((await audits(db, 'onboarding.test_cleared'))).toHaveLength(1);
       expect((await audits(db, 'order.cancelled'))).toHaveLength(1);

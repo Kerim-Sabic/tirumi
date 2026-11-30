@@ -247,6 +247,77 @@ test.describe('menu import', () => {
   });
 });
 
+test.describe('menu import into a menu that already has dishes', () => {
+  let board: Board;
+  test.beforeEach(async ({ page }) => {
+    board = newBoard();
+    board.items = 2; board.categories = 1; board.tables = 4;
+    await install(page, board);
+    // What the menu has: a Drinks category (Piće in Bosnian) with a Coffee section, and an Espresso at 2.00.
+    await page.route('**/rest/v1/categories**', (route) => json(route, [{ id: 'c1', name: 'Drinks', name_bs: 'Piće' }]));
+    await page.route('**/rest/v1/subcategories**', (route) => json(route, [{ category_id: 'c1', name: 'Coffee', name_bs: 'Kafa' }]));
+    await page.route('**/rest/v1/menu_items**', (route) => json(route, [{ name: 'Espresso', price: 2 }, { name: 'Cappuccino', price: 2.5 }]));
+  });
+
+  const csv = ['Naziv;Cijena;Grupa', 'Espresso;2,00;Kafa', 'Cappuccino;2,80;Kafa', 'Burek sa sirom;4,00;Pekara'].join('\n');
+
+  test('flags what is already on the menu, joins the menu’s own category, and can take the new price', async ({ page }) => {
+    await page.goto('/admin/menu?tab=onboarding.import');
+    await page.getByTestId('import-file-input').setInputFiles({ name: 'cjenovnik.csv', mimeType: 'text/csv', buffer: Buffer.from(csv, 'utf8') });
+    await expect(page.getByTestId('import-review')).toBeVisible();
+    const rows = page.getByTestId('review-row');
+    await expect(rows.nth(0)).toContainText('Already on your menu: kept as it is.');
+    await expect(rows.nth(1)).toContainText('Already on your menu at 2.50: kept as it is.');
+    await expect(rows.nth(2)).not.toContainText('Already on your menu');
+    // “Piće” is the menu’s Drinks: the import joins it instead of making a second category.
+    await expect(rows.nth(0).getByLabel('Category')).toHaveValue('Drinks');
+    await expect(rows.nth(0).getByLabel('Section')).toHaveValue('Coffee');
+    await expect(page.getByRole('radio', { name: /Add to my menu/ })).toBeChecked();
+
+    // The Cappuccino is dearer in the file: take the new price for it, and send the Espresso as it is.
+    await rows.nth(1).getByRole('button', { name: 'Update the price to 2.80' }).click();
+    await expect(rows.nth(1)).toContainText('the price changes from 2.50 to 2.80');
+    await rows.nth(1).getByRole('checkbox').click();
+    await expect(page.getByTestId('bulk-bar')).toContainText('1 selected');
+    await page.getByTestId('bulk-bar').getByRole('button', { name: 'Bar' }).click();
+    await expect(rows.nth(1).getByRole('button', { name: 'Bar' })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('import-commit').click();
+    await expect(page.getByTestId('import-done')).toBeVisible();
+    const sent = calls(board, 'admin_import_menu')[0].body as { _mode: string; _payload: { rows: Record<string, unknown>[] } };
+    expect(sent._mode).toBe('add');
+    expect(sent._payload.rows.map((r) => [r.name, r.category, r.section, r.on_duplicate])).toEqual([
+      ['Espresso', 'Drinks', 'Coffee', 'skip'], ['Cappuccino', 'Drinks', 'Coffee', 'update'], ['Burek sa sirom', 'Hrana', 'Pekara', 'skip'],
+    ]);
+  });
+
+  test('replace asks first, names what happens to the old menu, and is refused in the screen once there are orders', async ({ page }) => {
+    await page.goto('/admin/menu?tab=onboarding.import');
+    await page.getByTestId('import-file-input').setInputFiles({ name: 'cjenovnik.csv', mimeType: 'text/csv', buffer: Buffer.from(csv, 'utf8') });
+    await expect(page.getByTestId('import-review')).toBeVisible();
+    await page.getByRole('radio', { name: /Replace my menu/ }).check();
+    await expect(page.getByTestId('import-commit')).toHaveText(/Replace the menu with 3/);
+    await page.getByTestId('import-commit').click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText('Replace your whole menu?');
+    await expect(dialog).toContainText('Recently deleted');
+    expect(calls(board, 'admin_import_menu')).toHaveLength(0);
+    await dialog.getByRole('button', { name: 'Keep my menu' }).click();
+    expect(calls(board, 'admin_import_menu')).toHaveLength(0);
+    await page.getByTestId('import-commit').click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Replace the menu' }).click();
+    await expect(page.getByTestId('import-done')).toBeVisible();
+    expect(calls(board, 'admin_import_menu')[0].body._mode).toBe('replace');
+
+    // Once guests have ordered, the menu is what those orders were made from: the choice is off, with the reason.
+    board.orders = 12;
+    await page.goto('/admin/menu?tab=onboarding.import');
+    await page.getByTestId('import-file-input').setInputFiles({ name: 'cjenovnik.csv', mimeType: 'text/csv', buffer: Buffer.from(csv, 'utf8') });
+    await expect(page.getByTestId('import-review')).toBeVisible();
+    await expect(page.getByRole('radio', { name: /Replace my menu/ })).toBeDisabled();
+    await expect(page.getByText('guests have already ordered from this menu')).toBeVisible();
+  });
+});
+
 test.describe('get ready to open', () => {
   let board: Board;
   test.beforeEach(async ({ page }) => {
@@ -307,11 +378,11 @@ test.describe('get ready to open', () => {
     await expect(step('test').getByTestId('test-order-status')).toContainText('Order A12 reached the kitchen');
     await expect.poll(() => calls(board, 'admin_onboarding_test_seen').length).toBeGreaterThanOrEqual(1);
 
-    // Cancel it: no money, stock or report is touched (the SQL test proves that), and the step stays green.
+    // Cancel it: no money or stock is touched (the SQL test proves that), and the step stays green.
     await step('test').getByTestId('test-order-finish').click();
     await expect.poll(() => calls(board, 'admin_onboarding_test_finish').length).toBe(1);
     expect(String(calls(board, 'admin_onboarding_test_finish')[0].body._idempotency_key)).toMatch(UUID);
-    await expect(step('test').getByTestId('step-test-summary')).toContainText('cancelled: no money, stock or report was touched');
+    await expect(step('test').getByTestId('step-test-summary')).toContainText('cancelled: no money or stock was touched');
     await expect(step('test')).toHaveAttribute('data-status', 'done');
 
     // Go live.

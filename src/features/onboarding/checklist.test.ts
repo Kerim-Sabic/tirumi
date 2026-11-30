@@ -69,7 +69,7 @@ describe('the setup checklist, from data', () => {
     s.state.test_cleared_at = '2026-12-19T10:02:00Z';
     s.test_order = { ...s.test_order, status: 'cancelled' };
     expect(status(s, 'test')).toMatchObject({ status: 'done' });
-    expect(status(s, 'test').summary).toMatch(/cancelled: no money, stock or report was touched/);
+    expect(status(s, 'test').summary).toMatch(/cancelled: no money or stock was touched/);
   });
 
   it('a cancelled order that never reached the kitchen is not a passed test', () => {

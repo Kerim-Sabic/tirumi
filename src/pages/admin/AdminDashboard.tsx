@@ -96,6 +96,7 @@ import type { Database } from '@/integrations/supabase/types';
 import { businessDayISO, businessDayRange, onlySales, summarise, timeToAccept, timeToReady, timeToServe, openAgeMinutes } from '@/lib/reporting';
 import { Slot } from '@/components/slots';
 import { useSetupGuideActive } from '@/features/onboarding/guide';
+import SetupCard from '@/features/onboarding/SetupCard';
 import { venueBySlug } from '@/lib/venues';
 
 type OrderStatus = Database['public']['Enums']['order_status'];
@@ -338,6 +339,8 @@ const AdminDashboard = () => {
           {todayLabel} · today&apos;s trading day so far, completed sales only.
         </p>
       </motion.div>
+
+      <SetupCard venueId={venueBySlug(venue ?? undefined)?.dbId ?? null} venueSlug={venue} />
 
       {setup && !dismissed && !setupComplete && !newGuide && (
         <SetupChecklist
