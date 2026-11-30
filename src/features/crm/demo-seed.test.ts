@@ -68,11 +68,19 @@ describe('Casa Demo guest card', () => {
     }, GUEST);
     const before = await rpc<GuestCrmState>('crm_guest_state', { _session_id: session.session_id, _token: session.session_token, _guest_token: null, _language: 'bs' }, GUEST);
     expect(before.join_offered).toBe(false);
-    const item = ITEMS.find((i) => Number(i.price) >= 12) ?? ITEMS[0];
-    await rpc('guest_place_order', {
-      _session_id: session.session_id, _session_token: session.session_token, _guest_name: 'Test guest',
-      _payment_method: 'cash', _items: [{ menu_item_id: item.id, quantity: 1 }], _tip: 0,
-    }, GUEST);
+    // Whatever the clock says (dayparts, the daily menu), one of the dearer dishes can be ordered.
+    let ordered = false;
+    for (const item of [...ITEMS].sort((x, y) => Number(y.price) - Number(x.price))) {
+      try {
+        await rpc('guest_place_order', {
+          _session_id: session.session_id, _session_token: session.session_token, _guest_name: 'Test guest',
+          _payment_method: 'cash', _items: [{ menu_item_id: item.id, quantity: 1 }], _tip: 0,
+        }, GUEST);
+        ordered = true;
+        break;
+      } catch { /* not orderable now: try the next */ }
+    }
+    expect(ordered).toBe(true);
     const after = await rpc<GuestCrmState>('crm_guest_state', { _session_id: session.session_id, _token: session.session_token, _guest_token: null, _language: 'bs' }, GUEST);
     expect(after.join_offered).toBe(true);
     expect(after.loyalty?.reward_label).toBe('Besplatna kafa');
