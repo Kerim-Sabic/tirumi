@@ -79,9 +79,9 @@ SHOTS = {
     "waiter-01-attention": ("waiter-01-attention", None, PHONE),
     # full desktop screens, each with a phone-sized crop
     "kitchen-01-board": ("kitchen-01-board", None, 1600),
-    "kitchen-01-board--m": ("kitchen-01-board", (490, 195, 950, 900), 920),
+    "kitchen-01-board--m": ("kitchen-01-board", (490, 221, 950, 900), 920),
     "kitchen-03-bar": ("kitchen-03-bar", None, 1600),
-    "kitchen-03-bar--m": ("kitchen-03-bar", (490, 195, 950, 690), 920),
+    "kitchen-03-bar--m": ("kitchen-03-bar", (490, 259, 950, 754), 920),
     "floor-02-all-tables": ("floor-02-all-tables", None, 1600),
     "floor-02-all-tables--m": ("floor-02-all-tables", (10, 100, 720, 560), 1000),
     "admin-01-dashboard": ("admin-01-dashboard", None, 1600),
@@ -93,17 +93,17 @@ SHOTS = {
     "admin-12-reservations": ("admin-12-reservations", None, 1600),
     "admin-12-reservations--m": ("admin-12-reservations", (280, 15, 870, 520), 1000),  # without the booking-link column (it shows the demo's local address)
     # crops of one panel
-    "admin-11-cash": ("admin-11-orders", (288, 614, 1408, 893), 1600),  # two orders owing cash / terminal; no online payment, no refund
-    "admin-11-cash--m": ("admin-11-orders", (292, 614, 842, 893), 1000),
+    "admin-11-cash": ("admin-11-orders", (288, 610, 1408, 889), 1600),  # two orders owing cash / terminal; no online payment, no refund
+    "admin-11-cash--m": ("admin-11-orders", (292, 610, 842, 889), 1000),
     "admin-03-flag": ("admin-03-reports-full", (276, 762, 1414, 962), 1600),  # "Needs attention before close" only (the page also shows card-online totals)
     "admin-03-flag--m": ("admin-03-reports-full", (276, 762, 950, 962), 1000),
     "admin-02-why": ("admin-02-analytics", (288, 230, 1410, 380), 1600),
-    "admin-02-why--m": ("admin-02-analytics", (288, 222, 990, 345), 1000),
+    "admin-02-why--m": ("admin-02-analytics", (288, 222, 1030, 352), 1000),
     "admin-01-kpis": ("admin-01-dashboard", (288, 175, 1410, 440), 1600),
     "admin-01-kpis--m": ("admin-01-dashboard", (288, 175, 850, 440), 1000),
     "admin-04-tiles": ("admin-04-menu-intelligence", (288, 212, 1410, 404), 1600),
     "admin-04-tiles--m": ("admin-04-menu-intelligence", (288, 212, 850, 404), 1000),
-    "kitchen-01-ticket": ("kitchen-01-board", (490, 195, 950, 900), 920),
+    "kitchen-01-ticket": ("kitchen-01-board", (490, 221, 950, 900), 920),
     "floor-02-crop": ("floor-02-all-tables", (10, 100, 720, 560), 1200),
     "tv-02-board": ("tv-02-landscape", (467, 0, 973, 900), 1000),
 }

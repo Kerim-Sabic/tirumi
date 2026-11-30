@@ -214,7 +214,15 @@ node scripts/demo-capture.mjs --out demo-pitch/recordings   # the walkthrough as
 - `demo-screens.mjs` → the folder given with `--out` (always give one: the
   script's built-in default is a folder on the original author's computer).
   Phone 390×844, desktop 1440×900, TV 1080×1920, at `--scale 2` (pixel
-  density); `-full` files are whole pages. `--only guest,admin` takes a part.
+  density); `-full` files are whole pages. `--only guest,admin` takes a part;
+  the phase-1 screens are the parts `new-guest` (dish options, stamp card,
+  the guest's page, table 13's shared cart), `new-waiter` (order pad, table
+  check, pay), `till` (check, pay, split, X report, shift close, day close and
+  Z report; it closes the demo's day, so it runs after the other admin
+  pictures), `new-kitchen` (sold-out sheet) and `new-admin` (Guests, menu
+  times, daily menu, stock, Connections). The combo picture is taken at
+  12:40 in a browser of its own whatever the time (the combo sells at lunch
+  and dinner only).
 - `demo-capture.mjs` → `walkthrough-1080p.webm` in the `--out` folder
   (and `.mp4` when ffmpeg is installed), about two minutes: the guest orders
   on the phone, the kitchen cooks, the waiter serves and takes payment, the

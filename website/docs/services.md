@@ -13,7 +13,7 @@ Purpose: the marketing site may list only what is below, with the status below.
 
 **Evidence** is a path in the app (the root of this repository) unless it starts with another root. `docs/` = the app's docs. "Audit" = `docs/master-product-audit.md` (2026-07-31 baseline, findings later marked fixed in its summary table).
 
-**Screenshots** are the offline demo's PNG captures (`node scripts/demo-screens.mjs`, `docs/demo-mode.md`; taken 2026-11-29 from the demo with its dish photographs removed, so a dish shows a letter where its photograph goes; each capture folder has an index `README.md`). **They show the offline demo of a fictional restaurant ("Casa Demo") with generated sample data, not a real customer.** Say so wherever they are used. Some of the same screens are in `docs/screens/` as `.webp`. Where there is no screenshot the cell says "none".
+**Screenshots** are the offline demo's PNG captures (`node scripts/demo-screens.mjs`, `docs/demo-mode.md`; taken 2026-11-30 from the demo, whose dishes carry generated photographs; each capture folder has an index `README.md`). **They show the offline demo of a fictional restaurant ("Casa Demo") with generated sample data, not a real customer.** Say so wherever they are used. Some of the same screens are in `docs/screens/` as `.webp`. Where there is no screenshot the cell says "none".
 
 **Branches.** The statuses describe the earlier private repository on 2026-11-29, where some features were still on branches (marked BUILT). This repository was made later from the white-label code, so check the code here for the current state.
 

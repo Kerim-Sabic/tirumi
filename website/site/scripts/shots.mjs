@@ -1,11 +1,12 @@
 // Full-page screenshots of every page at 390x844 and 1440x900 into _shots/.
 // Needs a server on BASE (default: npx astro preview --port 4329). Uses the installed Microsoft Edge.
+// SHOTS_OUT sets the output folder (default _shots), an optional first argument limits it to matching paths.
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const BASE = process.env.BASE ?? 'http://localhost:4329';
-const OUT = path.resolve('_shots');
+const OUT = path.resolve(process.env.SHOTS_OUT ?? '_shots');
 fs.mkdirSync(OUT, { recursive: true });
 const xml = await (await fetch(`${BASE}/sitemap.xml`)).text();
 const urls = [...xml.matchAll(/<loc>https:\/\/[^/]+([^<]*)<\/loc>/g)].map((m) => m[1]);

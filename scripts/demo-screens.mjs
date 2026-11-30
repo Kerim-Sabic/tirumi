@@ -75,6 +75,25 @@ const allowSound = async (page) => {
 // demo mode is always the Casa Demo pack: its storagePrefix (restaurants/casademo/pack.ts) names the key
 const setLanguage = (page, lang) => page.evaluate((l) => localStorage.setItem('casademo-lang', l), lang);
 
+/** Casa Demo's Burger Combo (src/demo/seed/menu.ts, ITEM.burgerCombo). */
+const COMBO = 'ca56673c-0329-4d5f-ba49-cb602e2cda71';
+/** Waits for the little confirmations at the edge of the screen to go (they would cover the picture). */
+const noToasts = (page) => page.locator('[data-sonner-toast]').first().waitFor({ state: 'detached', timeout: 12_000 }).catch(() => undefined);
+/** Today at a wall-clock time in Sarajevo (Casa Demo's zone). */
+const atSarajevo = (hhmm) => {
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Sarajevo' }).format(new Date());
+  const guess = new Date(`${day}T${hhmm}:00Z`);
+  const local = new Date(guess.toLocaleString('en-US', { timeZone: 'Europe/Sarajevo' }));
+  const utc = new Date(guess.toLocaleString('en-US', { timeZone: 'UTC' }));
+  return new Date(guess.getTime() - (local.getTime() - utc.getTime()));
+};
+/** Runs SQL in the demo's own in-browser database (src/demo/runtime.ts); returns the rows. */
+const demoSql = (page, sql) => page.evaluate(async (q) => {
+  const runtime = await window.__TABLEFLOW_DEMO__?.runtime;
+  if (!runtime) throw new Error('the demo database is not open in this page');
+  return (await runtime.db.query(q)).rows;
+}, sql);
+
 console.log(`Demo: ${server.url}\nSaving to: ${OUT}`);
 
 // ------------------------------------------------------------------ the demo's own pages
@@ -112,11 +131,38 @@ if (wanted('guest')) {
     await shot(guest, 'guest-05-dish-detail', 'Dish detail: large photo, description, allergens, portion, a note for the kitchen, quantity.');
     await guest.keyboard.press('Escape');
     await guest.waitForTimeout(500);
-    await guest.getByRole('button', { name: 'Choose what comes in Burger Combo' }).click();
-    await settled(guest, 600);
-    await shot(guest, 'guest-06-combo', 'A combo: choose the burger and the drink, with surcharges shown; the kitchen and bar each get their part.');
-    await guest.keyboard.press('Escape');
-    await guest.waitForTimeout(500);
+  });
+  await step('guest-combo', async () => {
+    // The combo is sold at lunch and dinner only (src/demo/seed/phase1/menu-time.ts). Outside those
+    // hours this picture is taken at lunchtime, by a guest of its own (a browser of its own, so the
+    // jump in time does not end table 5's visit): that phone's clock and the menu-time clock of its
+    // demo database (tirumi.now, read by D's menu_time_now()) are set to 12:40 today.
+    const lunchContext = await browser.newContext({ ...CONTEXT, viewport: PHONE, deviceScaleFactor: Number(opts.scale) || 2 });
+    await quietDemo(lunchContext);
+    try {
+      const lunch = atSarajevo('12:40');
+      // The first page of a browser holds the demo database's one session: the setting lives as
+      // long as it stays open.
+      const holder = await lunchContext.newPage();
+      await holder.goto(server.url + '/menu/casademo/', { waitUntil: 'load' });
+      await settled(holder);
+      await holder.waitForTimeout(5000); // the demo's first write to its storage (see demo-smoke.spec.ts)
+      await demoSql(holder, `SELECT set_config('tirumi.now', '${lunch.toISOString()}', false)`);
+      const page = await lunchContext.newPage();
+      await page.clock.install({ time: lunch });
+      await page.clock.resume();
+      await page.goto(server.url + guestTablePath(6), { waitUntil: 'load' });
+      await settled(page);
+      await page.getByPlaceholder(/name/i).fill('Amar');
+      await page.getByRole('button', { name: /continue/i }).click();
+      await page.waitForURL(/\/menu\//);
+      await go(page, '/menu/casademo/mains/');
+      await page.getByRole('button', { name: 'Choose what comes in Burger Combo' }).click();
+      await settled(page, 600);
+      await shot(page, 'guest-06-combo', 'A combo: choose the burger and the drink, with surcharges shown; the kitchen and bar each get their part.');
+    } finally {
+      await lunchContext.close();
+    }
   });
   await step('guest-cart', async () => {
     await guest.getByRole('button', { name: 'Add Casa Burger to order' }).click();
@@ -280,6 +326,220 @@ if (wanted('admin')) {
           await shot(page, `${file}-full`, `${text} (whole page)`, { fullPage: true });
         }
       }
+    });
+  }
+  await page.close();
+}
+
+// ------------------------------------------------------------------ phase 1: options, shared cart, guest card
+/** A browser of its own (its own demo database), for a guest whose visit must not touch table 5's. */
+async function freshPhone() {
+  const own = await browser.newContext({ ...CONTEXT, viewport: PHONE, deviceScaleFactor: Number(opts.scale) || 2 });
+  await quietDemo(own);
+  const page = await own.newPage();
+  await page.goto(server.url + '/menu/casademo/', { waitUntil: 'load' });
+  await settled(page);
+  await page.waitForTimeout(5000); // the demo's first write to its storage (see demo-smoke.spec.ts)
+  return { own, page };
+}
+async function seat(page, table, name) {
+  await go(page, guestTablePath(table));
+  await page.getByPlaceholder(/name/i).fill(name);
+  await page.getByRole('button', { name: /continue/i }).click();
+  await page.waitForURL(/\/menu\//);
+  await settled(page, 700);
+}
+
+if (wanted('new-guest')) {
+  await step('new-guest-options', async () => {
+    const { own, page } = await freshPhone();
+    try {
+      await seat(page, 5, 'Lejla');
+      await page.getByRole('heading', { name: 'Coffee & Tea' }).first().click();
+      await settled(page, 700);
+      await page.getByRole('button', { name: 'Flat White', exact: true }).click();
+      await settled(page, 700);
+      const dialog = page.getByRole('dialog');
+      await dialog.getByText('Oat milk').first().click();
+      await settled(page, 400);
+      await dialog.getByText('Oat milk').first().scrollIntoViewIfNeeded();
+      await settled(page, 400);
+      await shot(page, 'guest-17-options', 'Dish options: milk, size and extras with their surcharges; the price and the kitchen ticket follow what was chosen.');
+      await dialog.getByRole('button', { name: /^Add to order/ }).click();
+      await settled(page, 600);
+      await go(page, '/cart');
+      await page.getByRole('button', { name: /Send order/ }).click();
+      await settled(page, 600);
+      await page.getByRole('button', { name: /^Cash/ }).click();
+      await page.getByText(/Order sent/i).first().waitFor({ timeout: 20_000 });
+      await settled(page, 600);
+      const join = page.getByRole('button', { name: 'Join', exact: true });
+      await join.scrollIntoViewIfNeeded();
+      await page.getByRole('heading', { name: 'Collect stamps' }).first().scrollIntoViewIfNeeded();
+      await settled(page, 400);
+      await shot(page, 'guest-18-stamps-join', 'After the order: join the stamp card with a mobile number; each channel for offers is a separate box, unticked.');
+      await page.getByPlaceholder(/061/).fill('061 555 01');
+      await join.click();
+      await settled(page, 1500);
+      await shot(page, 'guest-19-stamps-joined', 'Joined: one WhatsApp message with the code proves the number is the guest’s; stamps start then.');
+      // The demo has no WhatsApp line: play the guest's confirming message into the demo database the
+      // way the webhook (supabase/functions/crm-whatsapp-webhook) passes it on.
+      const code = (await page.getByText('Your code').locator('..').innerText()).replace('Your code', '').replace(/\s+/g, '');
+      const verified = await demoSql(page, `SELECT public.crm_verify_whatsapp('061 555 01', '${code}') AS r`);
+      if (verified[0]?.r?.status !== 'verified') console.log(`  (WhatsApp confirmation in the demo: ${JSON.stringify(verified[0]?.r)})`);
+      await page.waitForTimeout(6000); // the demo database writes to its storage lazily: let it, before a reload
+      await go(page, '/guest/me');
+      await settled(page, 800);
+      await shot(page, 'guest-20-guest-page', 'The guest’s own page: stamps, rewards, codes, what they agreed to, and forget me.');
+      await shot(page, 'guest-20-guest-page-full', 'The guest’s own page, whole page.', { fullPage: true });
+    } finally {
+      await own.close();
+    }
+  });
+  await step('new-guest-shared-cart', async () => {
+    const { own, page } = await freshPhone();
+    try {
+      await seat(page, 13, 'Amar');
+      await go(page, '/cart');
+      await settled(page, 1200);
+      await page.getByRole('button', { name: 'View', exact: true }).first().click().catch(() => undefined);
+      await settled(page, 1200);
+      await noToasts(page);
+      await shot(page, 'guest-21-shared-cart', 'Table 13’s shared cart: what Kenan and Lejla added on their own phones, sent once for the whole table.');
+      await shot(page, 'guest-21-shared-cart-full', 'Table 13’s shared cart, whole page.', { fullPage: true });
+    } finally {
+      await own.close();
+    }
+  });
+}
+
+// ------------------------------------------------------------------ phase 1: the waiter's pad and check
+if (wanted('new-waiter')) {
+  await step('new-waiter', async () => {
+    const page = await open('/waiter', PHONE);
+    await allowSound(page);
+    await page.getByRole('button', { name: 'New order' }).click();
+    await page.getByRole('button', { name: /^Table 13,/ }).click();
+    await page.waitForURL(/\/waiter\/table\/[^/]+\/order$/);
+    const checkPath = new URL(page.url()).pathname.replace(/\/order$/, '');
+    const key = page.locator('section[aria-label="Quick keys"] [data-pad-item]').first();
+    await key.waitFor({ timeout: 30_000 });
+    await key.click();
+    await key.click();
+    await settled(page, 500);
+    await shot(page, 'waiter-04-order-pad', 'The waiter’s order pad: quick keys, the menu, options per line, and the round she is about to send.');
+    await page.getByRole('button', { name: /^Send/ }).click();
+    await page.waitForURL(new RegExp(`${checkPath}$`), { timeout: 30_000 });
+    await settled(page, 900);
+    await noToasts(page);
+    await shot(page, 'waiter-03-table-check', 'Table 13 on the waiter’s phone: every round, the guests’ shared cart, another round, and what the table owes.');
+    await shot(page, 'waiter-03-table-check-full', 'Table 13 on the waiter’s phone, whole page.', { fullPage: true });
+    await page.getByRole('button', { name: /Pay or split/ }).first().click();
+    await settled(page, 700);
+    await shot(page, 'waiter-05-pay', 'Taking payment at the table from the waiter’s phone: the whole check, a split, cash or terminal.');
+    await page.close();
+  });
+}
+
+// ------------------------------------------------------------------ phase 1: the till and the day's close
+if (wanted('till')) {
+  await step('till', async () => {
+    const page = await open('/admin/till', DESKTOP);
+    await page.getByText('Shift open').waitFor({ timeout: 60_000 });
+    await settled(page, 500);
+    const owing = page.locator('section[aria-label="Open tables"] li button').filter({ hasText: /KM/ }).filter({ hasNotText: 'Paid' }).first();
+    await owing.click();
+    await page.getByText('To pay').first().waitFor();
+    await settled(page, 600);
+    await shot(page, 'till-01-check', 'The till: open tables on the left, the chosen table’s check with every line, void and discount with a reason.');
+    await page.getByRole('button', { name: /^Pay$/ }).click();
+    await settled(page, 600);
+    await shot(page, 'till-02-pay', 'Paying a check at the till: cash with change, card terminal, or several payments.');
+    await page.getByRole('button', { name: 'Split equally' }).click();
+    await settled(page, 400);
+    const round = page.getByRole('button', { name: /\d+\.00 KM$/ }).first();
+    if (await round.count()) await round.click();
+    await settled(page, 400);
+    await shot(page, 'till-03-split', 'Splitting the check equally: each share paid on its own, with the change worked out.');
+    await page.getByRole('button', { name: /^Record .* Cash$/ }).click();
+    await settled(page, 900);
+    await page.getByRole('button', { name: /^Record .* Cash$/ }).click();
+    await page.getByRole('button', { name: /Free table/ }).waitFor({ timeout: 15_000 });
+    await page.getByRole('button', { name: /Free table/ }).click();
+    await settled(page, 600);
+    await page.getByRole('button', { name: /X report/ }).click();
+    await page.getByText('Cash expected in the drawer').waitFor();
+    await settled(page, 500);
+    await shot(page, 'till-04-x-report', 'X report during the shift: sales by payment method, VAT and waiter, and the cash expected in the drawer.');
+    const expected = (/Cash expected in the drawer\s*([\d.,]+)/.exec(await page.getByRole('dialog').innerText()) ?? [])[1] ?? '0';
+    await page.keyboard.press('Escape');
+    await settled(page, 400);
+    // The day closes only once every shift is closed: count the drawer (right to the mark) and close it.
+    await page.getByRole('button', { name: 'Close shift' }).click();
+    await page.getByLabel('Cash counted').fill(expected.replace(',', ''));
+    await page.getByRole('dialog').getByRole('button', { name: 'Close shift' }).click();
+    await page.getByText(/The drawer is right|Short by|Over by/).waitFor({ timeout: 15_000 });
+    await settled(page, 500);
+    await noToasts(page);
+    await shot(page, 'till-05-shift-close', 'Closing the shift: the counted cash against what the drawer should hold; a difference is reported, never corrected.');
+    await page.keyboard.press('Escape');
+    await go(page, '/admin/reports');
+    const card = page.getByText('Close the day (Z)').first();
+    await card.waitFor();
+    await settled(page, 1200);
+    await card.evaluate((el) => { el.scrollIntoView({ block: 'start' }); window.scrollBy(0, -140); });
+    await settled(page, 500);
+    await shot(page, 'till-06-day-close', 'Closing the day (Z) in the daily report: numbered daily totals from tirumi and the accountant’s export. Not a fiscal report.');
+    await page.getByRole('button', { name: 'Close today' }).click();
+    const z = page.getByRole('button', { name: /^Z \d+/ }).first();
+    await z.waitFor({ timeout: 30_000 });
+    await z.click();
+    await settled(page, 700);
+    await noToasts(page);
+    await card.evaluate((el) => { el.scrollIntoView({ block: 'start' }); window.scrollBy(0, -140); });
+    await settled(page, 400);
+    await shot(page, 'till-07-z-report', 'A Z report: the day’s numbered totals by payment method, VAT rate and waiter.');
+    await shot(page, 'till-07-z-report-full', 'A Z report, whole page.', { fullPage: true });
+    await page.close();
+  });
+}
+
+// ------------------------------------------------------------------ phase 1: the kitchen's sold-out sheet
+if (wanted('new-kitchen')) {
+  await step('new-kitchen', async () => {
+    const page = await open('/kitchen', DESKTOP);
+    await allowSound(page);
+    await page.getByRole('button', { name: 'Sold out / stock' }).click();
+    await settled(page, 700);
+    await shot(page, 'kitchen-05-sold-out', 'The kitchen’s sold-out sheet: sell a dish out until the end of service, the day or tomorrow, or count what is left.');
+    await page.close();
+  });
+}
+
+// ------------------------------------------------------------------ phase 1: the owner's new pages
+const NEW_ADMIN = [
+  ['admin-23-guests', '/admin/crm', null, 'Guests (CRM): members, returning guests, rewards, codes, messages, held-out guests and open data requests.'],
+  ['admin-24-guests-list', '/admin/crm', 'Guests', 'Guests (CRM): the member list, with visits, stamps and what each agreed to.'],
+  ['admin-25-guests-campaigns', '/admin/crm', 'Campaigns', 'Guests (CRM): campaigns to members who agreed, with a held-out group to measure the effect.'],
+  ['admin-26-guests-loyalty', '/admin/crm', 'Loyalty', 'Guests (CRM): the stamp card and its reward.'],
+  ['admin-27-guests-codes', '/admin/crm', 'Codes', 'Guests (CRM): discount codes and their use.'],
+  ['admin-28-menu-times', '/admin/menu-times', null, 'Menu times: breakfast, lunch and dinner, and which dishes each one sells.'],
+  ['admin-29-daily-menu', '/admin/daily-menu', null, 'Daily menu: today’s soup, main and dessert, published to the guest menu and the website.'],
+  ['admin-30-stock', '/admin/stock', null, 'Stock: dishes counted or sold out, with the count left and when it resets.'],
+  ['admin-31-connections', '/admin/connections', null, 'Connections: tills and venue agents, webhooks, and the fiscal receipt settings (off in the demo).'],
+];
+
+if (wanted('new-admin')) {
+  const page = await open('/admin', DESKTOP);
+  for (const [name, url, tab, description] of NEW_ADMIN) {
+    await step(name, async () => {
+      await go(page, url);
+      if (tab) {
+        await page.getByRole('tab', { name: tab }).or(page.getByRole('button', { name: tab, exact: true })).first().click();
+        await settled(page, 800);
+      }
+      await shot(page, name, description);
+      await shot(page, `${name}-full`, `${description} (whole page)`, { fullPage: true });
     });
   }
   await page.close();
