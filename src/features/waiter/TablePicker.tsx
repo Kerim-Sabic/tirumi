@@ -13,16 +13,23 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { newIdempotencyKey } from '@/contracts/idempotency';
 import { floorTables, openCheck, WAITER_KEYS, type FloorTable } from './api';
 import { sendErrorMessage } from './model';
+import { isRetryable } from '@/features/offline';
+import { pendingCheckId } from './offline';
 
-export default function TablePicker({ open, onOpenChange, myWaiterId }: {
+export default function TablePicker({ open, onOpenChange, myWaiterId, returnTo }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** This phone's waiter (waiters.id), to mark their own tables. */
   myWaiterId: string | null;
+  /** Where the pad goes back to after Send (the till), instead of the table's page. */
+  returnTo?: string;
 }) {
+  const padState = returnTo ? { state: { back: returnTo } } : undefined;
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const tables = useQuery({ queryKey: WAITER_KEYS.floor, queryFn: floorTables, enabled: open, refetchInterval: open ? 10_000 : false });
+  // Loaded once with the home screen too (not only when the sheet opens), so this phone has the
+  // restaurant's tables when an internet drop comes (docs/offline.md).
+  const tables = useQuery({ queryKey: WAITER_KEYS.floor, queryFn: floorTables, refetchInterval: open ? 10_000 : false });
   const [opening, setOpening] = useState<string | null>(null);
   // One key per table per visit to this sheet: a second tap while the first is on its way opens nothing twice.
   const keys = useRef(new Map<string, string>());
@@ -31,9 +38,16 @@ export default function TablePicker({ open, onOpenChange, myWaiterId }: {
     if (opening) return;
     if (table.check_id) {
       onOpenChange(false);
-      navigate(`/waiter/table/${table.check_id}/order`);
+      navigate(`/waiter/table/${table.check_id}/order`, padState);
       return;
     }
+    // Offline (docs/offline.md): take the order now; the table is opened with its first round
+    // when the connection is back.
+    const offlineOpen = () => {
+      onOpenChange(false);
+      navigate(`/waiter/table/${pendingCheckId(table.id)}/order`, padState);
+    };
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) { offlineOpen(); return; }
     const key = keys.current.get(table.id) ?? newIdempotencyKey();
     keys.current.set(table.id, key);
     setOpening(table.id);
@@ -42,8 +56,9 @@ export default function TablePicker({ open, onOpenChange, myWaiterId }: {
       keys.current.delete(table.id);
       void qc.invalidateQueries({ queryKey: WAITER_KEYS.floor });
       onOpenChange(false);
-      navigate(`/waiter/table/${check.check_id}/order`);
+      navigate(`/waiter/table/${check.check_id}/order`, padState);
     } catch (err) {
+      if (isRetryable(err)) { offlineOpen(); return; }
       toast.error(sendErrorMessage(err).replace(/^Not sent: /, ''));
     } finally {
       setOpening(null);

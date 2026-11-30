@@ -304,6 +304,35 @@ describe('owners and sign-out', () => {
     expect(t.queue.getState().items).toEqual([]);
   });
 
+  it('a sign-out while a request is on its way writes nothing back', async () => {
+    const table = memoryTable<{ id: string } & Record<string, unknown>>('id');
+    let release: () => void = () => undefined;
+    const queue = new OfflineQueue({
+      store: table as never, lock: (fn) => fn(),
+      senders: { 'order.place': () => new Promise((resolve) => { release = () => resolve({ result: {}, notice: 'note' }); }) },
+    });
+    queue.setOwner(OWNER);
+    await queue.enqueue(round('k1'));
+    await new Promise((r) => setTimeout(r, 0));
+    await queue.wipe();
+    release();
+    await queue.idle();
+    expect(await table.all()).toEqual([]);
+    expect(queue.getState().items).toEqual([]);
+  });
+
+  it('nothing is tried while the browser says there is no connection', async () => {
+    let online = false;
+    const t = setup({ online: () => online });
+    await t.enqueue(round('k1'));
+    await t.queue.flush({ force: true });
+    expect(t.server.calls).toEqual([]);
+    online = true;
+    t.queue.connectionChanged();
+    await t.queue.idle();
+    expect(t.server.effects.map((e) => e.key)).toEqual(['k1']);
+  });
+
   it('nobody signed in: nothing can be queued', async () => {
     const t = setup();
     t.queue.setOwner(null);

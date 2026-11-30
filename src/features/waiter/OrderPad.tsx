@@ -10,6 +10,9 @@
  * - Everything a thumb reaches for is at the bottom: what is on the round, undo, Send.
  * - Send is idempotent: one key per round, kept across retries, so a second press after a
  *   dropped connection sends nothing twice. The round survives a reload until it is sent.
+ * - Through an internet drop (docs/offline.md) Send keeps the round on the phone with that key and
+ *   sends it when the connection is back; a table opened offline (`new-<table id>`) is opened and
+ *   sent in one go then.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -31,6 +34,9 @@ import {
   searchItems, seatLabel, sections, sendErrorMessage, setNote, toOrderInput, undoLast, type AddOptions, type PadItem, type PadLine,
 } from './model';
 import { useOrderMenu } from './useOrderMenu';
+import { OfflineBand, isRetryable, queueAction, runOrQueue } from '@/features/offline';
+import { pendingTableOf, roundFromCheck, type RoundDisplayLine } from './offline';
+import type { FloorTable } from './api';
 
 interface Draft {
   lines: PadLine[];
@@ -54,12 +60,21 @@ const OrderPad = () => {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { items, quick, loading, error, reload } = useOrderMenu();
-  const check = useQuery({ queryKey: WAITER_KEYS.check(checkId), queryFn: () => waiterCheck(checkId), enabled: !!checkId, staleTime: 5_000 });
-  const guestCart = useQuery({ queryKey: WAITER_KEYS.cart(checkId), queryFn: () => staffCartView(checkId), enabled: !!checkId, refetchInterval: 5_000 });
-  const tableNumber = check.data?.table_number ?? null;
+  /** A table opened on this phone while offline: no check yet (docs/offline.md). */
+  const pendingTable = pendingTableOf(checkId);
+  const check = useQuery({ queryKey: WAITER_KEYS.check(checkId), queryFn: () => waiterCheck(checkId), enabled: !!checkId && !pendingTable, staleTime: 5_000 });
+  const guestCart = useQuery({ queryKey: WAITER_KEYS.cart(checkId), queryFn: () => staffCartView(checkId), enabled: !!checkId && !pendingTable, refetchInterval: 5_000 });
+  const floorTable = pendingTable ? (qc.getQueryData<FloorTable[]>(WAITER_KEYS.floor) ?? []).find((t) => t.id === pendingTable) ?? null : null;
+  const tableNumber = check.data?.table_number ?? floorTable?.table_number ?? null;
   useStaffDocument(tableNumber ? `Order · Table ${tableNumber}` : 'Order', 'floor');
 
   const [draft, setDraft] = useState<Draft>(() => loadDraft(checkId));
+  /** Opened from the till ("Add items", "Open a table"): Send and Back go back there. */
+  const opened = useLocation();
+  const [returnTo] = useState(() => {
+    const back = (opened.state as { back?: unknown } | null)?.back;
+    return typeof back === 'string' && back.startsWith('/') ? back : null;
+  });
   const { lines } = draft;
   useEffect(() => {
     try {
@@ -118,7 +133,11 @@ const OrderPad = () => {
 
   const loadRound = async () => {
     try {
-      const round = await anotherRound(checkId);
+      // Offline: the last round as this phone last saw it (docs/offline.md).
+      const round = await anotherRound(checkId).catch((err) => {
+        if (!isRetryable(err) || !check.data) throw err;
+        return roundFromCheck(check.data, items);
+      });
       if (!round.from_order_id) { toast.info('Nothing ordered at this table yet'); return; }
       change((ls) => addRound(ls, round, seat, newId));
       const left = round.unavailable.map((u) => `${u.quantity}× ${u.name ?? 'a dish'}`);
@@ -141,15 +160,41 @@ const OrderPad = () => {
     const key = draft.key ?? newIdempotencyKey();
     if (!draft.key) setDraft((d) => ({ ...d, key }));
     setSending(true);
+    const items = toOrderInput(lines);
+    const lineTotalsMinor = lines.map((l) => l.unit_minor * l.quantity);
+    const display: RoundDisplayLine[] = lines.map((l) => ({ name: l.name, quantity: l.quantity, total_minor: l.unit_minor * l.quantity }));
+    const label = `Table ${tableNumber ?? '?'} · ${count} ${count === 1 ? 'item' : 'items'}`;
     try {
-      const order = await placeStaffOrder(checkId, toOrderInput(lines), key);
+      const done = pendingTable
+        ? {
+          queued: true as const,
+          intent: await queueAction({
+            id: key, kind: 'order.open_and_place', label,
+            args: { tableId: pendingTable, covers: null, openKey: `${key}-open`, items, guestLabel: null, expectedTotalMinor: total, lineTotalsMinor, display },
+            scope: { tableId: pendingTable, tableNumber },
+          }),
+        }
+        : await runOrQueue(
+          {
+            id: key, kind: 'order.place', label,
+            args: { checkId, items, guestLabel: null, expectedTotalMinor: total, lineTotalsMinor, display },
+            scope: { checkId, tableId: check.data?.table_id ?? null, tableNumber },
+          },
+          () => placeStaffOrder(checkId, items, key),
+        );
       sessionStorage.removeItem(draftKey(checkId));
       setDraft({ lines: [], key: null });
+      if (done.queued) {
+        toast.info(`Table ${tableNumber ?? ''}: saved on this phone. The kitchen gets it when the connection is back.`.replace('  ', ' '), { duration: 6000 });
+        navigate(returnTo ?? (pendingTable ? '/waiter' : `/waiter/table/${checkId}`), { replace: true });
+        return;
+      }
+      const order = (done as { result: Awaited<ReturnType<typeof placeStaffOrder>> }).result;
       void qc.invalidateQueries({ queryKey: WAITER_KEYS.check(checkId) });
       void qc.invalidateQueries({ queryKey: WAITER_KEYS.cart(checkId) });
       void qc.invalidateQueries({ queryKey: ['till'] });
       toast.success(`Table ${tableNumber ?? ''}: order ${order.order_code} sent · ${money(order.total_minor)}`.replace('  ', ' '));
-      navigate(`/waiter/table/${checkId}`, { replace: true });
+      navigate(returnTo ?? `/waiter/table/${checkId}`, { replace: true });
     } catch (err) {
       failed.current = true;
       const ids = refusedItemIds(err);
@@ -167,7 +212,7 @@ const OrderPad = () => {
   useEffect(() => {
     if (!roundAsked.current) return;
     roundAsked.current = false;
-    navigate(location.pathname, { replace: true, state: null });
+    navigate(location.pathname, { replace: true, state: returnTo ? { back: returnTo } : null });
     void loadRound();
     // Once, on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -180,7 +225,7 @@ const OrderPad = () => {
     <div className="min-h-screen bg-background pb-[calc(9.5rem+env(safe-area-inset-bottom))]">
       <header className="sticky top-0 z-30 border-b border-border/60 bg-background/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-3xl items-center gap-1 px-2 pt-2">
-          <Button variant="ghost" className="h-11 w-11 shrink-0 px-0" aria-label="Back to the table" onClick={() => navigate(`/waiter/table/${checkId}`)}>
+          <Button variant="ghost" className="h-11 w-11 shrink-0 px-0" aria-label={returnTo ? 'Back to the till' : 'Back to the table'} onClick={() => navigate(returnTo ?? (pendingTable ? '/waiter' : `/waiter/table/${checkId}`))}>
             <ArrowLeft className="h-5 w-5" aria-hidden />
           </Button>
           <h1 className="min-w-0 flex-1 truncate font-serif text-[22px] font-bold leading-none tracking-tight">
@@ -257,6 +302,7 @@ const OrderPad = () => {
       </header>
 
       <main className="mx-auto max-w-3xl px-3 pt-3">
+        <OfflineBand device="phone" className="mb-3" />
         {error && (
           <div role="alert" className="mb-3 flex items-center gap-3 rounded-xl border-2 border-destructive/40 bg-destructive/5 px-3 py-2 text-sm font-semibold">
             <CloudOff className="h-4 w-4 shrink-0 text-destructive" aria-hidden />

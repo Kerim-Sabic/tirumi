@@ -5,12 +5,14 @@
  */
 import { useCallback, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, BellRing, Loader2, WifiOff } from 'lucide-react';
+import { ArrowLeft, BellRing, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-import { useOnline } from '@/hooks/useOnline';
+import { OfflineBand, WaitingMark, projectedDue, useOfflineQueue } from '@/features/offline';
 import { checkView, currentShift, openChecks, tillSettings } from './api';
+import TablePicker from '@/features/waiter/TablePicker';
+import { Plus } from 'lucide-react';
 import CheckPanel from './CheckPanel';
 import ShiftBar from './ShiftBar';
 import { km } from './format';
@@ -19,8 +21,9 @@ import { TILL_KEYS } from './keys';
 
 export default function TillScreen({ venueName }: { venueName: string }) {
   const qc = useQueryClient();
-  const online = useOnline();
+  const { items: waiting } = useOfflineQueue();
   const [selected, setSelected] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
   const checks = useQuery({ queryKey: TILL_KEYS.checks, queryFn: openChecks, refetchInterval: 10_000 });
   const shift = useQuery({ queryKey: TILL_KEYS.shift, queryFn: currentShift, refetchInterval: 30_000 });
   const settings = useQuery({ queryKey: TILL_KEYS.settings, queryFn: tillSettings, staleTime: 60_000 });
@@ -32,23 +35,26 @@ export default function TillScreen({ venueName }: { venueName: string }) {
 
   return (
     <div className="mx-auto flex h-full max-w-6xl flex-col gap-3 p-3 sm:p-4">
-      {/* Said at once, not after a payment fails: the till records nothing while it is offline. */}
-      {!online && (
-        <p role="alert" data-till-offline className="flex items-start gap-2 rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive-strong">
-          <WifiOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-          No connection. Payments and changes cannot be recorded until it is back; nothing already recorded is lost.
-        </p>
-      )}
+      {/* Said at once: offline, cash, voids and discounts are kept on this till and sent once the
+          connection is back; everything else waits for it (docs/offline.md). */}
+      <OfflineBand device="till" />
       <ShiftBar shift={shift.data ?? null} tillOn={settings.data?.tillOn ?? false} onChanged={refresh} />
       <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
         <section aria-label="Open tables" className={cn('min-h-0 overflow-y-auto', selected && 'hidden lg:block')}>
+          {/* A table and its first round from the till, through the waiter's order pad (kept through an internet drop). */}
+          <Button variant="outline" className="mb-2 h-12 w-full rounded-2xl bg-card text-sm font-semibold" onClick={() => setPicking(true)}>
+            <Plus className="mr-1.5 h-4 w-4" aria-hidden /> Open a table
+          </Button>
           {checks.isLoading ? (
             <div className="space-y-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[72px] rounded-2xl" />)}</div>
           ) : list.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-border p-6 text-center text-muted-foreground">No table is open.</p>
           ) : (
             <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-1">
-              {list.map((c) => (
+              {list.map((c) => {
+                const waitingHere = waiting.some((i) => (i.status === 'queued' || i.status === 'sending') && i.scope.checkId === c.check_id);
+                const due = projectedDue(c.due_minor, c.check_id, waiting);
+                return (
                 <li key={c.check_id}>
                   <button type="button" onClick={() => setSelected(c.check_id)} aria-current={selected === c.check_id}
                     className={cn('grid w-full min-h-[72px] grid-cols-[minmax(0,1fr)_auto] content-center items-center gap-x-3 rounded-2xl border p-3 text-start transition-colors',
@@ -57,14 +63,18 @@ export default function TillScreen({ venueName }: { venueName: string }) {
                       {c.table_number}
                       {c.bill_requested && <BellRing className="h-4 w-4 text-accent" aria-label="Asked for the bill" />}
                     </span>
-                    <span className={cn('text-base font-semibold tabular-nums', c.due_minor === 0 && 'text-muted-foreground')}>
-                      {c.due_minor === 0 ? (c.gross_minor > 0 ? 'Paid' : '—') : km(c.due_minor)}
+                    <span className={cn('text-base font-semibold tabular-nums', due === 0 && 'text-muted-foreground')}>
+                      {due === 0 ? (c.gross_minor > 0 ? 'Paid' : '—') : km(due)}
                     </span>
                     {/* Its own line, the card's full width: beside the amount a phone showed "Amra K…". */}
-                    <span className="col-span-2 mt-1 block truncate text-xs text-muted-foreground">{c.waiter ?? c.guest_name ?? ''}</span>
+                    <span className="col-span-2 mt-1 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                      <span className="min-w-0 truncate">{c.waiter ?? c.guest_name ?? ''}</span>
+                      {waitingHere && <WaitingMark className="ms-auto" />}
+                    </span>
                   </button>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
         </section>
@@ -87,6 +97,7 @@ export default function TillScreen({ venueName }: { venueName: string }) {
           )}
         </section>
       </div>
+      <TablePicker open={picking} onOpenChange={setPicking} myWaiterId={null} returnTo={window.location.pathname} />
     </div>
   );
 }

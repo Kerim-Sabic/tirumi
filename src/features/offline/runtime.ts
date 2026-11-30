@@ -26,6 +26,8 @@ export interface OfflineRuntime {
   ready: Promise<void>;
   /** Sign-out: delete the queue, the read cache and the offline pass of this device. */
   wipe: () => Promise<void>;
+  /** Stop listening to the browser (tests). */
+  dispose: () => void;
 }
 
 /** A table whose rows live wherever `db` resolves to (IndexedDB, or memory without it). */
@@ -45,8 +47,10 @@ export const ownerFor = (userId: string) => `${currentVenueSlug() ?? 'home'}|${u
 export interface RuntimeOptions {
   db?: Promise<OfflineDb>;
   senders?: Partial<Record<Intent['kind'], Sender>>;
-  /** Wire supabase auth and the browser's online/offline events (off in tests). */
+  /** Wire supabase auth (who owns the queue, sign-out) and the browser's events (off in tests). */
   wire?: boolean;
+  /** Wire only the browser's online/offline events (component tests). */
+  wireEvents?: boolean;
 }
 
 export function createOfflineRuntime(opts: RuntimeOptions = {}): OfflineRuntime {
@@ -91,15 +95,18 @@ export function createOfflineRuntime(opts: RuntimeOptions = {}): OfflineRuntime 
     const sync = (await meta.get('sync').catch(() => undefined)) as { at?: number } | undefined;
     if (sync?.at) queue.markSynced(sync.at);
     if (!opts.wire) return;
-    const { data } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
+    const auth = (supabase as { auth?: typeof supabase.auth }).auth;
+    const { data } = await (auth?.getSession?.() ?? Promise.resolve({ data: { session: null } }))
+      .catch(() => ({ data: { session: null } })) as { data: { session: { user: { id: string } } | null } };
     let userId = data.session?.user.id ?? null;
     // Signed in before the drop, the sign-in could not be refreshed offline: the pass says who.
     if (!userId) userId = (await staffPassOf(meta))?.userId ?? null;
     setUser(userId);
   })();
 
+  const auth = (supabase as { auth?: typeof supabase.auth }).auth;
   if (opts.wire && typeof window !== 'undefined') {
-    supabase.auth.onAuthStateChange((event, session) => {
+    auth?.onAuthStateChange?.((event, session) => {
       if (event === 'SIGNED_OUT') { void wipe(); return; }
       if (session?.user?.id) {
         setUser(session.user.id);
@@ -107,15 +114,25 @@ export function createOfflineRuntime(opts: RuntimeOptions = {}): OfflineRuntime 
         if (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') void queue.flush({ force: true });
       }
     });
+  }
+  const cleanups: (() => void)[] = [];
+  if ((opts.wire || opts.wireEvents) && typeof window !== 'undefined') {
     const changed = () => queue.connectionChanged();
+    const visible = () => { if (document.visibilityState === 'visible') void queue.flush({ force: true }); };
     window.addEventListener('online', changed);
     window.addEventListener('offline', changed);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void queue.flush({ force: true }); });
+    document.addEventListener('visibilitychange', visible);
     // Timers sleep in a background tab: look again now and then.
-    setInterval(() => { if (queue.getState().waiting > 0) void queue.flush(); }, 30_000);
+    const tick = setInterval(() => { if (queue.getState().waiting > 0) void queue.flush(); }, 30_000);
+    cleanups.push(() => {
+      window.removeEventListener('online', changed);
+      window.removeEventListener('offline', changed);
+      document.removeEventListener('visibilitychange', visible);
+      clearInterval(tick);
+    });
   }
 
-  return { queue, reads, meta, ready, wipe };
+  return { queue, reads, meta, ready, wipe, dispose: () => { for (const c of cleanups.splice(0)) c(); } };
 }
 
 let current: OfflineRuntime | null = null;
@@ -133,19 +150,21 @@ export function setOfflineRuntime(rt: OfflineRuntime | null): void {
 
 // ------------------------------------------------------------- offline pass (StaffGate)
 
-async function staffPassOf(meta: OfflineRuntime['meta']): Promise<{ userId: string; at: number } | null> {
-  const row = (await meta.get('pass').catch(() => undefined)) as { userId?: string; at?: number } | undefined;
+export interface StaffPass { userId: string; at: number; roles: string[] }
+
+async function staffPassOf(meta: OfflineRuntime['meta']): Promise<StaffPass | null> {
+  const row = (await meta.get('pass').catch(() => undefined)) as Partial<StaffPass> | undefined;
   if (!row?.userId || !row.at || Date.now() - row.at > PASS_MAX_AGE_MS) return null;
-  return { userId: row.userId, at: row.at };
+  return { userId: row.userId, at: row.at, roles: Array.isArray(row.roles) ? row.roles : [] };
 }
 
-/** The server said this account is staff: remember it on this device for an outage. */
-export async function rememberStaffPass(userId: string): Promise<void> {
-  await offlineRuntime().meta.put({ key: 'pass', userId, at: Date.now() }).catch(() => undefined);
+/** The server said this account has these roles: remember it on this device for an outage. */
+export async function rememberStaffPass(userId: string, roles: string[]): Promise<void> {
+  await offlineRuntime().meta.put({ key: 'pass', userId, roles, at: Date.now() }).catch(() => undefined);
 }
 
-/** Who this device let in last, if that was less than 12 hours ago. */
-export function staffPass(): Promise<{ userId: string; at: number } | null> {
+/** Who this device let in last, with which roles, if that was less than 12 hours ago. */
+export function staffPass(): Promise<StaffPass | null> {
   return staffPassOf(offlineRuntime().meta);
 }
 

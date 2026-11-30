@@ -77,6 +77,21 @@ import type { Database } from '@/integrations/supabase/types';
 import { Slot } from '@/components/slots';
 import { SoldOutButton } from '@/features/menu-time/SoldOutButton';
 import TablePicker from '@/features/waiter/TablePicker';
+import { newIdempotencyKey } from '@/contracts/idempotency';
+import { OfflineBand, WaitingMark, isRetryable, offlineRuntime, runOrQueue, staffPass, useOfflineQueue } from '@/features/offline';
+import { useOnline } from '@/hooks/useOnline';
+
+/** What this phone keeps of its home screen for an internet drop (docs/offline.md). */
+interface HomeSnapshot {
+  waiter: WaiterInfo;
+  tables: WaiterSession[];
+  unassigned: WaiterSession[];
+  orders: WaiterOrder[];
+  calls: FloorAlert[];
+  bills: FloorAlert[];
+  names: Record<string, string>;
+}
+const HOME_SNAPSHOT = 'waiter:home';
 
 type OrderStatus = Database['public']['Enums']['order_status'];
 type OrderItemStatus = Database['public']['Enums']['order_item_status'];
@@ -193,6 +208,41 @@ const WaiterDashboard = () => {
   // Live-data health from the shared channel: one socket per tab, with the
   // polling fallback and reconnect catch-up the old private channel lacked.
   const connection = useStaffRealtime();
+  const online = useOnline();
+  const queueState = useOfflineQueue();
+  /** The offline band takes the place of the "could not refresh" strip while offline or while taps wait. */
+  const showOfflineBand = !online || queueState.items.length > 0;
+  /** This phone's taps the server has not confirmed yet: order id / alert id → what is waiting. */
+  const waitingOn = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const i of queueState.items) {
+      if (i.status !== 'queued' && i.status !== 'sending') continue;
+      if (i.kind === 'order.status' && i.scope.orderId) map.set(i.scope.orderId, 'Served · waiting');
+      if (i.kind === 'alert' && i.scope.alertId) {
+        map.set(i.scope.alertId, (i.args as { action?: string }).action === 'resolve' ? 'Done · waiting' : 'Going · waiting');
+      }
+    }
+    return map;
+  }, [queueState.items]);
+
+  const waiterRef = useRef<WaiterInfo | null>(null);
+  /** Something real is on screen (from the server or from what this phone kept). */
+  const loadedRef = useRef(false);
+  /** The first load failed (an internet drop): open on what this phone kept at the last sync. */
+  const restoreKept = useCallback(async () => {
+    if (loadedRef.current) return;
+    await offlineRuntime().ready;
+    const kept = await offlineRuntime().reads.get<HomeSnapshot>(HOME_SNAPSHOT);
+    if (!kept || loadedRef.current) return;
+    loadedRef.current = true;
+    setLoaded(true);
+    setTables(kept.data.tables);
+    setUnassigned(kept.data.unassigned);
+    setOrders(kept.data.orders);
+    setWaiterCalls(kept.data.calls);
+    setBillRequests(kept.data.bills);
+    setStaffNames(kept.data.names);
+  }, []);
 
   const fetchAll = useCallback(async () => {
     const waiterId = waiterIdRef.current;
@@ -218,7 +268,7 @@ const WaiterDashboard = () => {
     ]);
 
     if (mine.error || free.error) {
-      if (isLatest()) setStale(true);
+      if (isLatest()) { setStale(true); void restoreKept(); }
       return;
     }
 
@@ -265,43 +315,69 @@ const WaiterDashboard = () => {
     if (!isLatest()) return;
     if (ord.error || calls.error || bills.error) {
       setStale(true);
+      void restoreKept();
       return;
     }
 
     setStale(false);
     setLoaded(true);
+    loadedRef.current = true;
     setTables(activeSessions);
     setUnassigned(freeSessions);
     setOrders((ord.data ?? []) as WaiterOrder[]);
     setWaiterCalls((calls.data ?? []) as FloorAlert[]);
     setBillRequests((bills.data ?? []) as FloorAlert[]);
+    const map: Record<string, string> = {};
     if (Array.isArray(names.data)) {
-      const map: Record<string, string> = {};
       for (const w of names.data as { user_id: string | null; display_name: string }[]) {
         if (w.user_id) map[w.user_id] = w.display_name;
       }
       setStaffNames(map);
     }
-  }, [beginFetch]);
+    // Kept for an internet drop: a reload offline opens on this, with the time of the last sync.
+    if (waiterRef.current) {
+      const kept: HomeSnapshot = {
+        waiter: waiterRef.current, tables: activeSessions, unassigned: freeSessions, orders: (ord.data ?? []) as WaiterOrder[],
+        calls: (calls.data ?? []) as FloorAlert[], bills: (bills.data ?? []) as FloorAlert[], names: map,
+      };
+      void offlineRuntime().ready.then(() => offlineRuntime().reads.put(HOME_SNAPSHOT, kept));
+    }
+  }, [beginFetch, restoreKept]);
 
   useEffect(() => {
     let mounted = true;
 
     const init = async () => {
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
+      // Signed in before an internet drop that outlasted the sign-in: the pass StaffGate let in.
+      const userIdNow = session?.user.id ?? (await staffPass())?.userId ?? null;
+      if (!userIdNow) {
         navigate('/waiter/login');
         return;
       }
-      if (mounted) setUserId(session.user.id);
+      if (mounted) setUserId(userIdNow);
 
-      const { data: waiterProfile, error } = await supabase
+      const { data: profile, error } = await supabase
         .from('waiters')
         .select('id, display_name')
-        .eq('user_id', session.user.id)
+        .eq('user_id', userIdNow)
         .maybeSingle();
 
-      if (error || !waiterProfile) {
+      let waiterProfile: WaiterInfo | null = profile;
+      const noConnection = !!error && isRetryable(error);
+      if (noConnection) {
+        // No connection: this phone's waiter, as kept at the last sync.
+        await offlineRuntime().ready;
+        waiterProfile = (await offlineRuntime().reads.get<HomeSnapshot>(HOME_SNAPSHOT))?.data.waiter ?? null;
+      }
+      if (!waiterProfile) {
+        if (noConnection) {
+          // Nothing kept on this phone yet: say so and keep trying; a sign-in page needs the network too.
+          setStale(true);
+          if (mounted) setLoading(false);
+          window.setTimeout(() => { if (mounted) void init(); }, 5000);
+          return;
+        }
         toast.error('No waiter profile linked to this account');
         navigate('/waiter/login');
         return;
@@ -309,6 +385,7 @@ const WaiterDashboard = () => {
 
       if (!mounted) return;
       setWaiter(waiterProfile);
+      waiterRef.current = waiterProfile;
       waiterIdRef.current = waiterProfile.id;
       await fetchAll();
       if (mounted) setLoading(false);
@@ -366,32 +443,71 @@ const WaiterDashboard = () => {
   };
 
   const updateOrderStatus = (id: string, status: OrderStatus) => once(`order:${id}`, async () => {
+    if (status === 'served') {
+      // Kept on the phone through an internet drop and sent once (docs/offline.md); never moved backwards.
+      const order = orders.find((o) => o.id === id);
+      const table = order ? tableOf(order) : '?';
+      try {
+        const done = await runOrQueue(
+          {
+            id: newIdempotencyKey(), kind: 'order.status', label: `Table ${table} · served`, args: { orderId: id, status: 'served' },
+            scope: { orderId: id, checkId: order?.table_session_id ?? null, tableNumber: Number(table) || null },
+          },
+          () => rpcUpdateOrderStatus(id, status),
+        );
+        if (done.queued) toast.info('Marked served on this phone: sent when the connection is back');
+        else {
+          setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status } : o)));
+          toast.success('Marked served');
+        }
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'Could not update the order');
+      }
+      return;
+    }
     // Shown at once; the refetch puts the database's answer back either way.
     setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status } : o)));
     try {
       // Validated server-side; an illegal move is refused rather than applied.
       await rpcUpdateOrderStatus(id, status);
-      toast.success(status === 'served' ? 'Marked served' : 'Accepted');
+      toast.success('Accepted');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not update the order');
     }
   });
 
+  /** "Done" and "I'm going", kept through an internet drop with one key each (offline_alert). */
+  const alertAction = (kind: 'call' | 'bill', action: 'ack' | 'resolve', alert: FloorAlert, direct: () => Promise<unknown>) => {
+    const table = tableOf(alert);
+    const what = action === 'ack' ? 'going' : kind === 'call' ? 'call done' : 'bill given';
+    return runOrQueue(
+      {
+        id: newIdempotencyKey(), kind: 'alert', args: { kind, action, alertId: alert.id }, label: `Table ${table} · ${what}`,
+        scope: { alertId: alert.id, checkId: alert.table_session_id, tableNumber: Number(table) || null },
+      },
+      direct,
+    );
+  };
+
   const resolveCall = (id: string) => once(`call:${id}`, async () => {
-    setWaiterCalls((prev) => prev.filter((c) => c.id !== id));
+    const call = waiterCalls.find((c) => c.id === id);
     try {
       // Through the RPC, so the cleared call has a name attached to it.
-      await rpcResolveWaiterCall(id);
+      const done = call ? await alertAction('call', 'resolve', call, () => rpcResolveWaiterCall(id)) : { queued: false, result: await rpcResolveWaiterCall(id) };
+      if (!done.queued) setWaiterCalls((prev) => prev.filter((c) => c.id !== id));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not clear the call');
     }
   });
 
   const resolveBill = (id: string) => once(`bill:${id}`, async () => {
-    setBillRequests((prev) => prev.filter((b) => b.id !== id));
+    const bill = billRequests.find((b) => b.id === id);
     try {
-      await rpcResolveBillRequest(id, false);
-      toast.success('Bill request cleared — the table stays open');
+      const done = bill ? await alertAction('bill', 'resolve', bill, () => rpcResolveBillRequest(id, false)) : { queued: false, result: await rpcResolveBillRequest(id, false) };
+      if (!done.queued) {
+        setBillRequests((prev) => prev.filter((b) => b.id !== id));
+        toast.success('Bill request cleared — the table stays open');
+      }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not clear the bill request');
     }
@@ -412,7 +528,9 @@ const WaiterDashboard = () => {
       ? { ...a, status: 'acknowledged', acknowledged_by: userId, acknowledged_at: now }
       : a)));
     try {
-      const result = kind === 'call' ? await ackWaiterCall(alert.id) : await ackBillRequest(alert.id);
+      const done = await alertAction(kind, 'ack', alert, () => (kind === 'call' ? ackWaiterCall(alert.id) : ackBillRequest(alert.id)));
+      if (done.queued) return;
+      const result = (done as { result: unknown }).result as Awaited<ReturnType<typeof ackWaiterCall>>;
       if (!result.mine) {
         const who = (result.claimed_by && staffNames[result.claimed_by]) || 'Someone else';
         toast.info(result.status === 'resolved'
@@ -488,6 +606,8 @@ const WaiterDashboard = () => {
   const logout = async () => {
     // Whoever signs in next on this phone does not get this waiter's alerts.
     await forgetThisPhone();
+    // Nor anything this phone kept for an internet drop (docs/offline.md): the queue and the copies go too.
+    await offlineRuntime().wipe();
     await supabase.auth.signOut();
     navigate('/waiter/login');
   };
@@ -813,7 +933,13 @@ const WaiterDashboard = () => {
           </div>
         )}
 
-        {stale && (
+        {showOfflineBand && (
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 pb-2">
+            <OfflineBand device="phone" />
+          </div>
+        )}
+
+        {stale && !showOfflineBand && (
           <div role="alert" className="bg-destructive text-destructive-foreground text-sm font-sans font-semibold">
             <div className="max-w-6xl mx-auto px-4 sm:px-6 py-1.5 flex items-center gap-3">
               <CloudOff className="w-4 h-4 shrink-0" aria-hidden />
@@ -931,6 +1057,7 @@ const WaiterDashboard = () => {
                       onUpdate={updateOrderStatus}
                       highlight
                       arriving={arrivals}
+                      waiting={waitingOn.get(order.id) ?? null}
                     />
                     {takeStrip(order.table_session_id, tableOf(order))}
                   </ArrivingItem>
@@ -950,6 +1077,7 @@ const WaiterDashboard = () => {
                     onDone={() => { void resolveCall(call.id); }}
                     claimBusy={busy.has(`claim:${call.id}`)}
                     onClaim={() => { void claim('call', call); }}
+                    waiting={waitingOn.get(call.id) ?? null}
                   >
                     {takeStrip(call.table_session_id, tableOf(call))}
                   </AlertCard>
@@ -969,6 +1097,7 @@ const WaiterDashboard = () => {
                     onDone={() => { void resolveBill(bill.id); }}
                     claimBusy={busy.has(`claim:${bill.id}`)}
                     onClaim={() => { void claim('bill', bill); }}
+                    waiting={waitingOn.get(bill.id) ?? null}
                   >
                     {takeStrip(bill.table_session_id, tableOf(bill))}
                     {settleRow(bill.table_session_id, tableOf(bill), true)}
@@ -1104,6 +1233,11 @@ const WaiterDashboard = () => {
             <AlertDialogTitle>Sign out?</AlertDialogTitle>
             <AlertDialogDescription>
               Your phone stops alerting you about your tables until you sign in again, and signing in needs your password.
+              {queueState.waiting > 0 && (
+                <span className="mt-2 block font-semibold text-destructive-strong">
+                  {queueState.waiting === 1 ? '1 action has' : `${queueState.waiting} actions have`} not reached the server yet. Signing out deletes {queueState.waiting === 1 ? 'it' : 'them'}.
+                </span>
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -1236,6 +1370,8 @@ const AlertCard = React.forwardRef<HTMLDivElement, {
   claimBusy?: boolean;
   /** "I'm going" — offered while nobody has said so. */
   onClaim?: () => void;
+  /** A tap on this card waiting on this phone for the connection ("Done · waiting"). */
+  waiting?: string | null;
   children?: React.ReactNode;
 }>(({
   tone,
@@ -1250,6 +1386,7 @@ const AlertCard = React.forwardRef<HTMLDivElement, {
   onDone,
   claimBusy = false,
   onClaim,
+  waiting = null,
   children,
 }, ref) => {
   const t = TONE[tone];
@@ -1271,16 +1408,17 @@ const AlertCard = React.forwardRef<HTMLDivElement, {
             <p className={`text-sm truncate ${claimed ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
               {claimed && claimedBy ? <Going who={claimedBy} since={alert.acknowledged_at} /> : 'Nobody going yet'}
             </p>
+            {waiting && <WaitingMark className="mt-1" label={waiting} />}
           </div>
           {/* One column, so Done is in the same place whether or not anyone
               has said they are going. */}
           <div className="flex flex-col gap-2 shrink-0 w-[8.5rem]">
-            {!claimed && onClaim && (
+            {!claimed && onClaim && !waiting && (
               <Button className="tap-sm min-h-[48px] w-full text-sm font-semibold gap-1.5 rounded-xl" disabled={busy || claimBusy} onClick={onClaim}>
                 <Footprints className="w-4 h-4" aria-hidden /> I&rsquo;m going
               </Button>
             )}
-            <Button variant="outline" className="tap-sm min-h-[48px] w-full text-sm font-semibold gap-1.5 rounded-xl bg-card" disabled={busy} onClick={onDone}>
+            <Button variant="outline" className="tap-sm min-h-[48px] w-full text-sm font-semibold gap-1.5 rounded-xl bg-card" disabled={busy || waiting === 'Done · waiting'} onClick={onDone}>
               <CheckCircle2 className="w-4 h-4" aria-hidden /> {doneLabel}
             </Button>
           </div>
@@ -1385,13 +1523,15 @@ const waitChip = (ms: number) => {
       : 'bg-muted text-muted-foreground';
 };
 
-const OrderCard = ({ order, busy, onUpdate, highlight = false, arriving = false }: {
+const OrderCard = ({ order, busy, onUpdate, highlight = false, arriving = false, waiting = null }: {
   order: WaiterOrder;
   busy: boolean;
   onUpdate: (id: string, status: OrderStatus) => void;
   highlight?: boolean;
   /** Mounted after the screen's first paint: the food just came up. */
   arriving?: boolean;
+  /** Marked served on this phone, waiting for the connection. */
+  waiting?: string | null;
 }) => {
   const held = isHeld(order);
   const inKitchen = isInKitchen(order.status) && !held;
@@ -1419,6 +1559,7 @@ const OrderCard = ({ order, busy, onUpdate, highlight = false, arriving = false 
             {/* Not in the kitchen, the status already says what the money is
                 doing; a second pill saying it again only wrapped the row. */}
             {inKitchen && <PaymentBadge method={order.payment_method} status={order.payment_status} className="bg-transparent px-0.5 text-xs" />}
+            {waiting && <WaitingMark label={waiting} />}
           </div>
           {inKitchen && (
             <span className={`mt-0.5 text-xs font-semibold px-2 py-0.5 rounded-full tabular-nums shrink-0 ${waitChip(ms)}`}>{formatDuration(ms)}</span>
@@ -1461,7 +1602,7 @@ const OrderCard = ({ order, busy, onUpdate, highlight = false, arriving = false 
         {next && (
           <Button
             className={`w-full tap min-h-[52px] text-base font-semibold rounded-xl ${next.status === 'served' ? `${TONE.ready.solid} hover:bg-[hsl(150_46%_28%)]` : ''}`}
-            disabled={busy}
+            disabled={busy || !!waiting}
             onClick={() => onUpdate(order.id, next.status)}
           >
             {next.icon}{next.label}

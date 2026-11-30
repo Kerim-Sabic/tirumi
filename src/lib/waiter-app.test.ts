@@ -129,11 +129,14 @@ describe('the Android staff apps', () => {
     const config = readFileSync(root('vite.config.ts'), 'utf8');
     const denylist = /navigateFallbackDenylist: \[(.*)\]/.exec(config)?.[1] ?? '';
     const patterns = [...denylist.matchAll(/\/\^(.*?)\/(?=,|$)/g)].map((m) => new RegExp(`^${m[1]}`));
-    expect(patterns.length).toBeGreaterThanOrEqual(5);
+    expect(patterns.length).toBeGreaterThanOrEqual(3);
     const denied = (path: string) => patterns.some((p) => p.test(path));
-    for (const path of ['/manager-app/', '/apps/', '/waiter-app/', '/kitchen-app/', '/admin', '/waiter/login', '/kitchen']) expect(denied(path), path).toBe(true);
-    // And the app's own pages are not.
-    for (const path of ['/', `/menu/${pack.defaultVenue}/`, '/reserve/', '/applications']) expect(denied(path), path).toBe(false);
+    for (const path of ['/manager-app/', '/apps/', '/waiter-app/', '/kitchen-app/', '/admin']) expect(denied(path), path).toBe(true);
+    // And the app's own pages are not, the staff screens included: a reload during an internet
+    // drop opens them from the cache (docs/offline.md).
+    for (const path of ['/', `/menu/${pack.defaultVenue}/`, '/reserve/', '/applications', '/waiter', '/waiter/login', '/waiter/table/x/order', '/kitchen', '/till']) {
+      expect(denied(path), path).toBe(false);
+    }
   });
 
   it.runIf(Boolean(siteFile('/manager-app/index.html')))('the Manager page names each restaurant\'s own manifest and icons, and they exist', () => {

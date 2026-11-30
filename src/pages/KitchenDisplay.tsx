@@ -62,6 +62,12 @@ import {
 } from '@/lib/staff-api';
 import type { Database } from '@/integrations/supabase/types';
 import { useKitchenPickups } from '@/features/pickup/kitchen-pickups';
+import { newIdempotencyKey } from '@/contracts/idempotency';
+import { OfflineBand, isRetryable, offlineRuntime, runOrQueue, useOfflineQueue } from '@/features/offline';
+import { overlayBoard, servedWaiting, waitingByOrder } from '@/features/offline/kitchen';
+
+/** What this tablet keeps of the board for an internet drop (docs/offline.md). */
+const BOARD_SNAPSHOT = 'kitchen:board';
 
 interface PrintConfig {
   print_enabled: boolean;
@@ -140,8 +146,8 @@ interface FreshOrder { id: string; table: number; code: string | null; at: numbe
 
 /** The last bump, so one tap (or Backspace on a bump bar) can take it back. */
 type LastBump =
-  | { kind: 'start' | 'ready'; orderId: string; table: number; itemIds: string[]; at: number }
-  | { kind: 'served'; orderId: string; table: number; at: number };
+  | { kind: 'start' | 'ready'; orderId: string; table: number; itemIds: string[]; at: number; queuedId?: string }
+  | { kind: 'served'; orderId: string; table: number; at: number; queuedId?: string };
 
 /** How long a new order stays flagged if nobody starts it. */
 const FRESH_MS = 3 * 60 * 1000;
@@ -386,6 +392,9 @@ const KitchenDisplay = () => {
   // not subscribed.
   const connection = useStaffRealtime();
   const [loadError, setLoadError] = useState(false);
+  const offlineQueue = useOfflineQueue();
+  /** Tickets this tablet changed during an internet drop, not confirmed yet. */
+  const waitingTickets = useMemo(() => waitingByOrder(orders, offlineQueue.items), [orders, offlineQueue.items]);
   /**
    * Freshly released orders, fetched independently of the visible tab.
    *
@@ -903,12 +912,29 @@ const KitchenDisplay = () => {
     if (error) {
       console.error('Error fetching orders:', error);
       setLoadError(true);
+      // Opened (or reloaded) during an internet drop: the board as it was at the last sync.
+      if (!historyView && ordersRef.current.length === 0 && isRetryable(error)) {
+        await offlineRuntime().ready;
+        const kept = await offlineRuntime().reads.get<KitchenOrder[]>(BOARD_SNAPSHOT);
+        if (kept && isLatest() && ordersRef.current.length === 0) {
+          knownOrderIds.current = new Set(kept.data.map((o) => o.id));
+          setOrders(overlayBoard(kept.data, offlineRuntime().queue.getState().items));
+          setLoadedHistory(false);
+          setLastLoadedAt(kept.at);
+        }
+      }
       return;
     }
     setLoadError(false);
 
-    const mapped = await withPartAllergensLoaded(((ordersData || []) as KitchenOrderRow[]).map(mapOrderRow));
+    const fetched = await withPartAllergensLoaded(((ordersData || []) as KitchenOrderRow[]).map(mapOrderRow));
     if (!isLatest()) return;
+    // What this tablet tapped during an internet drop and has not sent yet stays on the board.
+    const mapped = overlayBoard(fetched, offlineRuntime().queue.getState().items);
+    if (!historyView) {
+      offlineRuntime().queue.markSynced();
+      void offlineRuntime().ready.then(() => offlineRuntime().reads.put(BOARD_SNAPSHOT, fetched));
+    }
 
     /*
      * The new-order chime, decided from data rather than from an INSERT event.
@@ -1084,15 +1110,35 @@ const KitchenDisplay = () => {
       : o)));
   }, []);
 
+  /**
+   * A forward move kept through an internet drop with its key, sent once (docs/offline.md).
+   * Returns the queued intent's id, or null when it went straight to the server.
+   */
+  const bumpOrQueue = useCallback(async (itemIds: string[], status: OrderItemStatus, direct: () => Promise<unknown>): Promise<string | null> => {
+    if (status !== 'preparing' && status !== 'ready' && status !== 'served') { await direct(); return null; }
+    const owner = ordersRef.current.find((o) => o.items.some((i) => itemIds.includes(i.id)));
+    const word = status === 'preparing' ? 'start' : status === 'ready' ? 'ready' : 'served';
+    const done = await runOrQueue(
+      {
+        id: newIdempotencyKey(), kind: 'kds.bump', args: { itemIds, status },
+        label: `Table ${owner?.table_number ?? '?'} · ${word} ${itemIds.length === 1 ? '1 line' : `${itemIds.length} lines`}`,
+        scope: { itemIds, orderId: owner?.id ?? null, tableNumber: owner?.table_number ?? null },
+      },
+      direct,
+    );
+    return done.queued ? done.intent.id : null;
+  }, []);
+
   const bumpItem = useCallback(async (itemId: string, status: OrderItemStatus) => {
     patchItems([itemId], status);
+    let queued: string | null = null;
     try {
-      await bumpOrderItem(itemId, status);
+      queued = await bumpOrQueue([itemId], status, () => bumpOrderItem(itemId, status));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not update that line');
     }
-    await fetchOrders();
-  }, [fetchOrders, patchItems]);
+    if (!queued) await fetchOrders();
+  }, [fetchOrders, patchItems, bumpOrQueue]);
 
   const bumpMany = useCallback(async (itemIds: string[], status: OrderItemStatus) => {
     // Remember it, so Undo (or Backspace on a bump bar) can take it back.
@@ -1101,21 +1147,44 @@ const KitchenDisplay = () => {
       if (owner) setLastBump({ kind: status === 'preparing' ? 'start' : 'ready', orderId: owner.id, table: owner.table_number, itemIds, at: Date.now() });
     }
     patchItems(itemIds, status);
+    let queued: string | null = null;
     try {
-      const result = await bumpOrderItems(itemIds, status);
-      if (result.failed > 0) toast.warning(`${result.updated} updated, ${result.failed} could not be`);
+      queued = await bumpOrQueue(itemIds, status, async () => {
+        const result = await bumpOrderItems(itemIds, status);
+        if (result.failed > 0) toast.warning(`${result.updated} updated, ${result.failed} could not be`);
+      });
+      // Undo of a bump still waiting on this tablet takes it out of the queue.
+      if (queued) setLastBump((b) => (b && b.kind !== 'served' && b.itemIds === itemIds ? { ...b, queuedId: queued! } : b));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not update those lines');
     }
-    await fetchOrders();
-  }, [fetchOrders, patchItems]);
+    if (!queued) await fetchOrders();
+  }, [fetchOrders, patchItems, bumpOrQueue]);
 
   const advanceOrder = useCallback(async (orderId: string, status: OrderStatus) => {
     const order = ordersRef.current.find((o) => o.id === orderId);
     try {
-      // Goes through the state machine: an illegal move is rejected by the
-      // database rather than silently corrupting the board.
-      await rpcUpdateOrderStatus(orderId, status);
+      if (status === 'preparing' || status === 'ready' || status === 'served') {
+        // Already said on this tablet and waiting for the connection: a second press adds nothing.
+        if (status === 'served' && servedWaiting(orderId, offlineRuntime().queue.getState().items)) return;
+        const done = await runOrQueue(
+          {
+            id: newIdempotencyKey(), kind: 'order.status', args: { orderId, status },
+            label: `Table ${order?.table_number ?? '?'} · ${status === 'served' ? 'served' : status === 'ready' ? 'all ready' : 'started'}`,
+            scope: { orderId, tableNumber: order?.table_number ?? null },
+          },
+          () => rpcUpdateOrderStatus(orderId, status),
+        );
+        if (done.queued) {
+          toast.info(`Table ${order?.table_number ?? ''}: saved on this tablet, sent when the connection is back`.replace('  ', ' '));
+          if (status === 'served' && order) setLastBump({ kind: 'served', orderId, table: order.table_number, at: Date.now(), queuedId: done.intent.id });
+          return;
+        }
+      } else {
+        // Goes through the state machine: an illegal move is rejected by the
+        // database rather than silently corrupting the board.
+        await rpcUpdateOrderStatus(orderId, status);
+      }
       if (status === 'served' && order) {
         // The card leaves the board at once. An accidental "served" used to
         // mean digging through History before the undo window ran out.
@@ -1149,6 +1218,12 @@ const KitchenDisplay = () => {
     const b = lastBump;
     if (!b || Date.now() - b.at > undoSeconds * 1000) { toast.info('Nothing to undo'); return; }
     setLastBump(null);
+    // Still waiting on this tablet: taken out of the queue, nothing reaches the server.
+    if (b.queuedId && await offlineRuntime().queue.dismiss(b.queuedId)) {
+      if (b.kind !== 'served') patchItems(b.itemIds, b.kind === 'start' ? 'pending' : 'preparing');
+      toast.success(`Table ${b.table}: undone`);
+      return;
+    }
     if (b.kind === 'served') { await revertOrder(b.orderId, 'ready'); return; }
     const back: OrderItemStatus = b.kind === 'start' ? 'pending' : 'preparing';
     patchItems(b.itemIds, back);
@@ -1380,6 +1455,7 @@ const KitchenDisplay = () => {
       spotlight={!showStatus && spotlight?.id === order.id ? spotlight.at : undefined}
       selected={!showStatus && selectedId === order.id}
       slot={showStatus ? undefined : sequence.findIndex((o) => o.id === order.id) + 1 || undefined}
+      waiting={showStatus ? null : waitingTickets.get(order.id) ?? null}
       onBumpItem={bumpItem}
       onBumpMany={bumpMany}
       onAdvanceOrder={advanceOrder}
@@ -1681,7 +1757,11 @@ const KitchenDisplay = () => {
       {/* The connection, said in a sentence when it matters. Orders are safe
           on the server either way — what this promises is how old the board
           on the screen is. */}
-      {(loadError || !online) && (
+      {/* Offline, or taps waiting on this tablet (docs/offline.md): how many, and how old the board is. */}
+      {(!online || offlineQueue.items.length > 0) && (
+        <OfflineBand device="tablet" variant="solid" className="mx-4 sm:mx-6 mt-3" />
+      )}
+      {loadError && online && offlineQueue.items.length === 0 && (
         <div role="alert" className="mx-4 sm:mx-6 mt-3 rounded-xl bg-destructive text-destructive-foreground px-4 py-3 flex items-center gap-3">
           <WifiOff className="w-5 h-5 shrink-0" />
           <p className="text-sm font-sans font-semibold">

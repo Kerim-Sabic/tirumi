@@ -5,7 +5,8 @@
  * key per intent.
  */
 import { useMemo, useState } from 'react';
-import { ArrowRightLeft, BadgePercent, Ban, Combine, CreditCard, Loader2, Printer, Receipt, RotateCcw, X } from 'lucide-react';
+import { ArrowRightLeft, BadgePercent, Ban, Combine, CreditCard, Loader2, Plus, Printer, Receipt, RotateCcw, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -23,6 +24,8 @@ import PaySheet from './PaySheet';
 import { tillLines } from './lines';
 import ReasonPicker from './ReasonPicker';
 import { remainingQty } from './split';
+import { ONLINE_ONLY, WaitingMark, isWaiting, projectedDue, runOrQueue, useWaitingFor, waitingLineUse } from '@/features/offline';
+import { useOnline } from '@/hooks/useOnline';
 
 type Dlg = null | 'pay' | 'discount' | 'void' | 'move' | 'merge' | { refund: string } | { voidPayment: string } | { removeDiscount: string };
 
@@ -41,8 +44,27 @@ export default function CheckPanel({ check, settings, openChecks, venueName, onC
   const [discountKind, setDiscountKind] = useState<'discount_percent' | 'discount_amount' | 'comp'>('discount_percent');
   const [target, setTarget] = useState<string | null>(null);
   const [key, setKey] = useState(newIdempotencyKey);
-  const lines = useMemo(() => tillLines(check), [check]);
+  const online = useOnline();
+  const navigate = useNavigate();
+  /** This till's changes to the check that the server has not confirmed (docs/offline.md). */
+  const waiting = useWaitingFor({ checkId: check.check_id });
+  const use = useMemo(() => waitingLineUse(check.check_id, waiting), [check.check_id, waiting]);
+  // The check as this till sees it: its waiting voids and payments counted in.
+  const lines = useMemo(() => tillLines(check).map((l) => ({
+    ...l, voided_quantity: l.voided_quantity + (use.voided.get(l.id) ?? 0), paid_quantity: l.paid_quantity + (use.paid.get(l.id) ?? 0),
+  })), [check, use]);
+  const due = projectedDue(check.due_minor, check.check_id, waiting);
+  const seen: TillCheck = { ...check, due_minor: due as TillCheck['due_minor'] };
   const selectedLines = lines.filter((l) => selected.has(l.id));
+  /** What a discount comes to, as this till works it out (the server's figure wins when it arrives). */
+  const discountGuess = (kind: 'discount_percent' | 'discount_amount' | 'comp', value: number) => {
+    const base = selectedLines.length === 1 ? selectedLines[0].unit_price_minor * remainingQty(selectedLines[0]) : due;
+    if (kind === 'discount_amount') return Math.min(value, base);
+    if (kind === 'comp') return base;
+    return Math.round((base * value) / 10000);
+  };
+  const tableLabel = `Table ${check.table_number}`;
+  const kept = (what: string) => { toast.info(`${what}: saved on this till, sent when the connection is back`); setDlg(null); setSelected(new Set()); onChanged(); };
 
   const open = (d: Dlg) => { setDlg(d); setWhy(''); setText(''); setTarget(null); setKey(newIdempotencyKey()); };
   const done = (msg: string) => { toast.success(msg); setDlg(null); setSelected(new Set()); onChanged(); };
@@ -74,14 +96,22 @@ export default function CheckPanel({ check, settings, openChecks, venueName, onC
     <div className="flex h-full flex-col">
       <div className="flex items-start justify-between gap-3 border-b border-border/70 pb-3">
         <div>
-          <h2 className="font-serif text-[26px] font-bold leading-none tracking-tight">Table {check.table_number}</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="font-serif text-[26px] font-bold leading-none tracking-tight">Table {check.table_number}</h2>
+            {/* Lines are added on the waiter's order pad; Send comes back here. */}
+            <Button variant="outline" className="h-11 rounded-xl bg-card px-3 text-sm font-semibold"
+              onClick={() => navigate(`/waiter/table/${check.check_id}/order`, { state: { back: window.location.pathname } })}>
+              <Plus className="mr-1 h-4 w-4" aria-hidden /> Add items
+            </Button>
+          </div>
           <p className="mt-1 text-sm text-muted-foreground">
             {check.guest_name ? `${check.guest_name} · ` : ''}since {timeOf(check.opened_at)}{check.status === 'settling' ? ' · asked for the bill' : ''}
           </p>
         </div>
         <div className="text-end">
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">To pay</p>
-          <p className="text-3xl font-semibold tabular-nums">{km(check.due_minor)}</p>
+          <p className="text-3xl font-semibold tabular-nums">{km(due)}</p>
+          {waiting.length > 0 && <WaitingMark className="mt-1" label={`${waiting.length} waiting`} />}
         </div>
       </div>
 
@@ -113,6 +143,9 @@ export default function CheckPanel({ check, settings, openChecks, venueName, onC
                             {[l.voided_quantity > 0 && `${l.voided_quantity} voided`, left < live && `${live - left} paid`, l.guest_label].filter(Boolean).join(' · ')}
                           </span>
                         )}
+                        {(use.voided.has(l.id) || use.paid.has(l.id)) && (
+                          <WaitingMark className="mt-0.5" label={use.voided.has(l.id) ? `Void ${use.voided.get(l.id)} · waiting` : `Paid ${use.paid.get(l.id)} · waiting`} />
+                        )}
                       </span>
                       <span className={cn('shrink-0 tabular-nums', live === 0 && 'line-through text-muted-foreground')}>{km(l.line_total_minor)}</span>
                     </button>
@@ -122,6 +155,20 @@ export default function CheckPanel({ check, settings, openChecks, venueName, onC
             </ul>
           </section>
         ))}
+
+        {waiting.length > 0 && (
+          <section aria-label="Saved on this till">
+            <p className="mb-1 text-xs font-medium text-muted-foreground">Saved on this till, not sent yet</p>
+            <ul className="divide-y divide-border/60 rounded-2xl border border-border/70 bg-card">
+              {waiting.map((i) => (
+                <li key={i.id} className="flex items-center justify-between gap-3 px-4 py-2" data-till-waiting={i.kind}>
+                  <span className="min-w-0 truncate text-sm">{timeOf(new Date(i.createdAt).toISOString())} · {i.label.replace(`${tableLabel} · `, '')}</span>
+                  <WaitingMark label={i.status === 'sending' ? 'Sending…' : 'Waiting'} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {check.adjustments.length > 0 && (
           <section aria-label="Discounts">
@@ -133,7 +180,7 @@ export default function CheckPanel({ check, settings, openChecks, venueName, onC
                   <span className="flex items-center gap-2">
                     <span className="tabular-nums">−{km(a.amount_minor)}</span>
                     {!a.voided_at && (
-                      <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Remove discount" onClick={() => open({ removeDiscount: a.id })}>
+                      <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Remove discount" title={online ? undefined : ONLINE_ONLY} disabled={!online} onClick={() => open({ removeDiscount: a.id })}>
                         <X className="h-4 w-4" />
                       </Button>
                     )}
@@ -158,8 +205,8 @@ export default function CheckPanel({ check, settings, openChecks, venueName, onC
                     <span className="tabular-nums">{p.kind === 'refund' ? '−' : ''}{km(p.amount_minor)}</span>
                     {p.kind === 'sale' && p.status === 'recorded' && (
                       <>
-                        <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Void payment" onClick={() => open({ voidPayment: p.id })}><Ban className="h-4 w-4" /></Button>
-                        <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Refund" onClick={() => open({ refund: p.id })}><RotateCcw className="h-4 w-4" /></Button>
+                        <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Void payment" title={online ? undefined : ONLINE_ONLY} disabled={!online} onClick={() => open({ voidPayment: p.id })}><Ban className="h-4 w-4" /></Button>
+                        <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Refund" title={online ? undefined : ONLINE_ONLY} disabled={!online} onClick={() => open({ refund: p.id })}><RotateCcw className="h-4 w-4" /></Button>
                       </>
                     )}
                   </span>
@@ -173,18 +220,22 @@ export default function CheckPanel({ check, settings, openChecks, venueName, onC
       {/* Pinned to the bottom of the screen while the check scrolls: on a 1280×800 till, Pay sat
           about 270 px below the fold of a long check. */}
       <div className="sticky bottom-0 z-10 -mx-1 space-y-2 border-t border-border/70 bg-background px-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] pt-3">
-        <p className="text-xs text-muted-foreground">{selected.size ? `${selected.size} line${selected.size > 1 ? 's' : ''} selected` : 'Tap lines to void, discount or move them.'}</p>
+        <p className="text-xs text-muted-foreground">
+          {selected.size ? `${selected.size} line${selected.size > 1 ? 's' : ''} selected` : online ? 'Tap lines to void, discount or move them.' : 'Offline: cash, voids and discounts are kept on this till. Move, merge and freeing the table need the connection.'}
+        </p>
         {/* Three across at every width: six in a row left "Discount" touching its border. */}
         <div className="grid grid-cols-3 gap-2">
           <Button variant="outline" className="h-12 rounded-xl px-1.5 text-[13px] sm:px-2 sm:text-sm" disabled={!voidable.length} onClick={() => open('void')}><Ban className="mr-1.5 h-4 w-4" />Void</Button>
-          <Button variant="outline" className="h-12 rounded-xl px-1.5 text-[13px] sm:px-2 sm:text-sm" disabled={check.due_minor <= 0} onClick={() => open('discount')}><BadgePercent className="mr-1.5 h-4 w-4" />Discount</Button>
-          <Button variant="outline" className="h-12 rounded-xl px-1.5 text-[13px] sm:px-2 sm:text-sm" disabled={!selected.size || !others.length} onClick={() => open('move')}><ArrowRightLeft className="mr-1.5 h-4 w-4" />Move</Button>
-          <Button variant="outline" className="h-12 rounded-xl px-1.5 text-[13px] sm:px-2 sm:text-sm" disabled={!others.length} onClick={() => open('merge')}><Combine className="mr-1.5 h-4 w-4" />Merge</Button>
-          <Button variant="outline" className="h-12 rounded-xl px-1.5 text-[13px] sm:px-2 sm:text-sm" onClick={printTheBill}><Printer className="mr-1.5 h-4 w-4" />Bill</Button>
-          {check.due_minor > 0 ? (
+          <Button variant="outline" className="h-12 rounded-xl px-1.5 text-[13px] sm:px-2 sm:text-sm" disabled={due <= 0} onClick={() => open('discount')}><BadgePercent className="mr-1.5 h-4 w-4" />Discount</Button>
+          <Button variant="outline" className="h-12 rounded-xl px-1.5 text-[13px] sm:px-2 sm:text-sm" title={online ? undefined : ONLINE_ONLY} disabled={!online || !selected.size || !others.length} onClick={() => open('move')}><ArrowRightLeft className="mr-1.5 h-4 w-4" />Move</Button>
+          <Button variant="outline" className="h-12 rounded-xl px-1.5 text-[13px] sm:px-2 sm:text-sm" title={online ? undefined : ONLINE_ONLY} disabled={!online || !others.length} onClick={() => open('merge')}><Combine className="mr-1.5 h-4 w-4" />Merge</Button>
+          {/* A bill printed before this till's waiting changes are sent would show the old total. */}
+          <Button variant="outline" className="h-12 rounded-xl px-1.5 text-[13px] sm:px-2 sm:text-sm" title={waiting.length ? 'Print it once the waiting changes are sent' : undefined} disabled={waiting.some(isWaiting) && waiting.some((i) => i.kind !== 'payment.record')} onClick={printTheBill}><Printer className="mr-1.5 h-4 w-4" />Bill</Button>
+          {due > 0 ? (
             <Button className="col-span-3 h-12 rounded-xl text-base font-semibold sm:col-span-1" onClick={() => open('pay')}><CreditCard className="mr-1.5 h-4 w-4" />Pay</Button>
           ) : (
-            <Button className="col-span-3 h-12 rounded-xl text-base font-semibold sm:col-span-1" disabled={busy}
+            <Button className="col-span-3 h-12 rounded-xl text-base font-semibold sm:col-span-1" disabled={busy || !online || waiting.length > 0}
+              title={!online ? ONLINE_ONLY : waiting.length > 0 ? 'Free it once the waiting changes are sent' : undefined}
               onClick={() => run(async () => { const r = await closeCheck(check.check_id); if (!r.closed) throw new Error(`Still owes ${km(Math.round(r.outstanding * 100))}`); onClosed(); }, `Table ${check.table_number} is free`)}>
               <Receipt className="mr-1.5 h-4 w-4" />Free table
             </Button>
@@ -195,10 +246,10 @@ export default function CheckPanel({ check, settings, openChecks, venueName, onC
       <Dialog open={dlg === 'pay'} onOpenChange={(o) => !o && setDlg(null)}>
         <DialogContent className="max-h-[92dvh] w-[calc(100vw-1.5rem)] max-w-lg overflow-y-auto overflow-x-hidden rounded-2xl p-4 sm:p-6">
           <DialogHeader>
-            <DialogTitle>Table {check.table_number} · {km(check.due_minor)}</DialogTitle>
+            <DialogTitle>Table {check.table_number} · {km(due)}</DialogTitle>
             <DialogDescription>Record what the table paid.</DialogDescription>
           </DialogHeader>
-          <PaySheet check={check} settings={settings} onPaid={(dueAfter) => { onChanged(); if (dueAfter <= 0) setDlg(null); }} />
+          <PaySheet check={seen} lines={lines} settings={settings} onPaid={(dueAfter) => { onChanged(); if (dueAfter <= 0) setDlg(null); }} />
         </DialogContent>
       </Dialog>
 
@@ -211,9 +262,23 @@ export default function CheckPanel({ check, settings, openChecks, venueName, onC
           <ReasonPicker value={why} onChange={setWhy} presets={VOID_REASONS} />
           <DialogFooter>
             <Button className="h-12 w-full rounded-xl" disabled={!why.trim() || busy}
-              onClick={() => run(async () => {
-                for (const [i, l] of voidable.entries()) await voidLine(l.id, remainingQty(l), why, `${key}-${i}`);
-              }, 'Voided')}>
+              onClick={async () => {
+                setBusy(true);
+                let queued = 0;
+                try {
+                  // One intent per line, each with the key made now: kept through an internet drop (docs/offline.md).
+                  for (const [i, l] of voidable.entries()) {
+                    const k = `${key}-${i}`;
+                    const qty = remainingQty(l);
+                    const res = await runOrQueue(
+                      { id: k, kind: 'line.void', label: `${tableLabel} · void ${qty}× ${l.name}`, args: { checkId: check.check_id, orderItemId: l.id, quantity: qty, reason: why, unitMinor: l.unit_price_minor }, scope: { checkId: check.check_id, tableNumber: check.table_number, itemIds: [l.id] } },
+                      () => voidLine(l.id, qty, why, k),
+                    );
+                    if (res.queued) queued += 1;
+                  }
+                  if (queued > 0) kept('Void'); else done('Voided');
+                } catch (e) { toast.error(reason(e)); } finally { setBusy(false); }
+              }}>
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Void'}
             </Button>
           </DialogFooter>
@@ -246,12 +311,24 @@ export default function CheckPanel({ check, settings, openChecks, venueName, onC
           <ReasonPicker value={why} onChange={setWhy} presets={DISCOUNT_REASONS} />
           <DialogFooter>
             <Button className="h-12 w-full rounded-xl" disabled={busy || !why.trim() || (discountKind !== 'comp' && !parseAmount(text))}
-              onClick={() => run(() => applyAdjustment({
-                checkId: check.check_id, orderItemId: selectedLines.length === 1 ? selectedLines[0].id : null, kind: discountKind,
-                value: discountKind === 'discount_percent' ? Math.round(Number(text.replace(',', '.')) * 100)
-                  : discountKind === 'discount_amount' ? parseAmount(text) ?? 0 : 0,
-                reason: why, key,
-              }), 'Discount applied')}>
+              onClick={async () => {
+                const value = discountKind === 'discount_percent' ? Math.round(Number(text.replace(',', '.')) * 100)
+                  : discountKind === 'discount_amount' ? parseAmount(text) ?? 0 : 0;
+                const orderItemId = selectedLines.length === 1 ? selectedLines[0].id : null;
+                const amountMinor = discountGuess(discountKind, value);
+                setBusy(true);
+                try {
+                  const result = await runOrQueue(
+                    {
+                      id: key, kind: 'adjustment.apply', label: `${tableLabel} · discount ${km(amountMinor)}${orderItemId ? ` on ${selectedLines[0].name}` : ''}`,
+                      args: { checkId: check.check_id, orderItemId, kind: discountKind, value, reason: why, amountMinor },
+                      scope: { checkId: check.check_id, tableNumber: check.table_number, itemIds: orderItemId ? [orderItemId] : [] },
+                    },
+                    () => applyAdjustment({ checkId: check.check_id, orderItemId, kind: discountKind, value, reason: why, key }),
+                  );
+                  if (result.queued) kept('Discount'); else done('Discount applied');
+                } catch (e) { toast.error(reason(e)); } finally { setBusy(false); }
+              }}>
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Apply'}
             </Button>
           </DialogFooter>
