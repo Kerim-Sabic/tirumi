@@ -671,6 +671,38 @@ export type Database = {
           },
         ]
       }
+      crm_consent_text_reviews: {
+        Row: {
+          recorded_at: string
+          reference: string
+          reviewed_by: string
+          reviewed_on: string
+          text_id: string
+        }
+        Insert: {
+          recorded_at?: string
+          reference: string
+          reviewed_by: string
+          reviewed_on: string
+          text_id: string
+        }
+        Update: {
+          recorded_at?: string
+          reference?: string
+          reviewed_by?: string
+          reviewed_on?: string
+          text_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_consent_text_reviews_text_id_fkey"
+            columns: ["text_id"]
+            isOneToOne: true
+            referencedRelation: "crm_consent_texts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crm_consent_texts: {
         Row: {
           body: string
@@ -6831,6 +6863,10 @@ export type Database = {
         Args: { _k: Database["public"]["Tables"]["crm_campaigns"]["Row"] }
         Returns: Json
       }
+      crm_channel_texts_reviewed: {
+        Args: { _channel: string; _venue: string }
+        Returns: boolean
+      }
       crm_channels: { Args: { _venue: string }; Returns: Json }
       crm_check_guest: { Args: { _check_id: string }; Returns: Json }
       crm_check_text: {
@@ -7042,6 +7078,15 @@ export type Database = {
         Args: { _language: string; _venue: string }
         Returns: Json
       }
+      crm_mark_text_reviewed: {
+        Args: {
+          _reference: string
+          _reviewed_by: string
+          _reviewed_on?: string
+          _text_id: string
+        }
+        Returns: Json
+      }
       crm_mask_email: { Args: { _email: string }; Returns: string }
       crm_mask_phone: { Args: { _cc?: string; _e164: string }; Returns: string }
       crm_new_code: { Args: { _venue: string }; Returns: string }
@@ -7161,6 +7206,10 @@ export type Database = {
           _venue: string
         }
         Returns: Json
+      }
+      crm_text_reviewed: {
+        Args: { _t: Database["public"]["Tables"]["crm_consent_texts"]["Row"] }
+        Returns: boolean
       }
       crm_token_guest: {
         Args: { _guest_token: string }

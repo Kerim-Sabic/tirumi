@@ -19,7 +19,7 @@ export interface FeatureState {
   default_on: boolean;
   /** The integrator's: no switch, whatever the client sends. */
   locked: boolean;
-  locked_reason: 'legal_opinion' | 'platform' | null;
+  locked_reason: 'legal_opinion' | 'platform' | 'consent_review' | null;
   locked_note: string | null;
   needs: FeatureNeed[];
   /** Switching it off now would change something people rely on. */

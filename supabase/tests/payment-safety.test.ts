@@ -106,6 +106,39 @@ beforeEach(seed);
 
 // ---------------------------------------------------------------------------
 
+describe('card tips', () => {
+  const cardTips = (on: boolean) => db.exec(on
+    ? `INSERT INTO public.venue_features(venue_id, feature, enabled, config)
+       VALUES (public.default_venue(), 'card_tips', true, '{"legal_opinion_ref":"TEST-OPINION"}')
+       ON CONFLICT (venue_id, feature) DO UPDATE SET enabled = true`
+    : `DELETE FROM public.venue_features WHERE feature = 'card_tips'`);
+
+  it('drops a tip sent with a card payment unless the restaurant has card_tips on (BiH: after a tax opinion)', async () => {
+    await cardTips(false);
+    await enableOnlineCard(true);
+    const result = await placeOrder([{ menu_item_id: BURGER, quantity: 1 }], 'card_online', 3);
+    expect(Number(result.tip_amount)).toBe(0);
+    expect(Number(result.total)).toBe(18);
+  });
+
+  it('keeps the tip where card_tips is on', async () => {
+    await cardTips(true);
+    try {
+      await enableOnlineCard(true);
+      const result = await placeOrder([{ menu_item_id: BURGER, quantity: 1 }], 'card_online', 3);
+      expect(Number(result.tip_amount)).toBe(3);
+      expect(Number(result.total)).toBe(21);
+    } finally { await cardTips(false); }
+  });
+
+  it('leaves a tip for cash alone, whatever the flag', async () => {
+    await cardTips(false);
+    const result = await placeOrder([{ menu_item_id: BURGER, quantity: 1 }], 'cash', 3);
+    expect(Number(result.tip_amount)).toBe(3);
+    expect(Number(result.total)).toBe(21);
+  });
+});
+
 describe('server-side pricing', () => {
   it('ignores any price the client sends and uses the menu price', async () => {
     const result = await placeOrder([

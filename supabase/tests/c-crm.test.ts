@@ -71,6 +71,7 @@ async function seed() {
       ('${MANAGER}', 'admin', '${VENUE}'), ('${WAITER}', 'staff', '${VENUE}'), ('${STRANGER}', 'admin', '${OTHER_VENUE}');
     INSERT INTO public.waiters(id, user_id, display_name, venue_id) VALUES
       ('f0000000-0000-0000-0000-000000000001', '${WAITER}', 'Amra', '${VENUE}');
+    SELECT public.crm_mark_text_reviewed(id, 'Test counsel', 'TEST-REVIEW', CURRENT_DATE) FROM public.crm_consent_texts WHERE venue_id IS NULL;
     INSERT INTO public.venue_features(venue_id, feature, enabled) VALUES
       ('${VENUE}', 'crm', true), ('${VENUE}', 'loyalty', true), ('${VENUE}', 'discount_codes', true),
       ('${VENUE}', 'crm.whatsapp', true), ('${VENUE}', 'crm.email', true);
@@ -259,13 +260,20 @@ describe('consent (must-pass: staff cannot create consent)', () => {
     const old = await marketingText();
     await expect(db.query(`UPDATE public.crm_consent_texts SET body = 'changed text that is long enough' WHERE id = $1`, [old]))
       .rejects.toThrow(/never changes/);
-    const pub = await as<{ version: number }>(MANAGER, `SELECT public.admin_crm_publish_consent_text('whatsapp', 'marketing', 'bs', $1, $2) AS r`,
+    // New wording is refused while offers on the channel are switched on (a draft in front of guests):
+    // switch the channel off, publish, have the new text reviewed, switch it on again.
+    await expect(as(MANAGER, `SELECT public.admin_crm_publish_consent_text('whatsapp', 'marketing', 'bs', $1, $2) AS r`,
+      ['Šaljite mi ponude na WhatsApp. Imam najmanje 16 godina. Odjava: STOP.', key()])).rejects.toThrow(/off before publishing new wording/);
+    await db.exec(`UPDATE public.venue_features SET enabled = false WHERE venue_id = '${VENUE}' AND feature = 'crm.whatsapp'`);
+    const pub = await as<{ version: number; text_id: string }>(MANAGER, `SELECT public.admin_crm_publish_consent_text('whatsapp', 'marketing', 'bs', $1, $2) AS r`,
       ['Šaljite mi ponude na WhatsApp. Imam najmanje 16 godina. Odjava: STOP.', key()]);
     expect(pub.version).toBe(2);
-    await expect(sys(`SELECT public.crm_grant_consent($1, 'tok-1', 'whatsapp', 'marketing', $2, $3, true) AS r`, [S1, old, j.guest_token]))
-      .rejects.toThrow(/wording has changed/);
     await expect(as(MANAGER, `SELECT public.admin_crm_publish_consent_text('whatsapp', 'marketing', 'bs', $1, $2) AS r`,
       ['Šaljite mi ponude na WhatsApp, bez napomene o godinama.', key()])).rejects.toThrow(/16 or older/);
+    await db.query(`SELECT public.crm_mark_text_reviewed($1, 'Test counsel', 'TEST-REVIEW-2', CURRENT_DATE)`, [pub.text_id]);
+    await db.exec(`UPDATE public.venue_features SET enabled = true WHERE venue_id = '${VENUE}' AND feature = 'crm.whatsapp'`);
+    await expect(sys(`SELECT public.crm_grant_consent($1, 'tok-1', 'whatsapp', 'marketing', $2, $3, true) AS r`, [S1, old, j.guest_token]))
+      .rejects.toThrow(/wording has changed/);
   });
 });
 

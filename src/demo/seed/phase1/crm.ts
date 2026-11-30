@@ -33,6 +33,11 @@ export async function seedCrm(db: SqlDb, now: Date): Promise<void> {
   const { rows } = await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM public.crm_guests WHERE venue_id = $1::text::uuid`, [venue]);
 
   await asRestore(db, async () => {
+    // Offers on WhatsApp / e-mail need their consent texts marked reviewed before they can be switched on
+    // (supabase/migrations/20261218000200). The demo's texts are sample data: the review says so.
+    await db.exec(`
+      SELECT public.crm_mark_text_reviewed(id, 'Demo build', 'Sample data in the demo build; not a lawyer''s review', CURRENT_DATE)
+        FROM public.crm_consent_texts WHERE venue_id IS NULL;`);
     // The product features (never fiscal or card tips).
     await db.exec(`
       INSERT INTO public.venue_features(venue_id, feature, enabled)
