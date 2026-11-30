@@ -25,6 +25,14 @@ import {
   saleEndsPhrase, saleView, type ComboChoices, type ComboDef, type ComboSlot, type NewFields, type SaleFields,
 } from '@/lib/promotions';
 import type { Locale } from '@/lib/i18n';
+import { Slot } from '@/components/slots';
+import { useItemModifiers } from '@/features/modifiers/api';
+import {
+  defaultSelection, localized, missingGroups, priceWithModifiers, selectionDeltaMinor, toCartModifiers,
+  type ModifierSelection,
+} from '@/features/modifiers/model';
+import { useGuestModifierState } from '@/features/modifiers/guest-state';
+import { modifierText } from '@/features/modifiers/strings';
 
 /** The server keeps the first 500 characters of a note; say so up front. */
 const NOTE_MAX = 500;
@@ -112,10 +120,30 @@ const MenuItemDetail = ({ item, onClose, onAdded, canOrder = true, unavailableLa
   const [attempted, setAttempted] = useState(false);
   const slotRefs = useRef<Record<string, HTMLElement | null>>({});
   const missing = combo ? missingSlots(combo, choices) : [];
-  const unit = combo ? comboUnitPrice(item, combo, choices, openedAt) : sale ? sale.price : item.price;
+
+  // ---- Options (milk, size, extras) -------------------------------------
+  // Never on a combo: it keeps its own choices. The picker draws them (slot
+  // 'guest.dish.options'); the sheet owns the selection, the price and Add.
+  const { groups: modGroups, ready: modsReady } = useItemModifiers(item.id, !combo);
+  const [modValue, setModValue] = useState<ModifierSelection[]>([]);
+  const modsSeeded = useRef(false);
+  useEffect(() => {
+    if (modsSeeded.current || modGroups.length === 0) return;
+    modsSeeded.current = true;
+    setModValue(defaultSelection(modGroups));
+  }, [modGroups]);
+  const setAttemptedFor = useGuestModifierState((s) => s.setAttempted);
+  useEffect(() => () => setAttemptedFor(null), [setAttemptedFor]);
+  const hasMods = !combo && modGroups.length > 0;
+  const modMissing = hasMods ? missingGroups(modGroups, modValue) : [];
+  const modDelta = hasMods ? selectionDeltaMinor(modGroups, modValue) : 0;
+
+  const unit = combo
+    ? comboUnitPrice(item, combo, choices, openedAt)
+    : priceWithModifiers(sale ? sale.price : item.price, modDelta);
   const regular = combo
     ? (sale ? comboRegularPrice(item, combo, choices) : null)
-    : (sale ? sale.regular : null);
+    : (sale ? priceWithModifiers(sale.regular, modDelta) : null);
   const saving = combo && missing.length === 0 ? comboSaving(item, combo, choices, openedAt) : null;
   const endsPhrase = sale ? saleEndsPhrase(sale.endsAt, openedAt) : null;
 
@@ -145,6 +173,18 @@ const MenuItemDetail = ({ item, onClose, onAdded, canOrder = true, unavailableLa
       slotRefs.current[missing[0].id]?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
       return;
     }
+    // The options have not loaded yet: adding now would send the dish without them.
+    if (!combo && !modsReady) return;
+    if (modMissing.length > 0) {
+      // Like the combo: show the first group that still needs an answer.
+      setAttemptedFor(item.id);
+      haptic('tick');
+      panelRef.current
+        ?.querySelector(`[data-modifier-group="${modMissing[0].id}"]`)
+        ?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+      return;
+    }
+    const modifiers = hasMods ? toCartModifiers(modGroups, modValue) : [];
     for (let i = 0; i < quantity; i++) {
       addItem({
         id: item.id,
@@ -157,12 +197,16 @@ const MenuItemDetail = ({ item, onClose, onAdded, canOrder = true, unavailableLa
         image_url: item.image_url,
         notes: notes.trim() || undefined,
         ...(combo ? { combo: { components } } : {}),
+        // A dish with groups always says what was picked (maybe nothing): the server then
+        // stays strict. A plain dish sends no key, so the server applies its defaults.
+        ...(hasMods ? { modifiers } : {}),
       });
     }
     // Only ids and counts — the note itself is never sent to analytics.
     track('item_added', {
       item_id: item.id, quantity, source: 'detail', has_note: notes.trim().length > 0,
       ...(combo ? { combo: true } : {}), ...(sale ? { on_sale: true } : {}),
+      ...(modifiers.length > 0 ? { options: modifiers.length } : {}),
     });
     haptic('add');
     // The sheet gets out of the way first (200 ms on the exit curve), then
@@ -394,6 +438,14 @@ const MenuItemDetail = ({ item, onClose, onAdded, canOrder = true, unavailableLa
               </div>
             )}
 
+            {/* Options: milk, size, extras, "leave out". Not on a combo, and only where the guest can order. */}
+            {orderable && !combo && (
+              <Slot
+                name="guest.dish.options"
+                props={{ item: { id: item.id, price: sale ? sale.price : item.price }, value: modValue, onChange: setModValue, lang: locale }}
+              />
+            )}
+
             {orderable && (
               <>
                 <div className="mt-4">
@@ -481,6 +533,8 @@ const MenuItemDetail = ({ item, onClose, onAdded, canOrder = true, unavailableLa
             >
               {combo && missing.length > 0 ? (
                 <span className="truncate min-w-0">{t('combo_choose_slot', { slot: slotLabel(missing[0], locale) })}</span>
+              ) : modMissing.length > 0 ? (
+                <span className="truncate min-w-0">{modifierText('choose_group', locale, { group: localized(modMissing[0], locale) })}</span>
               ) : (
                 <>
                   <span className="sr-only">{`${t('add_to_order')} · ${price(Math.round(unit * 100) * quantity / 100)}`}</span>

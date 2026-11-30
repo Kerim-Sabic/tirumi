@@ -20,7 +20,10 @@ import {
 import { toast } from 'sonner';
 import { DIET_TAGS, getItemTags } from '@/lib/dietary';
 import { useT } from '@/lib/i18n';
-import { venueByDbId } from '@/lib/venues';
+import { venueByDbId, venueBySlug } from '@/lib/venues';
+import { Slot } from '@/components/slots';
+import { useOutletContext } from 'react-router-dom';
+import type { AdminOutletContext } from '@/components/admin/AdminLayout';
 import type { Database } from '@/integrations/supabase/types';
 
 type MenuItemInsert = Database['public']['Tables']['menu_items']['Insert'];
@@ -351,6 +354,7 @@ const MenuItemDialog = ({ open, onOpenChange, subcategoryId, item, onSaved, star
   const originalImage = useRef<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const t = useT();
+  const venueSlug = useOutletContext<AdminOutletContext | null>()?.venueSlug ?? null;
 
   // Reset form whenever the dialog opens for a different item / add.
   useEffect(() => {
@@ -810,6 +814,9 @@ const MenuItemDialog = ({ open, onOpenChange, subcategoryId, item, onSaved, star
                 </div>
               </fieldset>
             </FormGroup>
+
+            {/* Phase-1 features add panels here (slot admin.menu-item.panel, phase1.md 2.12); itemId is '' for a dish not saved yet. */}
+            <Slot name="admin.menu-item.panel" props={{ venueId: venueBySlug(venueSlug ?? undefined)?.dbId ?? null, venueSlug, itemId: item?.id ?? '' }} />
 
             <FormGroup id="labels" title="Labels" hint="What guests see on the card and can filter by.">
               {/* Dietary: a guest preference */}

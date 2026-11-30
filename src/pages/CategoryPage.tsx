@@ -24,6 +24,7 @@ import { MERCH_LABELS, merchBadges, unorderableReason, windowLabel } from '@/lib
 import { categoryPath, sectionSlug } from '@/lib/menu-sections';
 import { PriceTag, SaleBadge, NewBadge, ComboBadge } from '@/components/guest/PriceTag';
 import { useComboMap } from '@/lib/promotions-api';
+import { useItemsNeedingOptions } from '@/features/modifiers/api';
 import { menuCategoryPath, menuHome } from '@/lib/venues';
 import { usePageMeta } from '@/lib/seo/page-meta';
 import { dishMeta } from '@/lib/seo/static-pages';
@@ -345,6 +346,7 @@ const CategoryPage = () => {
   }, [allLoading, category, categories, queryClient]);
 
   const comboMap = useComboMap();
+  const needOptions = useItemsNeedingOptions(allItems.map((i) => i.id));
 
   // The clock the prices on this page are read at. It moves exactly when a
   // sale on this page starts or ends, so a happy hour ending at 18:00 takes
@@ -510,6 +512,8 @@ const CategoryPage = () => {
   const needsChoice = (def: ComboDef | undefined) => !!def && missingSlots(def, fixedChoices(def)).length > 0;
 
   const quickAdd = (item: MenuItemRow, source: 'list' | 'grid', from?: DOMRect) => {
+    // A dish with a required option (size, milk) is chosen in its sheet, not added as it comes.
+    if (needOptions.has(item.id)) { openItem(item); return; }
     const name = getLocalizedName(item, locale);
     const def = comboMap.get(item.id);
     if (def) {
@@ -956,7 +960,7 @@ const CategoryPage = () => {
     )),
     // renderItems is recreated each render; the value deps below fully determine its output.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sections, deferredView, locale, popularIds, cartItems, hasSession, subNameById, t, eagerSectionId, comboMap, priceNow, ristorante],
+    [sections, deferredView, locale, popularIds, cartItems, hasSession, subNameById, t, eagerSectionId, comboMap, needOptions, priceNow, ristorante],
   );
 
   const loadFailed = categoryFailed || subsFailed || itemsFailed;

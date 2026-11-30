@@ -34,19 +34,40 @@ export type TicketAlign = 'left' | 'center' | 'right';
 /** What a line is, so a preview or the HTML page can style it. */
 export type TicketLineKind =
   | 'header' | 'station' | 'reprint' | 'table' | 'code' | 'who' | 'rule' | 'item' | 'part-of'
-  | 'component' | 'note' | 'allergen' | 'gap' | 'order-note' | 'money' | 'payment' | 'footer';
+  | 'component' | 'modifier' | 'removal' | 'note' | 'allergen' | 'gap' | 'order-note' | 'money' | 'payment' | 'footer';
 
 export interface TicketLine {
   text: string;
   align?: TicketAlign;
   bold?: boolean;
-  /** White on black. Notes, allergens, the station band and the reprint band. */
+  /** White on black. Notes, removals, allergens, the station band and the reprint band. */
   invert?: boolean;
   /** 2 = double width AND height, so half as many columns fit. */
   size?: 1 | 2;
   /** Double height at normal width — big, but still a full line of text. */
   tall?: boolean;
   kind?: TicketLineKind;
+}
+
+/**
+ * One option the guest chose on a line (order_items.modifiers, a snapshot
+ * written when the order was placed). `kitchen_label` is what the kitchen
+ * reads instead of the name, when the menu set one.
+ */
+export interface TicketModifier {
+  name: string;
+  kitchen_label?: string | null;
+  quantity?: number | null;
+  /** Something taken away ("no onion"): printed as a band, not as a plain option. */
+  is_removal?: boolean | null;
+  /** The group's default ("Regular", "Cow milk"): not printed unless it has a kitchen label. */
+  is_default?: boolean | null;
+}
+
+/** An option as one printed line: its text, and whether it is a removal. */
+export interface TicketModifierLine {
+  text: string;
+  removal: boolean;
 }
 
 /** One part of a combo/menu deal, e.g. { slot_label: 'Side', name: 'Fries' }. */
@@ -71,6 +92,8 @@ export interface TicketItem {
   allergens?: string[] | null;
   /** Combo parts (order_items.components). Optional: older rows have none. */
   components?: TicketComponent[] | null;
+  /** The options chosen on this line. Optional: older rows, and a combo part made elsewhere, have none. */
+  modifiers?: TicketModifier[] | null;
 }
 
 export interface TicketOrder {
@@ -259,6 +282,8 @@ function planLines(order: TicketOrder, station: 'kitchen' | 'bar' | null | undef
           menu_item_name: part.name,
           station: part.station,
           components: null,
+          // The options were chosen on the combo line, not on its drink.
+          modifiers: null,
           allergens: Array.isArray(part.allergens) ? part.allergens : null,
         },
         components: [],
@@ -267,6 +292,25 @@ function planLines(order: TicketOrder, station: 'kitchen' | 'bar' | null | undef
     }
   }
   return out;
+}
+
+/**
+ * The options of a line as printed, in the order the snapshot keeps them: the
+ * kitchen label (or the name), with "2 x" above one, as the ticket writes
+ * quantities elsewhere. Tolerates null and junk.
+ */
+export function ticketModifierLines(mods: readonly TicketModifier[] | null | undefined): TicketModifierLine[] {
+  if (!Array.isArray(mods)) return [];
+  return mods.flatMap((m): TicketModifierLine[] => {
+    if (!m || typeof m !== 'object') return [];
+    // The dish as it comes is not an instruction for the cook: only what differs is printed.
+    if (m.is_default === true && !(typeof m.kitchen_label === 'string' && m.kitchen_label.trim())) return [];
+    const label = (typeof m.kitchen_label === 'string' && m.kitchen_label.trim())
+      || (typeof m.name === 'string' ? m.name.trim() : '');
+    if (!label) return [];
+    const quantity = typeof m.quantity === 'number' && Number.isFinite(m.quantity) ? Math.max(1, Math.trunc(m.quantity)) : 1;
+    return [{ text: quantity > 1 ? `${quantity} x ${label}` : label, removal: m.is_removal === true }];
+  });
 }
 
 /** The menu item ids of every combo part on an order — what to look allergens up for. */
@@ -367,6 +411,14 @@ export function buildTicket(order: TicketOrder, options: TicketOptions = {}): Ti
     });
     if (p.partOf) {
       for (const l of wrapText(`(part of ${p.partOf})`, cols - 4)) push({ text: `    ${l}`, kind: 'part-of' });
+    }
+    // Options chosen on this line, under it. A removal ("NO ONION") is a band,
+    // as a note is: it is the thing a cook sends back when it is missed.
+    for (const m of ticketModifierLines(item.modifiers)) {
+      for (const l of wrapText(m.text, cols - 4)) {
+        if (m.removal) push({ text: band(`    ${l}`, cols), bold: true, invert: true, kind: 'removal' });
+        else push({ text: `    ${l}`, bold: true, kind: 'modifier' });
+      }
     }
     // Parts made elsewhere stay on the ticket for context ("the cola is coming
     // from the bar"), marked so nobody here starts making them.

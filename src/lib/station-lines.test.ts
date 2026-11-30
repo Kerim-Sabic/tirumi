@@ -59,6 +59,27 @@ describe('station lines', () => {
     expect(stationParts([odd], 'bar')).toEqual([]);
   });
 
+  it('passes a line’s options through to its own station, untouched', () => {
+    const latte: StationLineLike = {
+      id: 'oi-latte', quantity: 1, notes: null, status: 'pending', station: 'bar', menu_item_name: 'Latte',
+      modifiers: [{ name: 'Oat milk', kitchen_label: 'OAT', quantity: 1, is_removal: false }],
+    };
+    expect(stationLines([latte, fries], 'bar')).toEqual([latte]);
+    expect(stationLines([latte], 'bar')[0].modifiers).toBe(latte.modifiers);
+    expect(stationLines([latte], 'all')[0].modifiers).toEqual([{ name: 'Oat milk', kitchen_label: 'OAT', quantity: 1, is_removal: false }]);
+  });
+
+  it('a combo part at another station carries none of the combo line’s options', () => {
+    const withOptions: StationLineLike = {
+      ...combo, modifiers: [{ name: 'Large', kitchen_label: 'LARGE', quantity: 1, is_removal: false }],
+    };
+    const [part] = stationParts([withOptions], 'bar');
+    expect(part.name).toBe('Strawberry Lemonade');
+    expect(part).not.toHaveProperty('modifiers');
+    // The combo's own station still has the options on its line.
+    expect(stationLines([withOptions], 'kitchen')[0].modifiers).toEqual([{ name: 'Large', kitchen_label: 'LARGE', quantity: 1, is_removal: false }]);
+  });
+
   it('knows every station involved, parts included', () => {
     expect([...stationsInvolved([combo])].sort()).toEqual(['bar', 'kitchen']);
     expect([...stationsInvolved([fries])]).toEqual(['kitchen']);

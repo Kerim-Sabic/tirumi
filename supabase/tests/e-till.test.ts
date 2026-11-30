@@ -245,7 +245,8 @@ describe('voids, refunds, discounts (E must-pass)', () => {
     const { rows: [after] } = await db.query<{ s: string; r: string }>(`SELECT payment_status AS s, refunded_amount::text AS r FROM public.orders WHERE id = $1`, [o]);
     expect(after).toEqual({ s: 'partially_refunded', r: '3.50' });
     const { rows: ev } = await db.query<{ type: string }>(`SELECT type FROM public.domain_events ORDER BY id`);
-    expect(ev.map((e) => e.type)).toEqual(['line.voided', 'payment.recorded', 'refund.recorded']);
+    // With workstream A on main, placing the order emits 'order.placed' first.
+    expect(ev.map((e) => e.type)).toEqual(['order.placed', 'line.voided', 'payment.recorded', 'refund.recorded']);
   });
 
   it('a manager voids a line the kitchen has started; a waiter cannot', async () => {

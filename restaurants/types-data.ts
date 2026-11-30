@@ -114,8 +114,10 @@ export interface ModifierGroupEntry {
     is_default?: boolean;
     max_quantity?: number;
     kitchen_label?: string | null;
+    /** Something taken away ("No onion"): the kitchen ticket emphasises it. */
+    is_removal?: boolean;
   }[];
-  /** Dish ids (MenuItemEntry.id) the group is offered on. */
+  /** The dishes the group is offered on: their names as the menu writes them, or their ids (MenuItemEntry.id). */
   items?: string[];
 }
 

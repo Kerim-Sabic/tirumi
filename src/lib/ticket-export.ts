@@ -3,8 +3,8 @@ import { DEFAULT_VENUE, VENUES } from './venues';
 import { RESTAURANT } from '../demo/brand';
 import type { PrintOutcome } from '@/lib/print-outcome';
 import {
-  buildTicket, foldToAscii, paperColumns, partItemIds, ticketIsEmpty, ticketToEscPos, ticketToText, withPartAllergens,
-  type TicketComponent, type TicketLine, type TicketOrder,
+  buildTicket, foldToAscii, paperColumns, partItemIds, ticketIsEmpty, ticketModifierLines, ticketToEscPos, ticketToText,
+  withPartAllergens, type TicketComponent, type TicketLine, type TicketModifier, type TicketOrder,
 } from '../../supabase/functions/_shared/ticket-layout.ts';
 
 /**
@@ -18,7 +18,7 @@ import {
  * queue.
  */
 
-export type { TicketComponent, TicketLine };
+export type { TicketComponent, TicketLine, TicketModifier };
 
 export interface KitchenTicketOrder {
   id: string;
@@ -46,6 +46,8 @@ export interface KitchenTicketOrder {
     allergens?: string[] | null;
     /** Combo parts (order_items.components); absent on older rows. */
     components?: TicketComponent[] | null;
+    /** The options chosen on this line (order_items.modifiers); absent on older rows. */
+    modifiers?: TicketModifier[] | null;
   }[];
 }
 
@@ -150,6 +152,7 @@ export const toTicketOrder = (order: KitchenTicketOrder): TicketOrder => ({
     station: item.station ?? null,
     allergens: item.allergens ?? null,
     components: Array.isArray(item.components) ? item.components : null,
+    modifiers: Array.isArray(item.modifiers) ? item.modifiers : null,
   })),
 });
 
@@ -198,10 +201,12 @@ const escapeCsv = (value: unknown) => {
 
 export const buildKitchenTicketCsv = (order: KitchenTicketOrder) => {
   const rows = [
-    ['order_id', 'table_number', 'created_at', 'item_name', 'quantity', 'item_notes', 'order_notes'],
+    ['order_id', 'table_number', 'created_at', 'item_name', 'quantity', 'item_notes', 'order_notes', 'item_modifiers'],
     ...order.items.map((item) => [
       order.id, order.table_number, order.created_at, item.menu_item_name,
       item.quantity, item.notes || '', order.notes || '',
+      // The same text the ticket prints under the line, in one cell: "2 x EXTRA SHOT; NO ONION".
+      ticketModifierLines(item.modifiers).map((m) => m.text).join('; '),
     ]),
   ];
   return rows.map((row) => row.map(escapeCsv).join(',')).join('\n');

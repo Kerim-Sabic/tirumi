@@ -12,6 +12,7 @@ import { useNow } from '@/lib/clock';
 import { formatMinutes, orderUrgency, urgencyMark, formatClock } from '@/lib/timing';
 import { kitchenStart, orderStatusLabel } from '@/components/staff/order-status';
 import { stationParts, stationsInvolved, type StationPart } from '@/lib/station-lines';
+import { formatModifiers, type ModifierTextLine, type OrderModifier } from '@/lib/order-components';
 import { TONE, orderTone, type StaffTone } from '@/components/staff/status-tone';
 import { ARRIVE_FROM, ARRIVED, staffEnter, staffExit, staffMove } from '@/components/staff/staff-motion';
 import { ArrivalGlow } from '@/components/staff/StaffMotion';
@@ -39,6 +40,8 @@ export interface KitchenItem {
   components?: {
     slot_label?: string | null; item_id?: string | null; name: string; station?: string | null; allergens?: string[] | null;
   }[] | null;
+  /** The options the guest chose (order_items.modifiers); absent on older rows. */
+  modifiers?: OrderModifier[] | null;
 }
 
 export interface KitchenOrder {
@@ -138,6 +141,32 @@ function AllergenChip({ allergens }: { allergens: string[] }) {
       <TriangleAlert className="mt-[2px] h-3.5 w-3.5 shrink-0" aria-hidden />
       <span className="min-w-0"><span className="font-bold">Allergens:</span> <span className="font-semibold">{allergens.join(', ')}</span></span>
     </p>
+  );
+}
+
+/**
+ * The options a guest chose on this line, under the dish, in menu order: "LARGE",
+ * "OAT", "2× Extra shot", and a removal ("NO ONION") where the menu puts it. A
+ * removal takes the note's warm tone and bold, because it is what gets a dish
+ * sent back when it is missed.
+ */
+function OptionLines({ lines }: { lines: ModifierTextLine[] }) {
+  return (
+    <ul className="mt-0.5 space-y-1" data-testid="line-options">
+      {lines.map((l, i) => (l.removal ? (
+        <li
+          key={`${l.text}-${i}`}
+          data-testid="line-removal"
+          className="w-fit max-w-full rounded-md bg-[hsl(42_96%_56%/0.22)] px-2 py-0.5 text-base md:text-lg font-sans font-bold leading-snug text-[hsl(30_70%_20%)]"
+        >
+          {l.text}
+        </li>
+      ) : (
+        <li key={`${l.text}-${i}`} className="text-base md:text-lg font-sans font-semibold text-foreground/85 leading-snug">
+          <span aria-hidden>· </span>{l.text}
+        </li>
+      )))}
+    </ul>
   );
 }
 
@@ -463,6 +492,7 @@ const KitchenOrderCard = React.forwardRef<HTMLDivElement, Props>(({
           const prev = ITEM_PREV[item.status];
           const undoSince = item.status === 'ready' ? item.ready_at : item.status === 'preparing' ? item.started_at : null;
           const inFlight = busy.has(item.id);
+          const options = formatModifiers(item.modifiers);
 
           return (
             <div
@@ -489,6 +519,7 @@ const KitchenOrderCard = React.forwardRef<HTMLDivElement, Props>(({
                     <CupSoda className="inline w-4 h-4 ml-1 -mt-0.5 text-muted-foreground" aria-label="bar" />
                   )}
                 </p>
+                {options.length > 0 && <OptionLines lines={options} />}
                 {item.components && item.components.length > 0 && (
                   <ul className="mt-0.5 space-y-0.5">
                     {item.components.map((part, i) => (

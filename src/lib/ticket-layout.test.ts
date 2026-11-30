@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  buildTicket, foldToAscii, partItemIds, ticketClock, ticketIsEmpty, ticketToEposXml, ticketToEscPos, ticketToStarPrnt,
-  ticketToText, withPartAllergens, type TicketOrder,
+  buildTicket, foldToAscii, partItemIds, ticketClock, ticketIsEmpty, ticketModifierLines, ticketToEposXml, ticketToEscPos,
+  ticketToStarPrnt, ticketToText, withPartAllergens, type TicketLine, type TicketOrder,
 } from '../../supabase/functions/_shared/ticket-layout.ts';
 
 /**
@@ -161,6 +161,147 @@ describe('combos', () => {
     expect(() => buildTicket(plain, { station: 'bar' })).not.toThrow();
     expect(ticketIsEmpty(plain, 'kitchen')).toBe(true);
     expect(ticketIsEmpty(plain, 'bar')).toBe(false);
+  });
+});
+
+/** A one-line order: the options under test are the only thing that changes between cases. */
+const oneLine = (item: TicketOrder['items'][number]): TicketOrder => ({
+  ...order, notes: null, payment_method: null, payment_status: null, items: [item],
+});
+
+describe('options on the line', () => {
+  const burger = oneLine({
+    quantity: 1, menu_item_name: 'Casa Burger', station: 'kitchen', notes: null,
+    modifiers: [
+      { name: 'No onion', kitchen_label: 'NO ONION', quantity: 1, is_removal: true },
+      { name: 'Extra cheese', kitchen_label: null, quantity: 1, is_removal: false },
+    ],
+  });
+  const at = (lines: TicketLine[], kind: string) => lines.filter((l) => l.kind === kind).map((l) => l.text.trim());
+
+  it('prints each option under its line, indented, with the kitchen label where there is one', () => {
+    const text = ticketToText(buildTicket(burger, { paperWidth: 80, station: 'kitchen' }));
+    expect(text).toContain('1 x Casa Burger\n    NO ONION\n    Extra cheese');
+    const lines = buildTicket(burger, { paperWidth: 80, station: 'kitchen' });
+    expect(lines.find((l) => l.kind === 'item')?.text.trim()).toBe('1 x Casa Burger');
+    expect(lines.filter((l) => l.kind === 'modifier').map((l) => l.text)).toEqual(['    Extra cheese']);
+  });
+
+  it('emphasises a removal: bold, in an inverse band, the full width of the paper', () => {
+    const lines = buildTicket(burger, { paperWidth: 80, station: 'kitchen' });
+    const removal = lines.find((l) => l.kind === 'removal');
+    expect(removal).toMatchObject({ bold: true, invert: true });
+    expect(removal?.text).toBe('    NO ONION'.padEnd(48));
+    expect(removal?.text.length).toBe(48);
+    // Printed as given: the kitchen label, not an invented "NO" prefix.
+    expect(at(lines, 'removal')).toEqual(['NO ONION']);
+  });
+
+  it('a removal without a kitchen label prints its name as given', () => {
+    const named = oneLine({ quantity: 1, menu_item_name: 'Casa Burger', station: 'kitchen', modifiers: [{ name: 'No tomato', quantity: 1, is_removal: true }] });
+    expect(at(buildTicket(named, { station: 'kitchen' }), 'removal')).toEqual(['No tomato']);
+  });
+
+  it('marks a quantity above one with "2 x", as the ticket writes its lines', () => {
+    const latte = oneLine({
+      quantity: 1, menu_item_name: 'Latte', station: 'bar', notes: null,
+      modifiers: [{ name: 'Extra shot', kitchen_label: 'EXTRA SHOT', quantity: 2, is_removal: false }, { name: 'Decaf', kitchen_label: null, quantity: 1 }],
+    });
+    const lines = buildTicket(latte, { station: 'bar' });
+    expect(at(lines, 'modifier')).toEqual(['2 x EXTRA SHOT', 'Decaf']);
+    expect(ticketToText(lines)).toContain('2 x EXTRA SHOT');
+  });
+
+  it('keeps the options in the order the snapshot gives them, before the combo parts', () => {
+    const combo = oneLine({
+      quantity: 2, menu_item_name: 'Chicken Burger Combo', station: 'kitchen', notes: null,
+      modifiers: [{ name: 'Large', kitchen_label: 'LARGE', quantity: 1, is_removal: false }],
+      components: [
+        { slot_label: 'Burger', item_id: 'chicken', name: 'Chicken Burger', station: 'kitchen' },
+        { slot_label: 'Drink', item_id: 'lemonade', name: 'Strawberry Lemonade', station: 'bar' },
+      ],
+    });
+    const kinds = buildTicket(combo, { station: 'kitchen' }).map((l) => l.kind).filter((k) => k && k !== 'gap' && k !== 'rule');
+    const from = kinds.indexOf('item');
+    expect(kinds.slice(from, from + 4)).toEqual(['item', 'modifier', 'component', 'component']);
+    expect(ticketToText(buildTicket(combo, { station: 'kitchen' }))).toContain('2 x Chicken Burger Combo\n    LARGE\n    + Burger: Chicken Burger');
+  });
+
+  it('a combo part made at the bar gets no options: they were chosen on the combo', () => {
+    const combo = oneLine({
+      quantity: 2, menu_item_name: 'Chicken Burger Combo', station: 'kitchen', notes: null,
+      modifiers: [{ name: 'Large', kitchen_label: 'LARGE', quantity: 1, is_removal: false }, { name: 'No onion', kitchen_label: 'NO ONION', quantity: 1, is_removal: true }],
+      components: [
+        { slot_label: 'Burger', item_id: 'chicken', name: 'Chicken Burger', station: 'kitchen' },
+        { slot_label: 'Drink', item_id: 'lemonade', name: 'Strawberry Lemonade', station: 'bar' },
+      ],
+    });
+    const bar = buildTicket(combo, { station: 'bar' });
+    expect(at(bar, 'item')).toEqual(['2 x Strawberry Lemonade']);
+    expect(at(bar, 'modifier')).toEqual([]);
+    expect(at(bar, 'removal')).toEqual([]);
+    expect(ticketToText(bar)).not.toContain('LARGE');
+    expect(ticketToText(bar)).not.toContain('NO ONION');
+    // The kitchen keeps them, under the combo.
+    const kitchen = buildTicket(combo, { station: 'kitchen' });
+    expect(at(kitchen, 'modifier')).toEqual(['LARGE']);
+    expect(at(kitchen, 'removal')).toEqual(['NO ONION']);
+  });
+
+  it('a line without options prints exactly as it did before options existed', () => {
+    const plain = oneLine({ quantity: 1, menu_item_name: 'Espresso', station: 'bar', notes: null, unit_price: 3 });
+    const outputs = [undefined, null, []].map((modifiers) => ticketToText(buildTicket({ ...plain, items: [{ ...plain.items[0], modifiers }] }, { station: 'bar' })));
+    expect(outputs[1]).toBe(outputs[0]);
+    expect(outputs[2]).toBe(outputs[0]);
+    const lines = buildTicket(plain, { station: 'bar' });
+    expect(lines.some((l) => l.kind === 'modifier' || l.kind === 'removal')).toBe(false);
+    const item = lines.findIndex((l) => l.kind === 'item');
+    expect(lines[item]).toMatchObject({ text: '1 x Espresso', bold: true, tall: true });
+    expect(lines[item + 1]).toMatchObject({ kind: 'rule', text: '='.repeat(48) });
+    expect(ticketToText(lines)).toContain('1 x Espresso\n' + '='.repeat(48));
+  });
+
+  it('wraps a long option within the paper, like any other line', () => {
+    const long = oneLine({
+      quantity: 1, menu_item_name: 'Latte', station: 'bar', notes: null,
+      modifiers: [{ name: 'Lactose-free oat milk with a cinnamon and cardamom finish', kitchen_label: null, quantity: 1, is_removal: false }],
+    });
+    for (const width of [58, 80] as const) {
+      const lines = buildTicket(long, { paperWidth: width, station: 'bar' });
+      const mods = lines.filter((l) => l.kind === 'modifier');
+      expect(mods.length).toBeGreaterThan(1);
+      for (const l of lines) expect(l.text.length, l.text).toBeLessThanOrEqual(width);
+      expect(mods.map((l) => l.text.trim()).join(' ')).toBe('Lactose-free oat milk with a cinnamon and cardamom finish');
+    }
+  });
+
+  it('reads junk without throwing', () => {
+    expect(ticketModifierLines(null)).toEqual([]);
+    expect(ticketModifierLines(undefined)).toEqual([]);
+    expect(ticketModifierLines([null, 3, { name: '  ' }, { name: 'Vanilla', quantity: 0 }] as never)).toEqual([{ text: 'Vanilla', removal: false }]);
+    expect(ticketModifierLines([{ name: 'Oat milk', kitchen_label: 'OAT', quantity: 3, is_removal: true }])).toEqual([{ text: '3 x OAT', removal: true }]);
+    // The dish as it comes is not printed, unless the menu gave that default a kitchen label.
+    expect(ticketModifierLines([
+      { name: 'Regular', is_default: true }, { name: 'Cow milk', is_default: true, kitchen_label: ' ' },
+      { name: 'Large', kitchen_label: 'LARGE' }, { name: 'House blend', is_default: true, kitchen_label: 'HOUSE' },
+    ])).toEqual([{ text: 'LARGE', removal: false }, { text: 'HOUSE', removal: false }]);
+  });
+
+  it('ESC/POS and StarPRNT carry the removal band, and the ePOS XML bands it too', () => {
+    const lines = buildTicket(burger, { paperWidth: 80, station: 'kitchen' });
+    const bytes = ticketToEscPos(lines);
+    const ascii = (s: string) => Array.from(s, (c) => c.charCodeAt(0));
+    const has = (haystack: Uint8Array, needle: number[]) => {
+      outer: for (let i = 0; i <= haystack.length - needle.length; i += 1) {
+        for (let j = 0; j < needle.length; j += 1) if (haystack[i + j] !== needle[j]) continue outer;
+        return true;
+      }
+      return false;
+    };
+    expect(has(bytes, [0x1d, 0x42, 0x01, ...ascii('    NO ONION')])).toBe(true);
+    expect(has(ticketToStarPrnt(lines), [0x1b, 0x34, ...ascii('    NO ONION')])).toBe(true);
+    expect(ticketToEposXml(lines)).toMatch(/reverse="true"[^>]*>\s*NO ONION/);
+    expect(new TextDecoder().decode(bytes)).toContain('    Extra cheese');
   });
 });
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildKitchenTicketCsv,
   buildKitchenTicketHtml,
   buildKitchenTicketText,
   type KitchenPrintSettings,
@@ -153,5 +154,56 @@ describe('reprints', () => {
   it('bands the printed page as well as the text', () => {
     // Inverted ("i") and marked as the reprint band, on paper as on screen.
     expect(buildKitchenTicketHtml(order, reprint)).toContain('class="l b i reprint"');
+  });
+});
+
+/**
+ * The options a guest chose, on the text, the printed page and the CSV: the
+ * same information the thermal ticket prints under the dish.
+ */
+describe('options on the ticket', () => {
+  const withOptions: KitchenTicketOrder = {
+    ...order,
+    items: [
+      {
+        quantity: 1, notes: null, menu_item_name: 'Casa Burger', unit_price: 18, station: 'kitchen', allergens: [],
+        modifiers: [
+          { name: 'No onion', kitchen_label: 'NO ONION', quantity: 1, is_removal: true },
+          { name: 'Extra cheese', kitchen_label: null, quantity: 2, is_removal: false },
+        ],
+      },
+      { quantity: 1, notes: null, menu_item_name: 'Latte', unit_price: 4, station: 'bar', allergens: [], modifiers: [{ name: 'Oat milk', kitchen_label: 'OAT', quantity: 1, is_removal: false }] },
+    ],
+  };
+  const kitchen: KitchenPrintSettings = { ...settings, station: 'kitchen' };
+  const bar: KitchenPrintSettings = { ...settings, station: 'bar' };
+
+  it('prints the options under their dish, the removal in its band', () => {
+    const text = buildKitchenTicketText(withOptions, kitchen);
+    expect(text).toContain('1 x Casa Burger\n    NO ONION\n    2 x Extra cheese');
+  });
+
+  it('prints the kitchen label of a bar drink and keeps the bar’s ticket to its own lines', () => {
+    expect(buildKitchenTicketText(withOptions, bar)).toContain('1 x Latte\n    OAT');
+    expect(buildKitchenTicketText(withOptions, bar)).not.toContain('NO ONION');
+  });
+
+  it('emphasises the removal on the printed page as a bold inverse line', () => {
+    const html = buildKitchenTicketHtml(withOptions, kitchen);
+    expect(html).toContain('class="l b i removal"');
+    expect(html).toContain('NO ONION');
+    expect(html).toContain('class="l b modifier"');
+  });
+
+  it('keeps the options in the CSV, in one cell per item', () => {
+    const rows = buildKitchenTicketCsv(withOptions).split('\n');
+    expect(rows[0].split(',').pop()).toBe('item_modifiers');
+    expect(rows[1].split(',').pop()).toBe('NO ONION; 2 x Extra cheese');
+    expect(rows[2].split(',').pop()).toBe('OAT');
+  });
+
+  it('a line without options exports as it did before', () => {
+    expect(buildKitchenTicketCsv(order).split('\n')[1].split(',').pop()).toBe('');
+    expect(buildKitchenTicketText(order, kitchen)).not.toContain('NO ONION');
   });
 });

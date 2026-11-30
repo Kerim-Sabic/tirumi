@@ -772,6 +772,49 @@ export type Database = {
           },
         ]
       }
+      menu_item_modifier_groups: {
+        Row: {
+          group_id: string
+          menu_item_id: string
+          sort_order: number
+          venue_id: string
+        }
+        Insert: {
+          group_id: string
+          menu_item_id: string
+          sort_order?: number
+          venue_id?: string
+        }
+        Update: {
+          group_id?: string
+          menu_item_id?: string
+          sort_order?: number
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "menu_item_modifier_groups_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "modifier_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "menu_item_modifier_groups_menu_item_id_fkey"
+            columns: ["menu_item_id"]
+            isOneToOne: false
+            referencedRelation: "menu_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "menu_item_modifier_groups_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       menu_item_prep_stats: {
         Row: {
           computed_at: string
@@ -1048,6 +1091,122 @@ export type Database = {
           value?: string
         }
         Relationships: []
+      }
+      modifier_groups: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          max_select: number
+          min_select: number
+          name: string
+          name_ar: string | null
+          name_bs: string | null
+          sort_order: number
+          updated_at: string
+          venue_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          max_select?: number
+          min_select?: number
+          name: string
+          name_ar?: string | null
+          name_bs?: string | null
+          sort_order?: number
+          updated_at?: string
+          venue_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          max_select?: number
+          min_select?: number
+          name?: string
+          name_ar?: string | null
+          name_bs?: string | null
+          sort_order?: number
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "modifier_groups_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      modifier_options: {
+        Row: {
+          created_at: string
+          group_id: string
+          id: string
+          is_available: boolean
+          is_default: boolean
+          is_removal: boolean
+          kitchen_label: string | null
+          max_quantity: number
+          name: string
+          name_ar: string | null
+          name_bs: string | null
+          price_delta_minor: number
+          sort_order: number
+          venue_id: string
+        }
+        Insert: {
+          created_at?: string
+          group_id: string
+          id?: string
+          is_available?: boolean
+          is_default?: boolean
+          is_removal?: boolean
+          kitchen_label?: string | null
+          max_quantity?: number
+          name: string
+          name_ar?: string | null
+          name_bs?: string | null
+          price_delta_minor?: number
+          sort_order?: number
+          venue_id?: string
+        }
+        Update: {
+          created_at?: string
+          group_id?: string
+          id?: string
+          is_available?: boolean
+          is_default?: boolean
+          is_removal?: boolean
+          kitchen_label?: string | null
+          max_quantity?: number
+          name?: string
+          name_ar?: string | null
+          name_bs?: string | null
+          price_delta_minor?: number
+          sort_order?: number
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "modifier_options_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "modifier_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "modifier_options_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       order_code_counters: {
         Row: {
@@ -4003,6 +4162,17 @@ export type Database = {
       }
     }
     Functions: {
+      a_emit_event: {
+        Args: {
+          _aggregate_id: string
+          _aggregate_type: string
+          _key: string
+          _payload: Json
+          _type: string
+        }
+        Returns: undefined
+      }
+      a_venue_currency: { Args: { _venue: string }; Returns: string }
       acceptance_for_ranking: {
         Args: {
           _daypart: string
@@ -4046,6 +4216,18 @@ export type Database = {
       }
       admin_save_combo: {
         Args: { _combo_item_id: string; _slots: Json }
+        Returns: Json
+      }
+      admin_save_modifier_group: {
+        Args: { _group: Json; _idempotency_key?: string }
+        Returns: Json
+      }
+      admin_set_item_modifier_groups: {
+        Args: {
+          _group_ids: string[]
+          _idempotency_key?: string
+          _menu_item_id: string
+        }
         Returns: Json
       }
       admin_set_waiter_pin: {
@@ -4352,6 +4534,7 @@ export type Database = {
         Args: { _client_id: string; _request_id: string; _session_id: string }
         Returns: Json
       }
+      guest_get_modifiers: { Args: { _item_ids: string[] }; Returns: Json }
       guest_get_order_payment: {
         Args: { _order_id: string; _session_id: string; _session_token: string }
         Returns: Json
@@ -4883,12 +5066,20 @@ export type Database = {
       }
       prep_confidence_threshold: { Args: never; Returns: number }
       prep_history: { Args: { _day?: string }; Returns: Json }
+      price_line_modifiers: {
+        Args: {
+          _item: Database["public"]["Tables"]["menu_items"]["Row"]
+          _modifiers: Json
+        }
+        Returns: Json
+      }
       price_order_lines: {
         Args: { _at?: string; _items: Json }
         Returns: {
           components: Json
           line_no: number
           menu_item_id: string
+          modifiers: Json
           notes: string
           quantity: number
           regular_unit_price: number

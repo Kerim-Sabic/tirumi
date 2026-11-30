@@ -83,6 +83,7 @@ const backend: CloudPrintBackend = {
           station: typeof item.station === "string" ? item.station : "kitchen",
           allergens: Array.isArray(menu.allergens) ? (menu.allergens as string[]) : null,
           components: Array.isArray(item.components) ? (item.components as TicketOrder["items"][number]["components"]) : null,
+          modifiers: Array.isArray(item.modifiers) ? (item.modifiers as TicketOrder["items"][number]["modifiers"]) : null,
           unit_price: item.unit_price == null ? null : Number(item.unit_price),
         };
       });
