@@ -89,10 +89,10 @@ export const hr: MoreCopy = {
       limits: [
         'tirumi nije blagajna i ne izdaje ni ne fiskalizira račune; to radi vaša blagajna.',
         'Gosti danas ne plaćaju mobitelom; plaćaju za stolom gotovinom ili na vašem terminalu za kartice.',
-        'Još nema opcija i dodataka uz piće (npr. zobeno mlijeko ili dupli espresso); gosti ih upišu u napomenu.',
+        'Opcije i dodaci uz piće (zobeno mlijeko, dupli espresso), narudžbe za van s vremenom preuzimanja i zalihe po normativu novi su: izgrađeni i u demu, ali još nisu u svakodnevnoj upotrebi u nekom objektu.',
         'Jelovnik za goste danas je na bosanskom, engleskom i arapskom; hrvatska verzija zasad ne postoji, pa objekt i dalje treba cjenik na hrvatskom jeziku. Zasloni za osoblje su na engleskom.',
       ],
-      services: ['ordering', 'kitchen', 'waiter', 'digital-menu', 'languages', 'analytics'],
+      services: ['ordering', 'pickup', 'kitchen', 'waiter', 'digital-menu', 'languages', 'stock', 'analytics', 'onboarding'],
       faqTitle: 'Pitanja vlasnika kafića',
       faq: [
         { q: 'Moraju li gosti preuzeti aplikaciju da bi naručili u kafiću?', a: 'Ne. Gost skenira QR kod na stolu i jelovnik se otvara u pregledniku mobitela. Upiše samo svoje ime.' },
@@ -155,11 +155,11 @@ export const hr: MoreCopy = {
       limitsTitle: 'Dobro je znati',
       limits: [
         'tirumi nije blagajna i ne izdaje ni ne fiskalizira račune; to radi vaša blagajna.',
-        'Još nema opcija i dodataka uz jelo (npr. stupanj pečenja ili dodatni sir); gosti i konobari koriste napomenu.',
-        'Nema dostave ni naručivanja za van.',
+        'Opcije i dodaci uz jelo (npr. stupanj pečenja ili dodatni sir), zalihe i normativi, nadzor ispisa i narudžbe za van novi su: izgrađeni i u demu, ali još nisu u svakodnevnoj upotrebi u nekom objektu.',
+        'Nema dostave.',
         'Gosti danas ne plaćaju mobitelom; online plaćanje karticom nije uključeno.',
       ],
-      services: ['kitchen', 'ordering', 'waiter', 'analytics', 'reservations', 'languages'],
+      services: ['kitchen', 'print-safety', 'ordering', 'waiter', 'stock', 'pickup', 'analytics', 'reservations', 'languages'],
       faqTitle: 'Pitanja vlasnika restorana',
       faq: [
         { q: 'Mogu li kuhinja i šank vidjeti različite dijelove iste narudžbe?', a: 'Da. Svaka stavka pripada jednom mjestu pripreme, pa kuhinja vidi hranu, a šank pića s istog stola.' },
@@ -391,6 +391,7 @@ export const hr: MoreCopy = {
           { label: 'Rezervacije i web stranica objekta', us: 'Da', them: 'Nije na pročitanim stranicama' },
           { label: 'Cijena', us: 'Dogovor nakon demonstracije', them: '14,99 EUR mjesečno, 13,99 uz plaćanje na 6 mjeseci, 12,99 godišnje; prvi mjesec besplatno' },
           { label: 'Promocije u jelovniku', us: 'Istaknuta jela i akcije', them: 'Banneri i skočni prozori („Banner ads & promotional pop-ups“)' },
+          { label: 'Uvoz jelovnika', us: 'Novo: iz Excela, CSV-a, izvoza artikala iz blagajne, PDF-a ili teksta; iz fotografije kad se postavi AI ključ', them: 'AI uvoz iz fotografija ili PDF-a' },
         ],
       },
       theyWin: {
@@ -522,7 +523,7 @@ export const hr: MoreCopy = {
         rows: [
           { label: 'Što je', us: 'Naručivanje, zasloni, analitika, rezervacije', them: 'Ugostiteljska fiskalna blagajna s back officeom ([Monri](https://monri.com/products/remaris))' },
           { label: 'Fiskalizirani računi', us: 'Ne', them: 'Da, to je blagajna' },
-          { label: 'Zalihe, normativi, nabava', us: 'Ne', them: 'Da (Remaris Master, prema dokumentaciji)' },
+          { label: 'Zalihe, normativi, nabava', us: 'Novo: normativi, primke, inventure, otpisi i trošak namirnica, kao evidencija zaliha (nije knjigovodstvo)', them: 'Da (Remaris Master, prema dokumentaciji)' },
           { label: 'Gost naručuje s mobitela', us: 'Da', them: 'Preko partnerskih aplikacija koje se spajaju na nju, npr. [dotyourspot](https://www.dotyourspot.com/en/integrations/remaris) i Taplito' },
           { label: 'Zaslon za kuhinju i ručni terminali', us: 'Zasloni za kuhinju i šank; konobari koriste svoje mobitele', them: 'Zaslon za kuhinju; ručni terminali Orderman i Sunmi' },
           { label: 'Rezervacije i web stranica objekta', us: 'Da', them: 'Nije na pročitanim stranicama' },

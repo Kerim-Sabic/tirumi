@@ -15,7 +15,10 @@ export function mobileCrop(id: ScreenId): ImageMetadata | null {
 }
 
 const PANELS: ScreenId[] = ['admin-11-cash', 'admin-03-flag', 'admin-02-why', 'admin-01-kpis', 'admin-04-tiles', 'kitchen-01-ticket', 'floor-02-crop', 'tv-02-board',
-  'till-02-pay-panel', 'till-04-x-panel', 'till-05-shift-panel', 'admin-28-times-panel', 'admin-30-stock-panel', 'kitchen-05-sold-out-panel', 'admin-31-fiscal-panel'];
+  'till-02-pay-panel', 'till-04-x-panel', 'till-05-shift-panel', 'admin-28-times-panel', 'admin-30-stock-panel', 'kitchen-05-sold-out-panel', 'admin-31-fiscal-panel',
+  'admin-29-day-price-panel', 'admin-33-recipe-panel', 'admin-34-goods-in-panel', 'admin-36-food-cost-panel', 'admin-36-accountant-panel',
+  'admin-37-capacity-panel', 'admin-38-get-ready-panel', 'admin-40-review-panel', 'admin-42-features-panel', 'admin-43-printers-panel',
+  'admin-43-rules-panel', 'kitchen-06-alert-panel'];
 
 /** phone: a guest or waiter capture; panel: a crop of one part of a screen; desk: a whole desktop screen. */
 export function kindOf(id: ScreenId): 'phone' | 'panel' | 'desk' {

@@ -90,10 +90,10 @@ export const en: MoreCopy = {
       limits: [
         'tirumi is not a till and does not issue fiscal receipts; your certified fiscal device does.',
         'Guests do not pay on their phone today; they pay at the table in cash or on your card terminal.',
-        'There are no drink options or extras yet (for example oat milk or a double shot); guests write them in the note.',
+        'Drink options and extras (oat milk, a double shot), take-away with a pickup time and stock by recipe are new: built and in the demo, not yet in daily use at a venue.',
         'Guest menu languages are Bosnian, English and Arabic. Staff screens are in English.',
       ],
-      services: ['ordering', 'kitchen', 'waiter', 'digital-menu', 'languages', 'analytics'],
+      services: ['ordering', 'pickup', 'kitchen', 'waiter', 'digital-menu', 'languages', 'stock', 'analytics', 'onboarding'],
       faqTitle: 'Questions from café owners',
       faq: [
         { q: 'Do guests need to download an app to order in a café?', a: 'No. Guests scan the QR code on the table and the menu opens in the phone’s browser. They only type their name.' },
@@ -156,11 +156,11 @@ export const en: MoreCopy = {
       limitsTitle: 'Good to know',
       limits: [
         'tirumi is not a till and does not issue fiscal receipts; your certified fiscal device does.',
-        'There are no dish options or extras yet (for example “medium” or extra cheese); guests and waiters use the note.',
-        'No delivery or take-away ordering.',
+        'Dish options and extras (for example “medium” or extra cheese), stock and recipes, print safety and take-away are new: built and in the demo, not yet in daily use at a venue.',
+        'No delivery.',
         'Guests do not pay on their phone today; online card payment is not switched on.',
       ],
-      services: ['kitchen', 'ordering', 'waiter', 'analytics', 'reservations', 'languages'],
+      services: ['kitchen', 'print-safety', 'ordering', 'waiter', 'stock', 'pickup', 'analytics', 'reservations', 'languages'],
       faqTitle: 'Questions from restaurant owners',
       faq: [
         { q: 'Can kitchen and bar see different parts of the same order?', a: 'Yes. Each item belongs to a station, so the kitchen sees the food and the bar sees the drinks from the same table.' },
@@ -394,7 +394,7 @@ export const en: MoreCopy = {
           { label: 'Reservations and venue website', us: 'Yes', them: 'Not on the pages read' },
           { label: 'Price', us: 'Agreed after a demo', them: 'EUR 14.99 a month monthly, 13.99 every 6 months, 12.99 yearly; first month free' },
           { label: 'Promotions in the menu', us: 'Featured dishes and timed offers', them: 'Banners and pop-ups (“Banner ads & promotional pop-ups”)' },
-          { label: 'Menu import', us: 'We or you enter it in the admin', them: 'AI import from photos or PDF' },
+          { label: 'Menu import', us: 'New: from Excel, CSV, a till’s item export, a PDF or text; from a photo once an AI key is set', them: 'AI import from photos or PDF' },
         ],
       },
       theyWin: {
@@ -527,7 +527,7 @@ export const en: MoreCopy = {
         rows: [
           { label: 'What it is', us: 'Ordering, screens, analytics, reservations', them: 'A hospitality till (“fiskalna blagajna”) with back office ([Monri](https://monri.com/products/remaris))' },
           { label: 'Fiscal receipts', us: 'No', them: 'Yes, it is the till' },
-          { label: 'Stock, recipes, purchasing', us: 'No', them: 'Yes (Remaris Master, per its docs)' },
+          { label: 'Stock, recipes, purchasing', us: 'New: recipes, goods in, counts, write-offs and food cost, as stock records (not accounting)', them: 'Yes (Remaris Master, per its docs)' },
           { label: 'Guest orders from the phone', us: 'Yes', them: 'Through partner apps that connect to it, such as [dotyourspot](https://www.dotyourspot.com/en/integrations/remaris) and Taplito' },
           { label: 'Kitchen screen and handhelds', us: 'Kitchen and bar screens; waiters use their phones', them: 'Kitchen screen; Orderman and Sunmi handhelds' },
           { label: 'Reservations and venue website', us: 'Yes', them: 'Not on the pages read' },

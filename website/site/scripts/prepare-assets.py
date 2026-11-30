@@ -12,9 +12,19 @@ Usage:  python scripts/prepare-assets.py              fonts and screens
 
 The screens are captured from the app's offline demo (the app at the
 repository root: npm run build:demo, then
-node scripts/demo-screens.mjs --out demo-pitch/screens), so the site and the
+node scripts/demo-screens.mjs --out demo-pitch/screens, and for the features built
+after phase 1 node website/site/scripts/feature-screens.mjs), so the site and the
 app wear the same colours and type. The default folder is demo-pitch/screens at
-the repository root; TIRUMI_SCREENS overrides it.
+the repository root; TIRUMI_SCREENS overrides it with one folder or several,
+separated by os.pathsep (";" on Windows): each capture is taken from the first
+folder that has it; a source written "<folder name>/<capture>" is taken from
+that folder only. The site's screens (2026-12-01) are made with
+TIRUMI_SCREENS="C:/Users/kerim/demo-pitch/screens-tirumi-v3;C:/Users/kerim/demo-pitch/screens-tirumi-v4"
+v3 first; the features built after phase 1 exist only in v4 (taken after the UX
+pass), and the daily menu's price for the day is pinned to v4. Note: 37 screens in
+git were made from an earlier state of the v3 folder, which has been re-captured
+since; a full re-run changes them (amounts, order numbers), so read every alt text
+and caption that names a figure against the new picture before committing them.
 """
 import os
 import sys
@@ -25,7 +35,20 @@ from fontTools.varLib import instancer
 from PIL import Image
 
 SITE = Path(__file__).resolve().parent.parent
-SCREENS = Path(os.environ.get("TIRUMI_SCREENS", SITE.parent.parent / "demo-pitch" / "screens"))
+SCREENS = [Path(p) for p in os.environ.get("TIRUMI_SCREENS", str(SITE.parent.parent / "demo-pitch" / "screens")).split(os.pathsep) if p]
+
+
+def capture(name):
+    """The capture file from the first folder in SCREENS that has it ("<folder>/<capture>": that folder only)."""
+    if "/" in name:
+        want, name = name.split("/", 1)
+        folders = [f for f in SCREENS if f.name == want]
+    else:
+        folders = SCREENS
+    for folder in folders:
+        if (folder / f"{name}.png").exists():
+            return folder / f"{name}.png"
+    raise FileNotFoundError(f"{name}.png is in none of: {', '.join(map(str, SCREENS))}")
 HERO_SRC = SITE / "moodboard" / "_src" / "H_comp.png"
 FONT_SRC = SITE / "scripts" / "fonts" / "PlusJakartaSans[wght].ttf"
 
@@ -129,6 +152,29 @@ SHOTS = {
     "admin-30-stock-panel": ("admin-30-stock", (280, 370, 1415, 670), 1600),
     "kitchen-05-sold-out-panel": ("kitchen-05-sold-out", (384, 0, 1056, 900), 1000),
     "admin-31-fiscal-panel": ("admin-31-connections", (285, 535, 1410, 770), 1600),
+    "admin-29-day-price-panel": ("screens-tirumi-v4/admin-29-daily-menu-full", (285, 1230, 1315, 1590), 1600),  # the dishes with their price for today
+    # built after phase 1 (2026-12-01, scripts/feature-screens.mjs): stock and recipes, take-away, menu import, print safety
+    "admin-32-inventory-stock": ("admin-32-inventory-stock", None, 1600),
+    "admin-32-inventory-stock--m": ("admin-32-inventory-stock", (285, 150, 1045, 640), 1000),
+    "admin-33-recipe-panel": ("admin-33b-recipe", (336, 36, 1104, 560), 1600),
+    "admin-34-goods-in-panel": ("admin-34b-goods-in-note", (336, 206, 1104, 695), 1600),
+    "admin-36-food-cost-panel": ("admin-36-inventory-reports-full", (286, 330, 1312, 892), 1600),
+    "admin-36-accountant-panel": ("admin-36-inventory-reports-full", (286, 2800, 1312, 3170), 1600),
+    "guest-24-pickup-menu": ("guest-24-pickup-menu", None, PHONE),
+    "guest-25-pickup-checkout": ("guest-25-pickup-checkout", None, PHONE),
+    "guest-26-pickup-status": ("guest-26-pickup-status", None, PHONE),
+    "waiter-07-pickup-counter": ("waiter-07-pickup-counter", None, PHONE),
+    "admin-37-capacity-panel": ("admin-37-pickup-full", (285, 905, 970, 1405), 1600),  # without the guests' link card (it shows the demo's local address)
+    "admin-40-import-review": ("admin-40-import-review", None, 1600),
+    "admin-40-import-review--m": ("admin-40-import-review", (690, 355, 1410, 900), 1000),
+    "admin-40-review-panel": ("admin-40-import-review-full", (690, 965, 1410, 1516), 1600),
+    "admin-38-get-ready-panel": ("admin-38-get-ready", (288, 155, 1056, 655), 1600),
+    "admin-42-features-panel": ("admin-42-features", (288, 155, 1185, 610), 1600),
+    "admin-43-print-safety": ("admin-43-print-safety-alert", None, 1600),
+    "admin-43-print-safety--m": ("admin-43-print-safety-alert", (330, 145, 1030, 690), 1000),
+    "admin-43-printers-panel": ("admin-43-print-safety-alert-full", (336, 275, 1360, 684), 1600),
+    "admin-43-rules-panel": ("admin-43-print-safety-alert-full", (336, 712, 1360, 1384), 1600),
+    "kitchen-06-alert-panel": ("kitchen-06-print-alert", (10, 620, 1430, 900), 1600),  # the alert and the board under it (the hold block above shows a take-away order as "Table 0")
 }
 
 
@@ -138,7 +184,7 @@ def screens():
         old.unlink()
     out.mkdir(parents=True, exist_ok=True)
     for name, (src, crop, maxw) in SHOTS.items():
-        im = Image.open(SCREENS / f"{src}.png").convert("RGB")
+        im = Image.open(capture(src)).convert("RGB")
         if crop:
             k = im.width / 1440
             im = im.crop(tuple(round(v * k) for v in crop))

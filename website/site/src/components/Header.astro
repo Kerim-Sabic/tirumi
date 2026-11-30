@@ -82,8 +82,14 @@ const services = serviceIds.map((s) => ({ href: path(s, lang), name: t.services[
   .panel {
     position: absolute; top: calc(100% + 14px); left: -20px; width: min(640px, 80vw); background: var(--cream);
     border-radius: 24px; padding: 20px; box-shadow: var(--shadow), 0 0 0 1px var(--line);
+    /* eighteen services: never taller than the screen below the header */
+    max-height: calc(100vh - 110px); overflow-y: auto; overscroll-behavior: contain;
   }
   .panel ul { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  @media (min-width: 1180px) {
+    .panel { width: min(920px, 80vw); }
+    .panel ul { grid-template-columns: repeat(3, 1fr); }
+  }
   .panel a { display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px; text-decoration: none; }
   .panel a:hover, .panel a[aria-current='page'] { background: var(--oat-light); }
   .panel strong { font-size: 0.98rem; }

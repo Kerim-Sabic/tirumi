@@ -119,6 +119,7 @@ export const en: SiteCopy = {
             { text: 'Search the whole menu; sold-out dishes stay visible and labelled', route: 'digital-menu' },
             { text: 'Menu in Bosnian, English and Arabic (right to left)', route: 'languages' },
             { text: 'Order from the phone, with a note for the kitchen', route: 'ordering' },
+            { text: 'Order to take away: pick a time today or a later day, pay when collecting', route: 'pickup', note: 'new' },
             { text: 'Options and extras on a dish: milk, size, “no onion”', route: 'digital-menu', note: 'new' },
             { text: 'Join a stamp card after ordering; see or delete own data', route: 'loyalty', note: 'new' },
             { text: 'Follow the order: received, preparing, ready, served', route: 'ordering' },
@@ -135,7 +136,8 @@ export const en: SiteCopy = {
             { text: '“All day” count of every dish waiting, cooking and ready', route: 'kitchen' },
             { text: 'Mark dishes ready; undo a mis-tap within a time you set', route: 'kitchen' },
             { text: 'History and reprint; a clear Live / Offline signal', route: 'kitchen' },
-            { text: 'Sell out a dish until the end of service, or count portions', route: 'daily-menu', note: 'new' },
+            { text: 'Sell out a dish until the end of service, or count portions; open menus update without a reload', route: 'daily-menu', note: 'new' },
+            { text: 'A ticket that does not print is retried, moved to a backup printer, or raised as an alert', route: 'print-safety', note: 'new' },
             { text: 'Tickets on an Epson or Star network printer', route: 'kitchen', note: 'printer bought separately' },
           ],
         },
@@ -147,6 +149,7 @@ export const en: SiteCopy = {
             { text: 'Record how each table paid: cash or card terminal', route: 'waiter' },
             { text: 'Take orders on the phone; one bill and one shared cart per table', route: 'waiter-ordering', note: 'new' },
             { text: 'Take payment at the table: whole, split, cash or terminal', route: 'waiter-ordering', note: 'new' },
+            { text: 'Take-away list at the counter: ready, take payment, collected', route: 'pickup', note: 'new' },
             { text: 'Floor monitor: every table at a glance, act with name and PIN', route: 'waiter' },
             { text: 'Sections per shift, so alerts reach the right waiter', route: 'waiter' },
             { text: 'Alerts on a locked phone', route: 'waiter', note: 'set up per venue' },
@@ -161,7 +164,8 @@ export const en: SiteCopy = {
             { text: 'Dishes guests looked at but did not order', route: 'analytics' },
             { text: 'Suggestion results, measured against tables shown none', route: 'analytics' },
             { text: 'Menu editor in three languages; promotions and combos', route: 'digital-menu' },
-            { text: 'Menu times and a daily menu, published to your website', route: 'daily-menu', note: 'new' },
+            { text: 'Menu times and a daily menu with a price for the day, published to your website', route: 'daily-menu', note: 'new' },
+            { text: 'Recipes, goods in, counts, write-offs and food cost; CSV files for your accountant', route: 'stock', note: 'new' },
             { text: 'Guest list, stamp card, discount codes and campaigns', route: 'loyalty', note: 'new' },
             { text: 'Payments: split, void and discount with a reason, shifts, shift report (X) and day-close report (Z), not fiscal', route: 'till-basics', note: 'new' },
             { text: 'Waiter performance, staff accounts and an audit log', route: 'analytics' },
@@ -172,6 +176,8 @@ export const en: SiteCopy = {
           title: 'Setup and hardware',
           headline: 'Phones and tablets you have, QR codes you print.',
           items: [
+            { text: 'Import your menu from Excel, CSV, your till’s item export, a PDF or text', route: 'onboarding', note: 'new' },
+            { text: 'A “Get ready to open” checklist, and a switch for each feature', route: 'onboarding', note: 'new' },
             { text: 'QR codes per table or one for the door; replace a code in one click', route: 'digital-menu' },
             { text: 'Tables and floor sections: terrace, inside, garden', route: 'waiter' },
             { text: 'TV menu board for the entrance, with photos, prices and a QR code', route: 'digital-menu' },
@@ -188,6 +194,7 @@ export const en: SiteCopy = {
             { text: 'Card terminal payments recorded per table for reconciliation', route: 'till' },
             { text: 'Open till API and a venue agent for tills on a PC', route: 'connections', note: 'new' },
             { text: 'Fiscal connections for Croatia, Serbia and Republika Srpska', route: 'connections', note: 'test mode only' },
+            { text: 'A link to Tring fiscal printers in the Federation of BiH', route: 'connections', note: 'built, locked until a written tax opinion' },
             { text: 'Epson Server Direct Print and Star CloudPRNT ticket printers', route: 'kitchen', note: 'printer bought separately' },
             { text: '“Tell the guest” by WhatsApp, Viber or text, from your own phone', route: 'reservations' },
             { text: 'Automatic WhatsApp messages about reservations', route: 'reservations', note: 'needs a WhatsApp Business account' },
@@ -273,11 +280,11 @@ export const en: SiteCopy = {
         },
         {
           q: 'What does it not do yet?',
-          a: 'No delivery or take-away ordering and no card payment on the guest’s phone. Dish options, waiter ordering, the stamp card, the daily menu, payments and shifts, and fiscal connections are new: built and in the demo, not yet in daily use at a venue. Campaign messages send nothing until you connect WhatsApp or e-mail and a lawyer has reviewed the consent texts.',
+          a: 'No delivery and no card payment on the guest’s phone. Dish options, waiter ordering, the stamp card, the daily menu, payments and shifts, take-away, stock and recipes, menu import, print safety and fiscal connections are new: built and in the demo, not yet in daily use at a venue. Campaign messages send nothing until you connect WhatsApp or e-mail and a lawyer has reviewed the consent texts.',
         },
         {
           q: 'Does tirumi replace my till?',
-          a: 'No. It has payments and shifts (new): a check per table, split bills, voids and discounts with a reason, shifts, the cash drawer, and a shift report (X) and day-close report (Z), not fiscal. It is not a fiscal device: in BiH every sale still goes through your certified fiscal device, and tirumi’s day-close report is an internal report, not a fiscal one.',
+          a: 'No. It has payments and shifts (new): a check per table, split bills, voids and discounts with a reason, shifts, the cash drawer, and a shift report (X) and day-close report (Z), not fiscal; and stock and recipes (new) for your own control. It is not a fiscal device: in BiH every sale still goes through your certified fiscal device, and tirumi’s day-close report is an internal report, not a fiscal one.',
         },
         {
           q: 'How much does it cost?',
@@ -475,7 +482,7 @@ export const en: SiteCopy = {
       limits: [
         'Online card payment on the guest’s phone is not switched on; guests pay at the table in cash or on your terminal.',
         'The ready time the guest sees is an estimate; tirumi does not yet model real kitchen times, so it is not a promise.',
-        'No delivery or take-away ordering: tirumi is for guests at your tables.',
+        'No delivery. Take-away with a pickup time is new and has its own page.',
         'Dish options, the table’s shared cart and “another round” are new: built and in the demo, not yet in daily use at a venue.',
         'A phone left idle for three hours can no longer order to that table, so an old link cannot reach someone else’s table.',
       ],
@@ -525,7 +532,7 @@ export const en: SiteCopy = {
         { title: 'Stations', text: 'Kitchen and bar each see only their own items. A burger-and-drink combo goes half to each.' },
         { title: '“All day” count', text: 'How many of each dish are waiting, cooking and ready right now.' },
         { title: 'Mark and undo', text: 'Cooks mark dishes ready; a mis-tap can be undone within a time you set (90 seconds by default).' },
-        { title: 'History and reprint', text: 'See what was served today and reprint a ticket.' },
+        { title: 'History, reprint and print safety', text: 'See what was served today and reprint a ticket. New: a ticket that does not print is retried, moved to a backup printer or shown as an alert until someone acts.' },
         { title: 'Know when it is stale', text: 'The screen shows Live, Reconnecting or Offline, and plays a chime for new tickets.' },
       ],
       second: {
@@ -542,8 +549,8 @@ export const en: SiteCopy = {
         'Any tablet or screen with a web browser runs the display.',
         'Printed tickets need a network printer (Epson Server Direct Print or Star CloudPRNT, 80 or 58 mm), bought separately; we priced suitable models at about 500 to 700 KM each (shop prices, October 2026; VAT status not stated by the shops).',
         'Without a network printer, a tablet with a Bluetooth or USB printer can print, but it must stay on with the kitchen screen open.',
-        'Each ticket is claimed before printing, which is built to stop it printing twice, but a printer that is off or out of paper still fails; the screen stays the source of truth.',
-        'New, in the demo and not yet in daily use at a venue: dish options under each line, and selling a dish out from the kitchen screen.',
+        'A printer that is off or out of paper cannot print. Print safety (new) tries again, moves the ticket to a backup printer or raises an alert on every staff screen; the screen stays the source of truth.',
+        'New, in the demo and not yet in daily use at a venue: dish options under each line, selling a dish out from the kitchen screen, print safety, and take-away tickets marked PICKUP with the time and name.',
       ],
       faqTitle: 'Questions about the kitchen display',
       faq: [
@@ -552,9 +559,10 @@ export const en: SiteCopy = {
         { q: 'Does the bar get its own screen?', a: 'Yes. Each station sees only its own items, and a combo is split between kitchen and bar.' },
         { q: 'What happens if the internet drops?', a: 'The screen says it is reconnecting or offline, so staff know to check; it keeps trying every 15 seconds.' },
         { q: 'Are allergens on the tickets?', a: 'Yes. Allergens and the guest’s note are on every ticket.' },
-        { q: 'Can the kitchen mark a dish sold out?', a: 'Yes (new). From the kitchen screen, until the end of service, the day or tomorrow, or by counting portions.' },
+        { q: 'Can the kitchen mark a dish sold out?', a: 'Yes (new). From the kitchen screen, until the end of service, the day or tomorrow, or by counting portions. Guests’ open menus show it without a reload.' },
+        { q: 'What if a ticket does not print?', a: 'New: it is tried again or moved to a backup printer if you set one. If nothing prints it, the kitchen display, the waiters’ phones and the admin show an alert until someone reprints it or marks it handled.' },
       ],
-      related: ['waiter', 'ordering', 'daily-menu'],
+      related: ['print-safety', 'waiter', 'daily-menu'],
     },
 
     waiter: {
@@ -793,7 +801,7 @@ export const en: SiteCopy = {
       cardLine: 'Beside your till, honestly explained',
       eyebrow: 'Till and fiscal printer',
       h1: 'Your till and fiscal printer stay. tirumi works beside them.',
-      lede: 'tirumi takes orders and sends them to your kitchen, bar and waiters. It is not a fiscal device: every sale still goes through your own certified fiscal device, as the law requires. Its new payments and shifts feature takes payment and closes the day, but issues no fiscal receipts.',
+      lede: 'tirumi takes orders and sends them to your kitchen, bar and waiters. It is not a fiscal device: every sale still goes through your own certified fiscal device, as the law requires. Its new payments and shifts, and stock and recipes, take payment, close the day and follow your stock, but issue no fiscal receipts.',
       shot: {
         screen: 'admin-11-cash',
         alt: 'Two orders in the orders list. Each shows the table, what it owes, cash or terminal, and a Mark rung up button for staff.',
@@ -825,7 +833,8 @@ export const en: SiteCopy = {
         {
           h2: 'What we are working on',
           paras: [
-            'New, and tried only in test mode: an open API that any till maker can connect to, and fiscal connections, which are switched off for every venue. In Serbia and Republika Srpska a connection hands a sale to the venue’s own approved fiscal system. For Croatia, where the venue’s till software fiscalizes each receipt with the venue’s own certificate, the connection is built for that, tested only against the Tax Administration’s test service, and switched off for every venue: tirumi sends nothing to the Tax Administration today. In the Federation of BiH an automatic link to a certified fiscal printer stays locked until the tax administration gives a written opinion. Under the new FBiH law we plan to connect to an approved fiscal system, not to become one.',
+            'New, and tried only in test mode: an open API that any till maker can connect to, and fiscal connections, which are switched off for every venue. In Serbia and Republika Srpska a connection hands a sale to the venue’s own approved fiscal system. For Croatia, where the venue’s till software fiscalizes each receipt with the venue’s own certificate, the connection is built for that, tested only against the Tax Administration’s test service, and switched off for every venue: tirumi sends nothing to the Tax Administration today. Under the new FBiH law we plan to connect to an approved fiscal system, not to become one.',
+            'For the Federation of BiH, a link that would send each payment to a Tring fiscal printer, which then prints the receipt, is built from Tring’s published documents. It has not run on a Tring server or device, and it stays locked for every venue until the tax administration gives a written opinion that software may command a certified fiscal printer this way, and Tring’s terms are known. Until then the receipt comes from your certified device, rung up as today.',
             'We will say so on this page when it works at a real venue, and not before.',
           ],
         },
@@ -852,7 +861,7 @@ export const en: SiteCopy = {
         { q: 'Will orders appear in my till automatically?', a: 'Not yet at any venue. An open till API is built (new, tried in test mode); a till appears once its maker connects it. Until then staff ring sales into the till as usual.' },
         { q: 'Does the new fiscal law affect tirumi?', a: 'The new FBiH law regulates software that issues receipts, and tirumi does not issue receipts. The law may also require your venue to register systems that talk to its fiscal software; the details are still being set by bylaws. Ask your accountant about your venue.' },
       ],
-      related: ['till-basics', 'connections', 'analytics'],
+      related: ['till-basics', 'connections', 'stock'],
     },
 
     'waiter-ordering': {
@@ -995,13 +1004,13 @@ export const en: SiteCopy = {
       meta: {
         title: 'Daily menu, menu times and sold-out dishes | tirumi',
         description:
-          'Breakfast, lunch and dinner by the clock, a daily menu on your guest menu and website, and dishes sold out from the kitchen or counted by portion.',
+          'Breakfast, lunch and dinner by the clock, a daily menu with its own prices on your guest menu and website, and dishes sold out or counted by portion.',
       },
       name: 'Daily menu and sold-out',
       cardLine: 'Menu times, a daily menu, portions counted',
       eyebrow: 'New · Daily menu and sold-out',
       h1: 'The right menu at the right hour, and nothing you cannot serve',
-      lede: 'Set breakfast, lunch and dinner times, publish today’s daily menu in a minute, and sell out a dish from the kitchen or count its portions. New: built and in the demo, not yet in daily use at a venue.',
+      lede: 'Set breakfast, lunch and dinner times, publish today’s daily menu with a price for the day, and sell out a dish from the kitchen or count its portions. Guests’ open menus follow without a reload. New: built and in the demo, not yet in daily use at a venue.',
       shot: {
         screen: 'admin-29-daily-menu',
         alt: 'The daily menu editor: today’s date, published at 08:23, and the title in English and Bosnian.',
@@ -1009,7 +1018,7 @@ export const en: SiteCopy = {
       },
       feature: {
         kind: 'gallery',
-        h2: 'Three ways the menu follows the day',
+        h2: 'Four ways the menu follows the day',
         intro: 'Each one changes what guests can order, on their phones and on your website.',
         items: [
           {
@@ -1027,12 +1036,17 @@ export const en: SiteCopy = {
             text: 'Set how many portions you have. Each order takes one off, and at zero the dish sells out by itself.',
             shot: { screen: 'admin-30-stock-panel', alt: 'Stock list: mezze breakfast with 19 left, burger combo low with 3 left, chocolate lava cake sold out, raspberry mojito sold out until switched back.', caption: 'Counted and sold-out dishes' },
           },
+          {
+            title: 'A price for the day',
+            text: 'Give a dish on the daily menu its own price for today. Guests see it and are charged it that day; the next day the menu price is back.',
+            shot: { screen: 'admin-29-day-price-panel', alt: 'The daily menu’s three dishes, each with a price for today next to its menu price: soup 6.50 instead of 8.50 KM, risotto 13.50 instead of 17.00 KM, crème brûlée 8.00 instead of 10.50 KM.', caption: 'Prices for today' },
+          },
         ],
       },
       pointsTitle: 'What it does',
       points: [
         { title: 'Menu times', text: 'Each dish can belong to breakfast, lunch or dinner. A dish with no menu time sells whenever you are open.' },
-        { title: 'Daily menu', text: 'Pick today’s dishes and publish them: they show at the top of the guest menu and on your website, all day.' },
+        { title: 'Daily menu', text: 'Pick today’s dishes, give each a price for the day if you want, and publish them: they show at the top of the guest menu and on your website, all day.' },
         { title: 'Sold out until…', text: 'From the kitchen screen or the waiter’s phone: until the end of service, the day, tomorrow, or until you switch it back.' },
         { title: 'Portion counting', text: 'Each order takes a portion off; at zero the dish sells out. The count can reset every day or every service.' },
         { title: 'Portions come back', text: 'If an order is cancelled before the kitchen starts it, its portions go back on the count.' },
@@ -1040,14 +1054,15 @@ export const en: SiteCopy = {
       limitsTitle: 'Good to know',
       limits: [
         'New: built and in the demo, not yet in daily use at a venue.',
-        'A special price for the daily menu is not charged yet; dishes on it sell at their normal menu price.',
-        'Portion counting is switched on for a venue by us; there is no switch for it in the admin yet.',
-        'A dish sold out mid-service reaches guests’ open menus within about 30 seconds. An order sent in that moment is refused, and the guest sees which dish.',
+        'A price for the day applies only on the day the daily menu is published for, and wins over a sale price; extras are added on top.',
+        'Menu times and portion counting are switched on per venue under Features.',
+        'A dish sold out mid-service shows on guests’ open menus without a reload, or at the next check if a phone’s live connection has dropped. An order sent in that moment is refused, and the guest sees which dish.',
       ],
       faqTitle: 'Questions about the daily menu',
       faq: [
         { q: 'Can I have a separate breakfast and lunch menu?', a: 'Yes. Set menu times and the dishes each one sells; outside its time a dish cannot be ordered.' },
         { q: 'Where does the daily menu appear?', a: 'At the top of the guest menu, and on your website once you publish it.' },
+        { q: 'Can the daily menu have its own prices?', a: 'Yes. Give a dish a price for today: guests see it and are charged it that day, and the menu price is back the next day.' },
         { q: 'Who can mark a dish sold out?', a: 'The kitchen from its screen, waiters from their phone, and managers in the admin.' },
         { q: 'What happens when a counted dish runs out?', a: 'At zero it sells out by itself. An order that would take more is refused, and the guest sees which dish.' },
       ],
@@ -1064,7 +1079,7 @@ export const en: SiteCopy = {
       cardLine: 'Split bills, shifts, shift and day-close reports',
       eyebrow: 'New · Payments and shifts (not fiscal)',
       h1: 'Take payment, close the shift, count the drawer',
-      lede: 'Every table has one check. Take payment whole or split, void or discount with a reason, close the shift against the cash you counted, and close the day with a numbered day-close report that is not fiscal. tirumi is not a fiscal device: the fiscal receipt still comes from your certified device. New: built and in the demo, not yet in daily use at a venue.',
+      lede: 'Every table has one check. Take payment whole or split, void or discount with a reason, close the shift against the cash you counted, and close the day with a numbered day-close report that is not fiscal. With stock and recipes, each sale also takes its ingredients out of stock. tirumi is not a fiscal device: the fiscal receipt still comes from your certified device. New: built and in the demo, not yet in daily use at a venue.',
       shot: {
         screen: 'till-01-check',
         alt: 'The payments screen: open tables on the left with what each owes, and table 1’s check with every line and 29.00 KM to pay.',
@@ -1108,6 +1123,7 @@ export const en: SiteCopy = {
         'Card payment on the guest’s phone stays off; the card terminal is recorded, not connected.',
         'Card tips cannot be recorded in BiH until the tax administration has given its opinion; cash tips can.',
         'There is no offline mode yet: taking payment in tirumi needs an internet connection.',
+        'In the Federation of BiH a link to Tring fiscal printers is built but locked until the tax administration gives a written opinion; until then staff type the receipt number from your certified device.',
       ],
       faqTitle: 'Questions about payments and shifts',
       faq: [
@@ -1116,7 +1132,7 @@ export const en: SiteCopy = {
         { q: 'Can a waiter void a line?', a: 'Only with the permission you give, and always with a reason that goes into the audit log.' },
         { q: 'Can guests at one table pay separately?', a: 'Yes. Split by item, by guest, equally or by amount; each share is paid on its own.' },
       ],
-      related: ['till', 'waiter-ordering', 'connections'],
+      related: ['till', 'stock', 'connections'],
     },
 
     connections: {
@@ -1156,23 +1172,305 @@ export const en: SiteCopy = {
         { title: 'Signed messages', text: 'Orders, payments, voids and day closes go out signed, and are retried for about 14 hours if the till does not answer.' },
         { title: 'Venue agent', text: 'A small program on a PC at the venue, for tills and fiscal devices that live there rather than in the cloud.' },
         { title: 'Safe retries', text: 'Every write carries a key, built so that a repeated message does not create a second order or receipt.' },
-        { title: 'Fiscal adapters in test mode', text: 'Serbia (an approved cloud fiscal service’s sandbox) and Republika Srpska (a test environment) hand a sale to the venue’s own approved fiscal system. Croatia: where the venue’s till software fiscalizes each receipt with the venue’s own certificate, the connection is built for that and tested only against the Tax Administration’s test service; tirumi sends nothing to the Tax Administration today. All are switched off for every venue.' },
+        { title: 'Fiscal adapters in test mode', text: 'Serbia (an approved cloud fiscal service’s sandbox) and Republika Srpska (a test environment) hand a sale to the venue’s own approved fiscal system. Croatia: where the venue’s till software fiscalizes each receipt with the venue’s own certificate, the connection is built for that and tested only against the Tax Administration’s test service; tirumi sends nothing to the Tax Administration today. Federation of BiH: a link that would have a Tring fiscal printer print the receipt for each payment is built, not yet run on a Tring device, and locked until the tax administration gives a written opinion. All are switched off for every venue.' },
       ],
       limitsTitle: 'Good to know',
       limits: [
         'New: built and tested, but not connected to any till or fiscal system at a venue.',
-        'Fiscal connections are test-mode only and switched off for every venue.',
+        'Fiscal connections are test-mode only and switched off for every venue. The Tring link for the Federation of BiH stays locked until the tax administration’s written opinion and Tring’s terms are in hand.',
         'tirumi does not issue fiscal receipts in any country. In the Federation of BiH the receipt comes from your certified device, and staff type its number.',
         'A till maker has to build its side of the connection; the API is open to any of them.',
       ],
       faqTitle: 'Questions about connections',
       faq: [
         { q: 'Which tills can connect?', a: 'Any till whose maker builds against the open API. None is connected at a venue yet.' },
-        { q: 'Will tirumi fiscalize my sales?', a: 'No. tirumi is not a fiscal device. In the Federation of BiH the receipt always comes from your certified device. In Serbia and Republika Srpska a connection hands a sale to the venue’s own approved fiscal system; it is tried only in test mode and switched off. For Croatia, where the venue’s till software fiscalizes each receipt with the venue’s own certificate, the connection is built for that, tested only against the Tax Administration’s test service, and switched off for every venue: tirumi sends nothing to the Tax Administration today.' },
+        { q: 'Will tirumi fiscalize my sales?', a: 'No. tirumi is not a fiscal device. In the Federation of BiH the receipt always comes from your certified device; a link that would send the sale to a Tring fiscal printer is built and locked until the tax administration gives a written opinion. In Serbia and Republika Srpska a connection hands a sale to the venue’s own approved fiscal system; it is tried only in test mode and switched off. For Croatia, where the venue’s till software fiscalizes each receipt with the venue’s own certificate, the connection is built for that, tested only against the Tax Administration’s test service, and switched off for every venue: tirumi sends nothing to the Tax Administration today.' },
         { q: 'Does my till have to be in the cloud?', a: 'No. A till on a PC at the venue can talk to tirumi through the venue agent.' },
         { q: 'How are connections kept safe?', a: 'Each till gets its own token, messages are signed, and secrets are kept in a separate secrets store, not in the settings.' },
       ],
       related: ['till', 'till-basics', 'analytics'],
+    },
+
+    stock: {
+      meta: {
+        title: 'Stock, recipes and food cost for restaurants | tirumi',
+        description:
+          'Recipes per dish, goods in from the delivery note, counts and write-offs. Each sale moves stock, and the food cost feeds your menu figures.',
+      },
+      name: 'Stock and recipes',
+      cardLine: 'Recipes, goods in, counts, food cost',
+      eyebrow: 'New · Stock and recipes',
+      h1: 'Know what each dish costs you, and what went missing',
+      lede: 'Write down what one portion of each dish uses. Each sale then takes it out of stock, a delivery puts it back at the price you paid, and a count shows the difference. These are stock records for your own control; your accountant keeps the books. New: built and in the demo, not yet in daily use at a venue.',
+      shot: {
+        screen: 'admin-32-inventory-stock',
+        alt: 'The inventory screen: how many ingredients there are, what the stock is worth, how many are low, and each ingredient with its place, supplier, price per unit and what is on hand.',
+        caption: 'Inventory: what the kitchen and bar hold',
+      },
+      feature: {
+        kind: 'gallery',
+        h2: 'From the delivery note to the food cost',
+        intro: 'What a dish uses, what came in, what it costs you, and the files your accountant asks for.',
+        items: [
+          {
+            title: 'A recipe for each dish',
+            text: 'What one portion uses, in grams, litres or pieces, with waste if you want it. An option such as oat milk can add an ingredient or take the place of one. The cost of a portion follows your average purchase price.',
+            shot: { screen: 'admin-33-recipe-panel', alt: 'A burger’s recipe: the cost of one portion against its price without VAT, and the first ingredient, ground beef, 150 g, with its cost per portion.', caption: 'A recipe and the cost of one portion' },
+          },
+          {
+            title: 'Goods in from the delivery note',
+            text: 'Type the supplier’s delivery note or invoice line by line: quantity, price without VAT and VAT rate. Posting it adds the stock and updates the average cost. A posted delivery is corrected by reversing it with a reason.',
+            shot: { screen: 'admin-34-goods-in-panel', alt: 'A posted delivery from a coffee supplier: coffee beans, sugar, cola and water, each with quantity, unit price and VAT, and the totals without VAT, VAT and with VAT.', caption: 'A posted delivery' },
+          },
+          {
+            title: 'Food cost, dish by dish',
+            text: 'Cost as a share of sales without VAT, by category and by dish, with the dishes that cost you most of their price first. Menu engineering then uses the recipe’s cost instead of an estimate.',
+            shot: { screen: 'admin-36-food-cost-panel', alt: 'Food cost over 28 days: the share of sales for each category, from brunch to cold drinks.', caption: 'Food cost by category' },
+          },
+          {
+            title: 'Files for your accountant',
+            text: 'Goods in, the stock list and write-offs as CSV files for a spreadsheet, with semicolons and decimal commas. The differences a count found download from the count itself.',
+            shot: { screen: 'admin-36-accountant-panel', alt: 'For your accountant: goods in, the stock list and write-offs, each to download as a CSV file for the period chosen.', caption: 'CSV files for the accountant' },
+          },
+        ],
+      },
+      pointsTitle: 'What it does',
+      points: [
+        { title: 'Ingredients and places', text: 'What you buy, each counted in one unit, kept in the bar, the kitchen or the store room, with the supplier you buy it from.' },
+        { title: 'Stock follows the sales', text: 'Each sale of a dish with a recipe takes its ingredients out of stock. A line cancelled before the kitchen started it gives them back.' },
+        { title: 'Counts', text: 'Count one place at a time, in shelf order; it saves as you go. Posting shows what the count found against the records, and a posted count is kept as it was.' },
+        { title: 'Write-offs with a reason', text: 'Breakage, spoilage, a staff drink or meal: each write-off is kept with who did it and why.' },
+        { title: 'Low stock flagged', text: 'Set a low level for each ingredient. What is low is marked, counted on the Stock tab and one tap away with the “Low or below zero” filter.' },
+        { title: 'Sold out when it runs out', text: 'Off unless you switch it on. Then a dish whose recipe needs an ingredient at zero is marked sold out, and comes back when a delivery or a count brings stock.' },
+      ],
+      limitsTitle: 'Good to know',
+      limits: [
+        'New: built and in the demo, not yet in daily use at a venue.',
+        'Stock records for your own control. tirumi does not keep your books or report anything to the tax administration; your accountant does that.',
+        'Only sales made through tirumi move stock; a sale rung up only on another till does not.',
+        'By default a dish keeps selling when an ingredient reaches zero, and stock can go below zero until the next count, as it does in a real bar.',
+        'The inventory screens are in English for now.',
+      ],
+      faqTitle: 'Questions about stock and recipes',
+      faq: [
+        { q: 'Is this an accounting system?', a: 'No. These are stock records for your own control. Your accountant keeps the books; tirumi gives them CSV files of goods in, the stock list and write-offs.' },
+        { q: 'Do I have to write a recipe for every dish?', a: 'No. Start with the bar or with the dishes that matter most. A dish without a recipe does not move stock, and you can still type its food cost by hand.' },
+        { q: 'What happens when an ingredient runs out?', a: 'By default the dish keeps selling and the stock goes below zero until the next count. If you switch it on, a dish that needs that ingredient is marked sold out until it is delivered or counted.' },
+        { q: 'How do I correct a delivery?', a: 'A draft can be changed or deleted. A posted delivery is reversed with a reason, which takes its stock back out; then you post it again correctly.' },
+        { q: 'Are purchase prices with or without VAT?', a: 'Without VAT. A venue outside the VAT system can switch the cost to include the VAT it pays.' },
+      ],
+      related: ['analytics', 'daily-menu', 'till-basics'],
+    },
+
+    pickup: {
+      meta: {
+        title: 'Take-away and pickup orders with time slots | tirumi',
+        description:
+          'Guests order to take away from a link or QR code, pick a time today or a later day, and pay when they collect. The kitchen sees PICKUP, the name and time.',
+      },
+      name: 'Take-away and pickup',
+      cardLine: 'Order ahead, pick a time, collect',
+      eyebrow: 'New · Take-away and pickup',
+      h1: 'Take-away orders that come with a pickup time',
+      lede: 'Guests open your take-away link or scan the code by the door, choose their dishes, pick a time to collect, today or on a later day you allow, and pay at the counter when they collect. The kitchen starts it in time, and the counter sees what is ready. New: built and in the demo, not yet in daily use at a venue.',
+      shot: {
+        screen: 'guest-25-pickup-checkout',
+        alt: 'Take-away checkout on a phone: two dishes, as soon as possible or a pickup time from a grid of times, and the total to pay.',
+        caption: 'The guest picks a time',
+      },
+      feature: {
+        kind: 'gallery',
+        h2: 'From the guest’s phone to the counter',
+        intro: 'The guest needs no app and no account; your staff work on the screens they already use.',
+        items: [
+          {
+            title: 'The take-away menu',
+            text: 'Opened from your website, a QR code by the door or on the counter, or the guest menu. It says when the next order can be ready, and a dish outside its menu time says when it is served.',
+            shot: { screen: 'guest-24-pickup-menu', alt: 'The take-away menu on a phone: ready in about 15 minutes, dishes with photos and prices, and breakfast dishes marked as available tomorrow from 07:00.', caption: 'The take-away menu' },
+          },
+          {
+            title: 'The guest follows the order',
+            text: 'Received, preparing, ready for pickup, collected. The page updates by itself and shows the number to hold up at the counter and what to pay.',
+            shot: { screen: 'guest-26-pickup-status', alt: 'A take-away order on the guest’s phone: a large order number, “We start it in time for 19:30”, four steps and the amount to pay at pickup.', caption: 'The guest’s order page' },
+          },
+          {
+            title: 'The counter’s list',
+            text: 'Ready orders first, then what the kitchen is making, then later ones. Mark an order ready, take payment, mark it collected, call the guest, or pause new orders for 15, 30 or 60 minutes.',
+            shot: { screen: 'waiter-07-pickup-counter', alt: 'The counter’s take-away list on a phone: one order ready for pickup with Take payment, and one for later with the time the kitchen gets it.', caption: 'The counter’s take-away list' },
+          },
+          {
+            title: 'Times and capacity you set',
+            text: 'Pickup hours for each day, the slot length, how many orders or items a slot takes, the earliest pickup, when the kitchen starts, and how many days ahead guests may order.',
+            shot: { screen: 'admin-37-capacity-panel', alt: 'Times and capacity: 15-minute slots, today only, 6 orders per slot, 15 minutes’ lead time, the kitchen starts 10 minutes before, and a phone number asked for.', caption: 'Times and capacity' },
+          },
+        ],
+      },
+      pointsTitle: 'What it does',
+      points: [
+        { title: 'Order ahead', text: 'Today only, or up to seven days ahead. Each day uses its own pickup hours and capacity.' },
+        { title: 'The kitchen starts in time', text: 'An order for later reaches the kitchen the number of minutes before its time that you set, and its ticket says PICKUP with the time and the guest’s name instead of a table.' },
+        { title: 'A full slot stays full', text: 'A slot takes as many orders, or items, as you allow. A full time cannot be picked, and the server checks again when the order is sent.' },
+        { title: 'Pay when they collect', text: 'In cash or by card on your terminal at the counter, recorded with the same pay sheet as a table. Guests do not pay on their phone.' },
+        { title: 'Pause when it is busy', text: 'One tap stops new take-away orders for 15, 30 or 60 minutes. Guests can still read the menu.' },
+        { title: 'The same menu, the same sold-out', text: 'Prices, options, menu times and sold-out dishes are the ones your tables see.' },
+      ],
+      limitsTitle: 'Good to know',
+      limits: [
+        'New: built and in the demo, not yet in daily use at a venue.',
+        'No delivery: guests collect their order themselves.',
+        'No payment on the phone: guests pay at the counter, in cash or by card on your terminal.',
+        'The guest’s name and phone number are used only for that order and deleted after 90 days.',
+        'Take-away is switched on per venue under Features. The take-away page is in Bosnian, English and Arabic, like the guest menu.',
+      ],
+      faqTitle: 'Questions about take-away',
+      faq: [
+        { q: 'Do guests need an app?', a: 'No. The take-away page opens in the phone’s browser from a link or a QR code. They give a name, and a phone number if you ask for one.' },
+        { q: 'Can guests order for tomorrow?', a: 'Yes, if you allow it: from today only up to seven days ahead, each day with its own pickup hours and capacity.' },
+        { q: 'How does the kitchen know when to start?', a: 'An order for later reaches the kitchen the number of minutes before its pickup time that you set. Its ticket says PICKUP, with the time and the guest’s name.' },
+        { q: 'Can guests pay online?', a: 'No. They pay when they collect, in cash or by card on your terminal, and staff record it.' },
+        { q: 'Does it do delivery?', a: 'No. tirumi does take-away and pickup; the guest collects the order.' },
+      ],
+      related: ['ordering', 'kitchen', 'till-basics'],
+    },
+
+    onboarding: {
+      meta: {
+        title: 'Import your menu and get ready to open | tirumi',
+        description:
+          'Import your menu from Excel, CSV, your till’s item export, a PDF or text, check every dish before it is saved, then follow one checklist to the first order.',
+      },
+      name: 'Menu import and set-up',
+      cardLine: 'From your menu to the first order',
+      eyebrow: 'New · Menu import and set-up',
+      h1: 'From your menu to the first order in a day',
+      lede: 'Upload what you already have: Excel, CSV, your till’s item export, a PDF or plain text. You check every dish before anything is saved. Then one checklist takes you through tables, QR codes, staff, the kitchen screen and a test order to going live. New: built and in the demo, not yet in daily use at a venue.',
+      shot: {
+        screen: 'admin-40-import-review',
+        alt: 'Checking an imported menu: the pasted text on the left, and each dish found with its price, kitchen or bar, category and section, to fix before importing.',
+        caption: 'Checking an imported menu',
+      },
+      feature: {
+        kind: 'gallery',
+        h2: 'Three screens between you and the first order',
+        intro: 'Each one shows what is done and what is left.',
+        items: [
+          {
+            title: 'Check every dish',
+            text: 'Each dish arrives with its price, section and station, marked sure or to check. Fix a name or a price, or leave a line out. Dishes already on your menu are shown, and importing the same file again adds nothing twice.',
+            shot: { screen: 'admin-40-review-panel', alt: 'Imported dishes with their price, kitchen or bar, category and section; an espresso already on the menu at another price, with a link to update it.', caption: 'Each dish, before it is saved' },
+          },
+          {
+            title: 'Get ready to open',
+            text: 'Opening hours, the menu, tables and areas, QR codes on the tables, staff with PINs, the kitchen screen or printer, a test order and going live. Each step shows where it stands, from what you have already set up.',
+            shot: { screen: 'admin-38-get-ready-panel', alt: 'The “Get ready to open” checklist: opening hours still to set, and the menu done, with its dishes and categories.', caption: 'The “Get ready to open” checklist' },
+          },
+          {
+            title: 'Switch on only what you use',
+            text: 'Take-away, menu times, stock counts, the guest list, the stamp card and more each have a switch and one sentence on what it does. A feature that waits for a legal step stays locked and says why.',
+            shot: { screen: 'admin-42-features-panel', alt: 'The Features page: waiters taking orders, one cart per table and take-away, each switched on, with a sentence on what it does.', caption: 'Features' },
+          },
+        ],
+      },
+      pointsTitle: 'What it does',
+      points: [
+        { title: 'Excel, CSV, your till’s export, PDF or text', text: 'The file is read in your browser, not uploaded, and prices written as 8,50 KM are understood.' },
+        { title: 'A photo, once switched on', text: 'A photo of a printed menu or the board can be read too, once whoever runs your tirumi has set an AI key. The photo is not kept, and its lines are marked for checking.' },
+        { title: 'Allergens are suggested, not filled in', text: 'The import suggests allergens from the dish names and descriptions; you tick each one.' },
+        { title: 'Translations afterwards', text: 'Ask for the other guest languages to be machine-translated after the import. They are marked as machine translation, for you to look over.' },
+        { title: 'A test order', text: 'Order one dish at a free table as a guest would and watch it reach the kitchen. It is cancelled afterwards, touches no money or stock, and shows in the day’s report as one cancelled order.' },
+      ],
+      limitsTitle: 'Good to know',
+      limits: [
+        'New: built and in the demo, not yet in daily use at a venue.',
+        '“In a day” assumes your menu is in a file or a document and you know your tables; a ticket printer, if you want one, is bought separately.',
+        'Reading a photo needs an AI key set by whoever runs your tirumi. Excel, CSV, a PDF with text and pasted text work without it.',
+        'A scanned PDF has no text to read, so it goes through the photo reader.',
+        'Replacing the whole menu is possible only before guests have ordered from it; after that, an import adds to it.',
+      ],
+      faqTitle: 'Questions about getting started',
+      faq: [
+        { q: 'Which files can I import?', a: 'Excel, CSV, your till’s item export, a PDF with text, or text you paste. A photo or a scanned PDF needs the photo reader, which needs an AI key.' },
+        { q: 'Is anything saved before I check it?', a: 'No. Nothing is saved until you have looked at the dishes and pressed Import.' },
+        { q: 'Will it fill in the allergens?', a: 'It only suggests them from the dish names and descriptions. You tick each one, because you know what goes into the dish.' },
+        { q: 'Do I have to use every feature?', a: 'No. Most features stay off until you switch them on under Features, and each says what it does first.' },
+      ],
+      related: ['digital-menu', 'languages', 'kitchen'],
+    },
+
+    'print-safety': {
+      meta: {
+        title: 'Kitchen ticket printing with retries and alerts | tirumi',
+        description:
+          'tirumi follows every kitchen and bar ticket. When a printer fails, it retries, moves the ticket to a backup printer and alerts staff until someone acts.',
+      },
+      name: 'Print safety',
+      cardLine: 'Retries, a backup printer, alerts',
+      eyebrow: 'New · Print safety',
+      h1: 'When a ticket does not print, someone knows',
+      lede: 'tirumi follows every kitchen and bar ticket until the printer confirms it. When a printer fails, the ticket is tried again or moved to a backup printer. When nothing prints it, the kitchen display, the waiters’ phones and the admin show an alert with a sound until someone reprints it or marks it handled. New: built and tested, not yet tried on a real printer at a venue.',
+      shot: {
+        screen: 'admin-43-print-safety',
+        alt: 'Print safety while the bar printer is offline: a ticket that did not print, with Reprint and Mark handled, and each printer with its state.',
+        caption: 'Print safety in the admin',
+      },
+      feature: {
+        kind: 'gallery',
+        h2: 'Where staff see it',
+        intro: 'The same alert on the kitchen display, the waiters’ phones and the admin, and every printer’s health in one place.',
+        items: [
+          {
+            title: 'On the kitchen display',
+            text: 'The alert sits above the board with Reprint and Mark handled, and the header says which printer is offline. Cooks can keep cooking from the screen.',
+            shot: { screen: 'kitchen-06-alert-panel', alt: 'The kitchen display: a ticket that did not print, with Reprint and Mark handled, and a notice that the bar printer is offline, above the new, preparing and ready columns.', caption: 'The alert on the kitchen display' },
+          },
+          {
+            title: 'Every printer at a glance',
+            text: 'Online or offline, when it was last seen and last printed, failures today, and a test page. What needs a person is at the top.',
+            shot: { screen: 'admin-43-printers-panel', alt: 'Needs attention: a ticket that did not print. Printers: the bar printer offline, the kitchen printer online, each with its last print and a test page button.', caption: 'Printers and what needs attention' },
+          },
+          {
+            title: 'Your rules for each station',
+            text: 'The backup printer, a batching window, how long to wait for a printer to confirm, and how many retries come before the backup.',
+            shot: { screen: 'admin-43-rules-panel', alt: 'If a printer fails, for the kitchen and the bar: the fallback printer, the batching window, the wait for the printer to confirm, and the retries before the fallback.', caption: 'If a printer fails' },
+          },
+        ],
+      },
+      pointsTitle: 'What it does',
+      points: [
+        { title: 'Every ticket followed', text: 'Waiting, sent, printed or failed. A network printer confirms each job itself, and a ticket not confirmed in time counts as failed.' },
+        { title: 'A backup printer per station', text: 'The kitchen and the bar can each name a fallback printer. A ticket that could not print moves there once.' },
+        { title: 'Retries for a reported failure', text: 'Paper out or the cover open: the ticket is tried again after 15 and then 45 seconds, then moved to the backup.' },
+        { title: 'One alert on every staff screen', text: '“Ticket for table 5 did not print”, in the device’s language, with Reprint and Mark handled, and a sound that repeats while it is open.' },
+        { title: 'Orders printed together', text: 'If you want: orders for a station that arrive within a window of up to 60 seconds print as one ticket. The screen shows each order at once.' },
+        { title: 'Health and history', text: 'Each printer’s state, a dashboard count of tickets that did not print today, and every failure, move and reprint in the audit log.' },
+      ],
+      sections: [
+        {
+          h2: 'What happens when a printer dies mid-service',
+          paras: [
+            'A network printer checks in every few seconds. When it has been silent for a minute, every staff screen shows it as offline.',
+            'A ticket it never received moves to the backup printer if you set one, and otherwise raises the alert. A ticket it reported as failed, for example when the paper ran out, is tried again first.',
+            'A ticket it took and never confirmed may have printed. tirumi does not print it again by itself: it raises the alert, so someone looks before reprinting. A reprint carries a REPRINT band with the original time.',
+            'The alert stays until someone reprints the ticket or marks it handled. When the printer comes back, the tickets it missed for orders still being made print once, and their alerts close by themselves.',
+          ],
+        },
+      ],
+      limitsTitle: 'Good to know',
+      limits: [
+        'New: built and tested against the database and the screens, but not yet tried on a real Star or Epson printer at a venue.',
+        'Retries, the backup printer and batching work with network printers (Epson Server Direct Print or Star CloudPRNT), bought separately. With a tablet printing over Bluetooth or USB, a ticket nobody prints still raises the alert.',
+        'A printer that comes back prints only the missed tickets of orders still being made, up to 20 minutes old; older ones stay with the alert.',
+        'The alert on a locked phone is set up per venue.',
+        'Staff screens are in English; the print alert follows the device’s language: English, Bosnian or Arabic.',
+      ],
+      faqTitle: 'Questions about printing',
+      faq: [
+        { q: 'Do I need a second printer?', a: 'No. Without one, a ticket that cannot print raises the alert. With one, the ticket moves there first.' },
+        { q: 'Can a ticket print twice?', a: 'Not by itself. A ticket that may already have printed is not sent again automatically: a person decides, and a reprint is marked REPRINT with the original time.' },
+        { q: 'Which printers does it work with?', a: 'Network ticket printers with Epson Server Direct Print or Star CloudPRNT, 80 or 58 mm, bought separately. It has not yet been tried on a real one at a venue.' },
+        { q: 'Is it recorded?', a: 'Yes. Failures, moves to the backup printer, reprints and alerts marked handled go into the audit log.' },
+      ],
+      related: ['kitchen', 'waiter', 'onboarding'],
     },
   },
 
@@ -1205,6 +1503,9 @@ export const en: SiteCopy = {
       'Call the waiter and ask for the bill, and see it on the waiter’s phone',
       'Open the owner’s dashboard, daily report and menu intelligence',
       'Switch the menu to Bosnian or Arabic',
+      'Order to take away with a pickup time, and see it on the counter’s list',
+      'Take the bar printer offline from the demo controls and watch the alert reach every screen',
+      'Open stock and recipes: a recipe’s cost, a delivery, a count and the food cost',
     ],
     howTitle: 'How to see it',
     howParas: [

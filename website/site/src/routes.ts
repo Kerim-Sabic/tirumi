@@ -31,6 +31,10 @@ export type RouteId =
   | 'daily-menu'
   | 'till-basics'
   | 'connections'
+  | 'stock'
+  | 'pickup'
+  | 'onboarding'
+  | 'print-safety'
   | 'demo'
   | 'contact'
   | 'about'
@@ -98,6 +102,11 @@ export const routes: Record<RouteId, RouteDef> = {
   'daily-menu': { template: 'service', index: true, parent: 'home', slugs: { en: 'daily-menu-and-sold-out', bs: 'dnevni-meni', hr: 'dnevni-jelovnik', sr: 'dnevni-meni' } },
   'till-basics': { template: 'service', index: true, parent: 'home', slugs: { en: 'till-basics', bs: 'osnove-kase', hr: 'osnove-blagajne', sr: 'osnove-kase' } },
   connections: { template: 'service', index: true, parent: 'home', slugs: { en: 'till-and-fiscal-connections', bs: 'povezivanje-kasa-i-fiskalnih-sistema', hr: 'povezivanje-blagajni-i-fiskalnih-sustava', sr: 'povezivanje-kasa-i-fiskalnih-sistema' } },
+  // Built after phase 1 (2026-12-01): built and in the demo, not yet in daily use at a venue.
+  stock: { template: 'service', index: true, parent: 'home', slugs: { en: 'stock-and-recipes', bs: 'zalihe-i-normativi', hr: 'zalihe-i-normativi', sr: 'zalihe-i-normativi' } },
+  pickup: { template: 'service', index: true, parent: 'home', slugs: { en: 'takeaway-and-pickup', bs: 'narudzbe-za-ponijeti', hr: 'narudzbe-za-van', sr: 'porudzbine-za-poneti' } },
+  onboarding: { template: 'service', index: true, parent: 'home', slugs: { en: 'menu-import-and-setup', bs: 'uvoz-menija-i-pocetak-rada', hr: 'uvoz-jelovnika-i-pocetak-rada', sr: 'uvoz-menija-i-pocetak-rada' } },
+  'print-safety': { template: 'service', index: true, parent: 'home', slugs: { en: 'kitchen-ticket-printing', bs: 'stampanje-narudzbi-za-kuhinju', hr: 'ispis-narudzbi-za-kuhinju', sr: 'stampanje-porudzbina-za-kuhinju' } },
   demo: { template: 'demo', index: true, parent: 'home', slugs: { en: 'demo', bs: 'demo', hr: 'demo', sr: 'demo' } },
   contact: { template: 'contact', index: true, parent: 'home', slugs: { en: 'book-a-demo', bs: 'kontakt', hr: 'kontakt', sr: 'kontakt' } },
   about: { template: 'about', index: true, parent: 'home', slugs: { en: 'about', bs: 'o-nama', hr: 'o-nama', sr: 'o-nama' } },
@@ -138,14 +147,18 @@ export const serviceIds = [
   'digital-menu',
   'languages',
   'ordering',
+  'pickup',
   'daily-menu',
   'kitchen',
+  'print-safety',
   'waiter',
   'waiter-ordering',
   'analytics',
+  'stock',
   'loyalty',
   'reservations',
   'website',
+  'onboarding',
   'till-basics',
   'till',
   'connections',

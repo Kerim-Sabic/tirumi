@@ -42,7 +42,7 @@ Other scripts (need a server: `npx astro preview --port 4329`):
 - `src/lib/schema.ts`: JSON-LD `Organization`, `WebSite`, `SoftwareApplication` (no rating, no offers: there are no reviews and no prices), `WebPage`, `BreadcrumbList`, `FAQPage` (only on pages with a visible FAQ; the check verifies every question and answer is on the page).
 - `src/pages/sitemap.xml.ts`, `robots.txt.ts`, `llms.txt.ts`: generated from routes and copy. `src/pages/og/[lang]/[id].jpg.ts`: a 1200×630 Open Graph image per page and language, rendered at build (satori + resvg).
 - Fonts: Plus Jakarta Sans (OFL), variable 400–800, subset to Latin + Latin Extended-A (č ć š ž đ) in one 22 KB WOFF2, self-hosted and preloaded.
-- Images: real product screens of the offline demo (Casa Demo, a fictional restaurant, sample data; taken with `node scripts/demo-screens.mjs` at the repository root, `docs/demo-mode.md`), labelled “Demo restaurant, sample data” wherever shown; AVIF and WebP with `srcset`. The home hero is the direction-H Blender render (generated; its QR code does not scan), preloaded. The demo has no dish photographs yet, so every guest screen shows a letter where a photo will go; the screens are taken again when the new photographs are in.
+- Images: real product screens of the offline demo (Casa Demo, a fictional restaurant, sample data, with generated dish photos; taken with `node scripts/demo-screens.mjs` at the repository root, `docs/demo-mode.md`, and for the features built after phase 1 with `node website/site/scripts/feature-screens.mjs`), labelled “Demo restaurant, sample data” wherever shown; AVIF and WebP with `srcset`. Sources: `C:\Users\kerim\demo-pitch\screens-tirumi-v3` and, for stock and recipes, take-away, menu import, print safety and the daily menu's price for the day, `screens-tirumi-v4` (see the top of `scripts/prepare-assets.py`). The home hero is the direction-H Blender render (generated; its QR code does not scan), preloaded.
 - `netlify.toml`: build settings and cache headers for Netlify (base directory `website/site/`). The demo form posts to **Netlify Forms** (`book-demo`), with a honeypot and the field “How did you hear about us?”.
 
 ## The free website check (`/tools/website-check/`)
@@ -67,7 +67,7 @@ Copy: core pages in `src/content/<lang>.ts` (+ `tool-<lang>.ts`); venue, compari
 
 ## Pages (per language)
 
-Home; nine service pages (digital menu, menu in guests’ languages, ordering from the table, kitchen and bar display, waiter app and floor monitor, owner dashboard and analytics, reservations, website and search, till and fiscal printer); the free website check; demo; book a demo (contact form); about; privacy; imprint; thank-you page (noindex). Plus `404.html`.
+Home; eighteen service pages (digital menu, menu in guests’ languages, ordering from the table, take-away and pickup, daily menu and sold-out, kitchen and bar display, print safety, waiter app and floor monitor, waiter ordering, owner dashboard and analytics, stock and recipes, guest loyalty, reservations, website and search, menu import and set-up, payments and shifts, till and fiscal printer, till and fiscal connections); the free website check; demo; book a demo (contact form); about; privacy; imprint; thank-you page (noindex). Plus `404.html`.
 
 Added on branch `web/content-v2` (2026-11-29):
 
@@ -91,7 +91,7 @@ Not built, on purpose: **pay at the table** (online card payment is not live), *
 
 ## Copy rules this site follows
 
-From `docs/plans/website.md` and `docs/services.md`: never say or imply tirumi issues fiscal receipts or is “fully fiscalized”; no “pay on your phone”; never “first” or “only”; no invented customers, numbers, quotes or ratings; the honest limits are on each service page (“Good to know”) and in the FAQs. The till page says plainly that there is **no till (POS) link today** and that sending paid orders to a fiscal printer is planned, not built.
+From `docs/plans/website.md` and `docs/services.md`: never say or imply tirumi issues fiscal receipts or is “fully fiscalized”; no “pay on your phone”; never “first” or “only”; no invented customers, numbers, quotes or ratings; the honest limits are on each service page (“Good to know”) and in the FAQs. The till page says plainly that **no till (POS) is connected at a venue today**, and that the Tring fiscal printer link for the Federation of BiH is built but locked until the tax administration’s written opinion (and Tring’s terms); until then the receipt comes from the venue’s certified device. Every page about a feature built since phase 1 says it is new and not yet in daily use at a venue; print safety also says it has not been tried on a real printer.
 
 ## Kerim to confirm
 

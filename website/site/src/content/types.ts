@@ -53,7 +53,28 @@ export type ScreenId =
   | 'admin-28-times-panel'
   | 'admin-30-stock-panel'
   | 'kitchen-05-sold-out-panel'
-  | 'admin-31-fiscal-panel';
+  | 'admin-31-fiscal-panel'
+  // built after phase 1 (screens-tirumi-v4, 2026-12-01; website/site/scripts/feature-screens.mjs)
+  | 'admin-32-inventory-stock'
+  | 'admin-40-import-review'
+  | 'admin-43-print-safety'
+  | 'guest-24-pickup-menu'
+  | 'guest-25-pickup-checkout'
+  | 'guest-26-pickup-status'
+  | 'waiter-07-pickup-counter'
+  // crops of one panel
+  | 'admin-29-day-price-panel'
+  | 'admin-33-recipe-panel'
+  | 'admin-34-goods-in-panel'
+  | 'admin-36-food-cost-panel'
+  | 'admin-36-accountant-panel'
+  | 'admin-37-capacity-panel'
+  | 'admin-38-get-ready-panel'
+  | 'admin-40-review-panel'
+  | 'admin-42-features-panel'
+  | 'admin-43-printers-panel'
+  | 'admin-43-rules-panel'
+  | 'kitchen-06-alert-panel';
 
 export interface Meta {
   /** <title>, 30-62 characters, unique. The brand is appended by the layout only if it fits. */
