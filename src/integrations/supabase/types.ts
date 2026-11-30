@@ -351,6 +351,111 @@ export type Database = {
           },
         ]
       }
+      daily_menu_entries: {
+        Row: {
+          daily_menu_id: string
+          menu_item_id: string
+          price_override_minor: number | null
+          sort_order: number
+          venue_id: string
+        }
+        Insert: {
+          daily_menu_id: string
+          menu_item_id: string
+          price_override_minor?: number | null
+          sort_order?: number
+          venue_id?: string
+        }
+        Update: {
+          daily_menu_id?: string
+          menu_item_id?: string
+          price_override_minor?: number | null
+          sort_order?: number
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_menu_entries_daily_menu_id_fkey"
+            columns: ["daily_menu_id"]
+            isOneToOne: false
+            referencedRelation: "daily_menus"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "daily_menu_entries_menu_item_id_fkey"
+            columns: ["menu_item_id"]
+            isOneToOne: false
+            referencedRelation: "menu_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "daily_menu_entries_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      daily_menus: {
+        Row: {
+          created_at: string
+          day: string
+          id: string
+          note: string | null
+          note_ar: string | null
+          note_bs: string | null
+          published: boolean
+          published_at: string | null
+          title: string
+          title_ar: string | null
+          title_bs: string | null
+          updated_at: string
+          updated_by: string | null
+          venue_id: string
+        }
+        Insert: {
+          created_at?: string
+          day: string
+          id?: string
+          note?: string | null
+          note_ar?: string | null
+          note_bs?: string | null
+          published?: boolean
+          published_at?: string | null
+          title?: string
+          title_ar?: string | null
+          title_bs?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          venue_id?: string
+        }
+        Update: {
+          created_at?: string
+          day?: string
+          id?: string
+          note?: string | null
+          note_ar?: string | null
+          note_bs?: string | null
+          published?: boolean
+          published_at?: string | null
+          title?: string
+          title_ar?: string | null
+          title_bs?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_menus_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       domain_events: {
         Row: {
           aggregate_id: string
@@ -673,6 +778,59 @@ export type Database = {
           },
         ]
       }
+      menu_dayparts: {
+        Row: {
+          created_at: string
+          days_of_week: number[] | null
+          ends_at: string
+          id: string
+          is_active: boolean
+          name: string
+          name_ar: string | null
+          name_bs: string | null
+          priority: number
+          starts_at: string
+          updated_at: string
+          venue_id: string
+        }
+        Insert: {
+          created_at?: string
+          days_of_week?: number[] | null
+          ends_at: string
+          id?: string
+          is_active?: boolean
+          name: string
+          name_ar?: string | null
+          name_bs?: string | null
+          priority?: number
+          starts_at: string
+          updated_at?: string
+          venue_id?: string
+        }
+        Update: {
+          created_at?: string
+          days_of_week?: number[] | null
+          ends_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          name_ar?: string | null
+          name_bs?: string | null
+          priority?: number
+          starts_at?: string
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "menu_dayparts_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       menu_item_affinity: {
         Row: {
           a_orders: number
@@ -765,6 +923,46 @@ export type Database = {
           },
           {
             foreignKeyName: "menu_item_availability_log_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      menu_item_dayparts: {
+        Row: {
+          daypart_id: string
+          menu_item_id: string
+          venue_id: string
+        }
+        Insert: {
+          daypart_id: string
+          menu_item_id: string
+          venue_id?: string
+        }
+        Update: {
+          daypart_id?: string
+          menu_item_id?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "menu_item_dayparts_daypart_id_fkey"
+            columns: ["daypart_id"]
+            isOneToOne: false
+            referencedRelation: "menu_dayparts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "menu_item_dayparts_menu_item_id_fkey"
+            columns: ["menu_item_id"]
+            isOneToOne: false
+            referencedRelation: "menu_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "menu_item_dayparts_venue_id_fkey"
             columns: ["venue_id"]
             isOneToOne: false
             referencedRelation: "venues"
@@ -921,6 +1119,125 @@ export type Database = {
           },
         ]
       }
+      menu_item_stock: {
+        Row: {
+          closed_by_stock: boolean
+          count_period: number
+          last_reset_at: string | null
+          last_reset_day: string | null
+          low_threshold: number | null
+          menu_item_id: string
+          remaining: number | null
+          reset_policy: string
+          reset_to: number | null
+          updated_at: string
+          updated_by: string | null
+          venue_id: string
+        }
+        Insert: {
+          closed_by_stock?: boolean
+          count_period?: number
+          last_reset_at?: string | null
+          last_reset_day?: string | null
+          low_threshold?: number | null
+          menu_item_id: string
+          remaining?: number | null
+          reset_policy?: string
+          reset_to?: number | null
+          updated_at?: string
+          updated_by?: string | null
+          venue_id?: string
+        }
+        Update: {
+          closed_by_stock?: boolean
+          count_period?: number
+          last_reset_at?: string | null
+          last_reset_day?: string | null
+          low_threshold?: number | null
+          menu_item_id?: string
+          remaining?: number | null
+          reset_policy?: string
+          reset_to?: number | null
+          updated_at?: string
+          updated_by?: string | null
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "menu_item_stock_menu_item_id_fkey"
+            columns: ["menu_item_id"]
+            isOneToOne: true
+            referencedRelation: "menu_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "menu_item_stock_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      menu_item_stock_takes: {
+        Row: {
+          count_period: number
+          menu_item_id: string
+          order_item_id: string
+          quantity: number
+          restored: number
+          taken_at: string
+          venue_id: string
+        }
+        Insert: {
+          count_period: number
+          menu_item_id: string
+          order_item_id: string
+          quantity: number
+          restored?: number
+          taken_at?: string
+          venue_id?: string
+        }
+        Update: {
+          count_period?: number
+          menu_item_id?: string
+          order_item_id?: string
+          quantity?: number
+          restored?: number
+          taken_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "menu_item_stock_takes_menu_item_id_fkey"
+            columns: ["menu_item_id"]
+            isOneToOne: false
+            referencedRelation: "menu_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "menu_item_stock_takes_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: true
+            referencedRelation: "net_sales"
+            referencedColumns: ["order_item_id"]
+          },
+          {
+            foreignKeyName: "menu_item_stock_takes_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: true
+            referencedRelation: "order_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "menu_item_stock_takes_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       menu_items: {
         Row: {
           allergens: string[]
@@ -962,6 +1279,7 @@ export type Database = {
           subcategory_id: string
           tax_label: string | null
           tax_rate_bp: number | null
+          unavailable_until: string | null
           updated_at: string
           venue_id: string
         }
@@ -1005,6 +1323,7 @@ export type Database = {
           subcategory_id: string
           tax_label?: string | null
           tax_rate_bp?: number | null
+          unavailable_until?: string | null
           updated_at?: string
           venue_id?: string
         }
@@ -1048,6 +1367,7 @@ export type Database = {
           subcategory_id?: string
           tax_label?: string | null
           tax_rate_bp?: number | null
+          unavailable_until?: string | null
           updated_at?: string
           venue_id?: string
         }
@@ -4206,8 +4526,16 @@ export type Database = {
         Args: { _format?: string; _from: string; _to: string }
         Returns: string
       }
+      admin_delete_daypart: {
+        Args: { _daypart_id: string; _idempotency_key: string }
+        Returns: Json
+      }
       admin_delete_menu_entry: {
         Args: { _id: string; _kind: string }
+        Returns: Json
+      }
+      admin_publish_daily_menu: {
+        Args: { _idempotency_key: string; _menu: Json }
         Returns: Json
       }
       admin_restore_menu_entry: {
@@ -4216,6 +4544,14 @@ export type Database = {
       }
       admin_save_combo: {
         Args: { _combo_item_id: string; _slots: Json }
+        Returns: Json
+      }
+      admin_save_daily_menu: {
+        Args: { _idempotency_key: string; _menu: Json }
+        Returns: Json
+      }
+      admin_save_daypart: {
+        Args: { _daypart: Json; _idempotency_key: string }
         Returns: Json
       }
       admin_save_modifier_group: {
@@ -4227,6 +4563,17 @@ export type Database = {
           _group_ids: string[]
           _idempotency_key?: string
           _menu_item_id: string
+        }
+        Returns: Json
+      }
+      admin_set_stock: {
+        Args: {
+          _idempotency_key: string
+          _low_threshold: number
+          _menu_item_id: string
+          _remaining: number
+          _reset_policy: string
+          _reset_to: number
         }
         Returns: Json
       }
@@ -4436,6 +4783,10 @@ export type Database = {
       covers_summary: { Args: { _day?: string }; Returns: Json }
       current_venue: { Args: never; Returns: string }
       daily_anomalies: { Args: never; Returns: Json }
+      daily_menu_price_override: {
+        Args: { _at?: string; _menu_item_id: string }
+        Returns: number
+      }
       day_reconciliation: { Args: { _day?: string }; Returns: Json }
       daypart_acceptance: {
         Args: {
@@ -4445,6 +4796,39 @@ export type Database = {
           _source_item_id: string
         }
         Returns: number
+      }
+      daypart_current_end: {
+        Args: {
+          _at?: string
+          _dp: Database["public"]["Tables"]["menu_dayparts"]["Row"]
+        }
+        Returns: string
+      }
+      daypart_is_on: {
+        Args: {
+          _at?: string
+          _dp: Database["public"]["Tables"]["menu_dayparts"]["Row"]
+        }
+        Returns: boolean
+      }
+      daypart_next_start: {
+        Args: {
+          _at?: string
+          _dp: Database["public"]["Tables"]["menu_dayparts"]["Row"]
+        }
+        Returns: string
+      }
+      daypart_occurrences: {
+        Args: {
+          _ahead?: number
+          _at: string
+          _back?: number
+          _dp: Database["public"]["Tables"]["menu_dayparts"]["Row"]
+        }
+        Returns: {
+          ends_at: string
+          starts_at: string
+        }[]
       }
       daypart_of: { Args: { _at?: string }; Returns: string }
       decision_performance: {
@@ -4534,6 +4918,7 @@ export type Database = {
         Args: { _client_id: string; _request_id: string; _session_id: string }
         Returns: Json
       }
+      guest_get_menu_time: { Args: never; Returns: Json }
       guest_get_modifiers: { Args: { _item_ids: string[] }; Returns: Json }
       guest_get_order_payment: {
         Args: { _order_id: string; _session_id: string; _session_token: string }
@@ -4887,6 +5272,14 @@ export type Database = {
           units_per_week: number
         }[]
       }
+      menu_item_daypart_ok: {
+        Args: { _at?: string; _menu_item_id: string }
+        Returns: boolean
+      }
+      menu_item_next_start: {
+        Args: { _at?: string; _menu_item_id: string }
+        Returns: string
+      }
       menu_item_orderable: {
         Args: {
           _at?: string
@@ -4923,6 +5316,10 @@ export type Database = {
         }
         Returns: number
       }
+      menu_item_service_end: {
+        Args: { _at?: string; _menu_item_id: string }
+        Returns: string
+      }
       menu_item_unit_price: {
         Args: {
           _at?: string
@@ -4943,6 +5340,119 @@ export type Database = {
           pair_orders: number
         }[]
       }
+      menu_time_admin_venue: { Args: never; Returns: string }
+      menu_time_audit: {
+        Args: {
+          _action: string
+          _after: Json
+          _before: Json
+          _correlation_id?: string
+          _entity_id: string
+          _entity_type: string
+          _venue: string
+        }
+        Returns: undefined
+      }
+      menu_time_close_if_empty: {
+        Args: { _idempotency_key?: string; _menu_item_id: string }
+        Returns: boolean
+      }
+      menu_time_daily_menu_json: {
+        Args: { _daily_menu_id: string; _staff: boolean }
+        Returns: Json
+      }
+      menu_time_daypart_json: { Args: { _daypart_id: string }; Returns: Json }
+      menu_time_dish_for_staff: {
+        Args: { _admin: boolean; _menu_item_id: string }
+        Returns: {
+          allergens: string[]
+          available_before_delete: boolean | null
+          available_from: string | null
+          available_to: string | null
+          created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
+          description: string | null
+          description_ar: string | null
+          description_bs: string | null
+          dietary_tags: string[]
+          featured_note: string | null
+          featured_note_ar: string | null
+          featured_note_bs: string | null
+          featured_rank: number | null
+          food_cost: number | null
+          id: string
+          image_url: string | null
+          is_available: boolean
+          margin_score: number
+          meal_role: Database["public"]["Enums"]["meal_role"] | null
+          merchandising_tags: string[]
+          name: string
+          name_ar: string | null
+          name_bs: string | null
+          new_until: string | null
+          portion_note: string | null
+          prep_minutes: number | null
+          price: number
+          sale_ends_at: string | null
+          sale_kind: string | null
+          sale_label: string | null
+          sale_starts_at: string | null
+          sale_value: number | null
+          sort_order: number
+          station: string
+          subcategory_id: string
+          tax_label: string | null
+          tax_rate_bp: number | null
+          unavailable_until: string | null
+          updated_at: string
+          venue_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "menu_items"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      menu_time_emit: {
+        Args: {
+          _aggregate_id: string
+          _aggregate_type: string
+          _idempotency_key?: string
+          _payload: Json
+          _type: string
+          _venue: string
+        }
+        Returns: undefined
+      }
+      menu_time_emit_flips: {
+        Args: {
+          _before: Json
+          _idempotency_key: string
+          _reason: string
+          _venue: string
+        }
+        Returns: undefined
+      }
+      menu_time_item_state: {
+        Args: {
+          _item: Database["public"]["Tables"]["menu_items"]["Row"]
+          _staff?: boolean
+        }
+        Returns: Json
+      }
+      menu_time_now: { Args: never; Returns: string }
+      menu_time_orderable_map: { Args: { _ids: string[] }; Returns: Json }
+      menu_time_reopen_if_stocked: {
+        Args: { _idempotency_key?: string; _menu_item_id: string }
+        Returns: boolean
+      }
+      menu_time_set_available: {
+        Args: { _available: boolean; _menu_item_id: string }
+        Returns: boolean
+      }
+      menu_time_stock_json: { Args: { _menu_item_id: string }; Returns: Json }
       menu_unit_margins: {
         Args: never
         Returns: {
@@ -5004,6 +5514,10 @@ export type Database = {
         Returns: Json
       }
       next_order_code: { Args: { _venue?: string }; Returns: string }
+      on_daily_menu: {
+        Args: { _at?: string; _menu_item_id: string }
+        Returns: boolean
+      }
       online_card_payments_enabled: { Args: never; Returns: boolean }
       open_shift: {
         Args: {
@@ -5106,6 +5620,10 @@ export type Database = {
       prune_recommendation_decisions: {
         Args: { _days?: number }
         Returns: number
+      }
+      public_get_daily_menu: {
+        Args: { _day?: string; _venue?: string }
+        Returns: Json
       }
       rank_recommendations: {
         Args: {
@@ -5586,6 +6104,14 @@ export type Database = {
       }
       staff_ack_bill_request: { Args: { _request_id: string }; Returns: Json }
       staff_ack_waiter_call: { Args: { _call_id: string }; Returns: Json }
+      staff_adjust_stock: {
+        Args: {
+          _delta: number
+          _idempotency_key: string
+          _menu_item_id: string
+        }
+        Returns: Json
+      }
       staff_block_session: {
         Args: { _reason?: string; _session_id: string }
         Returns: Json
@@ -5645,6 +6171,14 @@ export type Database = {
         Args: { _covers: number; _session_id: string }
         Returns: Json
       }
+      staff_set_item_availability: {
+        Args: {
+          _idempotency_key: string
+          _menu_item_id: string
+          _until: string
+        }
+        Returns: Json
+      }
       staff_take_table: { Args: { _session_id: string }; Returns: Json }
       staff_update_order_status: {
         Args: {
@@ -5658,6 +6192,11 @@ export type Database = {
         Returns: Json
       }
       station_timings: { Args: { _days?: number }; Returns: Json }
+      stock_daily_reset: { Args: never; Returns: Json }
+      stock_restore: {
+        Args: { _order_item_id: string; _quantity: number }
+        Returns: Json
+      }
       stop_experiment: { Args: { _notes?: string }; Returns: Json }
       suggestion_evidence: {
         Args: { _recommended_item_id: string; _source_item_id: string }
