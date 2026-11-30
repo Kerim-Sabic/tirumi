@@ -217,7 +217,7 @@ const AdminOrders = () => {
       } else {
         const number = receipt.trim();
         await setFiscalization(order.id, 'fiscalized', number || undefined);
-        toast.success(number ? `Recorded receipt ${number}` : 'Marked fiscalized (no receipt number)');
+        toast.success(number ? `Recorded receipt ${number}` : 'Marked as rung up (no receipt number)');
       }
       setFiscal(null);
     });
@@ -442,8 +442,8 @@ const AdminOrders = () => {
                     )}
                   >
                     {isFiscalized
-                      ? <><Check className="h-3 w-3" aria-hidden /> {order.fiscal_receipt_number ? `Fiscal ${order.fiscal_receipt_number}` : 'Fiscalized'}</>
-                      : <><Receipt className="h-3 w-3" aria-hidden /> Mark fiscalized</>}
+                      ? <><Check className="h-3 w-3" aria-hidden /> {order.fiscal_receipt_number ? `Receipt ${order.fiscal_receipt_number}` : 'Rung up'}</>
+                      : <><Receipt className="h-3 w-3" aria-hidden /> Mark rung up</>}
                   </button>
                 )}
               </div>
@@ -631,7 +631,7 @@ const AdminOrders = () => {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="font-serif">
-              {fiscal?.mode === 'clear' ? 'Clear the fiscal record?' : 'Mark as fiscalized'}
+              {fiscal?.mode === 'clear' ? 'Clear the receipt record?' : 'Mark as rung up on the fiscal device'}
               {fiscal ? ` — table ${tableOf(fiscal.order)}` : ''}
             </DialogTitle>
             <DialogDescription>
@@ -661,7 +661,7 @@ const AdminOrders = () => {
               onClick={saveFiscal}
               className="h-11 lg:h-10"
             >
-              {fiscal?.mode === 'clear' ? 'Clear fiscalization' : receipt.trim() ? 'Record receipt' : 'Mark without a number'}
+              {fiscal?.mode === 'clear' ? 'Clear the record' : receipt.trim() ? 'Record receipt' : 'Mark without a number'}
             </Button>
           </DialogFooter>
         </DialogContent>
