@@ -19,7 +19,8 @@
 --   another_round                 the last round's drinks (or one order) as cart lines
 --
 -- Replaces (B's list in 3B, nobody else's): guest_get_tab, guest_request_join,
--- guest_resolve_join_request, guest_auto_approve_join_request, staff_take_table.
+-- guest_resolve_join_request, guest_auto_approve_join_request. staff_take_table is on B's list too
+-- and is left as the baseline has it: nothing here needs it changed.
 --
 -- References only the baseline, W0 and its own objects. Where it meets another workstream
 -- (A's modifier snapshot from price_order_lines, E's ledger totals) it reads through
@@ -1390,55 +1391,6 @@ BEGIN
 END;
 $$;
 
--- ---------------------------------------------- replaced: taking a table
-
-/** Make a table nobody has this waiter's. As before; the answer also names the check. */
-CREATE OR REPLACE FUNCTION public.staff_take_table(_session_id uuid) RETURNS jsonb
-    LANGUAGE plpgsql SECURITY DEFINER
-    SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_waiter uuid;
-  v_session public.table_sessions;
-  v_venue uuid;
-BEGIN
-  IF NOT public.is_staff_member() THEN
-    RAISE EXCEPTION 'Only staff can take a table' USING ERRCODE = 'insufficient_privilege';
-  END IF;
-  SELECT s.venue_id INTO v_venue FROM public.table_sessions s WHERE s.id = _session_id;
-  IF v_venue IS NOT NULL AND NOT public.can_staff(v_venue) THEN
-    RAISE EXCEPTION 'Only staff can take a table' USING ERRCODE = 'insufficient_privilege';
-  END IF;
-
-  -- Someone who waits in both restaurants takes the table as that restaurant's waiter.
-  SELECT w.id INTO v_waiter FROM public.waiters w
-   WHERE w.user_id = auth.uid() AND (v_venue IS NULL OR w.venue_id = v_venue)
-   LIMIT 1;
-  IF v_waiter IS NULL THEN
-    RAISE EXCEPTION 'No waiter profile is linked to this account';
-  END IF;
-
-  -- Locked, so two waiters tapping the same table at once serialise.
-  SELECT * INTO v_session FROM public.table_sessions WHERE id = _session_id FOR UPDATE;
-  IF NOT FOUND OR NOT v_session.is_active THEN
-    RETURN jsonb_build_object('taken', false, 'reason', 'not_open');
-  END IF;
-
-  IF v_session.assigned_waiter_id IS NOT NULL AND v_session.assigned_waiter_id <> v_waiter THEN
-    RETURN jsonb_build_object(
-      'taken', false, 'reason', 'already_taken',
-      'waiter', (SELECT w.display_name FROM public.waiters w WHERE w.id = v_session.assigned_waiter_id));
-  END IF;
-
-  UPDATE public.table_sessions
-     SET assigned_waiter_id = v_waiter,
-         staff_seen_at = COALESCE(staff_seen_at, now())
-   WHERE id = _session_id;
-
-  RETURN jsonb_build_object('taken', true, 'check_id', v_session.id, 'table_id', v_session.table_id);
-END;
-$$;
-
 -- ------------------------------------------------------------------ grants
 
 REVOKE ALL ON FUNCTION public.b_feature_on(uuid, text) FROM PUBLIC;
@@ -1488,9 +1440,7 @@ REVOKE ALL ON FUNCTION public.guest_get_tab(uuid, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.guest_request_join(integer, text, text, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.guest_resolve_join_request(uuid, text, uuid, text, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.guest_auto_approve_join_request(integer, text, uuid, uuid, text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.staff_take_table(uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.guest_get_tab(uuid, text) TO anon, authenticated, service_role;
 GRANT ALL ON FUNCTION public.guest_request_join(integer, text, text, text) TO anon, authenticated, service_role;
 GRANT ALL ON FUNCTION public.guest_resolve_join_request(uuid, text, uuid, text, text) TO anon, authenticated, service_role;
 GRANT ALL ON FUNCTION public.guest_auto_approve_join_request(integer, text, uuid, uuid, text) TO anon, authenticated, service_role;
-GRANT ALL ON FUNCTION public.staff_take_table(uuid) TO authenticated, service_role;

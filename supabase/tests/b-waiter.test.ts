@@ -340,9 +340,9 @@ describe('staff_place_order', () => {
     await expect(placeAsWaiter([{ menu_item_id: COLA }])).rejects.toThrow(/has been freed/);
   });
 
-  it('staff_take_table still makes the table the waiter\'s and now names the check', async () => {
-    const r = await as<{ taken: boolean; check_id: string }>(WAITER, `SELECT public.staff_take_table($1) AS r`, [S7]);
-    expect(r).toMatchObject({ taken: true, check_id: S7 });
+  it('staff_take_table (left as the baseline has it) still makes the table the waiter\'s', async () => {
+    const r = await as<{ taken: boolean }>(WAITER, `SELECT public.staff_take_table($1) AS r`, [S7]);
+    expect(r).toEqual({ taken: true });
     await expect(as(STRANGER, `SELECT public.staff_take_table($1) AS r`, [S7])).rejects.toThrow(/Only staff can take a table/);
   });
 
