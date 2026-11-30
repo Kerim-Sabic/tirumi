@@ -168,6 +168,10 @@ test.describe('offline', () => {
     await context.setOffline(true);
     await expect(page.locator('[data-offline-notice]')).toBeVisible();
     await expect(page.locator('[data-offline-notice]')).toContainText(/offline|internetu/i);
+    // A band above the page, not over it: the back arrow stays in sight under it.
+    const notice = await page.locator('[data-offline-notice]').boundingBox();
+    const back = await page.getByRole('button', { name: /back|nazad/i }).first().boundingBox();
+    expect(notice && back && back.y >= notice.y + notice.height - 1).toBe(true);
     await expect(page.getByRole('button', { name: /Offline: can’t send yet|Nema veze: još ne može/ })).toBeDisabled();
     await context.setOffline(false);
     await expect(page.locator('[data-offline-notice]')).toHaveCount(0);

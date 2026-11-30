@@ -480,3 +480,8 @@
   80% { transform: translateX(6px); }
 }
 .animate-shake { animation: shake 0.4s ease-in-out; }
+
+/* A guest's phone with no connection: the notice is a band at the top (components/guest/OfflineNotice.tsx).
+   The page starts under it and a page's sticky header sticks under it, so it never hides the back arrow. */
+html[data-offline] body { padding-top: var(--offline-h, 0px); }
+html[data-offline] #root .sticky.top-0 { top: var(--offline-h, 0px); }
