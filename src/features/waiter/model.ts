@@ -316,6 +316,7 @@ export function sendErrorMessage(err: unknown): string {
   if (/not allowed|do not work/i.test(message)) return 'You are not allowed to take orders here. Ask a manager.';
   if (/switched off/.test(message)) return 'Waiter ordering is switched off for this restaurant.';
   if (/Too many orders/.test(message)) return 'Too many orders for this table in one minute. Wait a moment and send again.';
-  if (/Failed to fetch|NetworkError|network/i.test(message)) return 'No connection. The order is kept: send again when the phone is back online.';
+  // Chrome says "Failed to fetch", Firefox "NetworkError", Safari "Load failed" or "The network connection was lost".
+  if (/Failed to fetch|Load failed|NetworkError|network|connection (was lost|appears to be offline)/i.test(message)) return 'No connection. The order is kept: send again when the phone is back online.';
   return message ? `Not sent: ${message}` : 'Not sent. Try again.';
 }

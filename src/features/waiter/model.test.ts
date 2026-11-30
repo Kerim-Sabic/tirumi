@@ -286,6 +286,9 @@ describe('what a refused send says', () => {
     expect(sendErrorMessage({ message: 'Invalid options: Latte (Size)' })).toBe('Not sent: Latte (Size) needs its options chosen again.');
     expect(sendErrorMessage({ message: 'This table has been freed: open it again to order' })).toMatch(/has been freed/);
     expect(sendErrorMessage({ message: 'TypeError: Failed to fetch' })).toMatch(/kept/);
+    // Safari (every iPhone) words a dropped connection differently.
+    expect(sendErrorMessage({ message: 'TypeError: Load failed' })).toMatch(/kept/);
+    expect(sendErrorMessage({ message: 'The network connection was lost.' })).toMatch(/kept/);
     expect(sendErrorMessage({ message: 'You are not allowed to do this (order.take): ask a manager' })).toMatch(/manager/);
     expect(sendErrorMessage({ message: 'idempotency_in_progress' })).toMatch(/Still sending/);
     expect(sendErrorMessage({ message: 'Waiter ordering is switched off' })).toMatch(/switched off/);
