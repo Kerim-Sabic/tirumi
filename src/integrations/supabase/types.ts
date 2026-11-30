@@ -3053,6 +3053,47 @@ export type Database = {
           },
         ]
       }
+      onboarding_state: {
+        Row: {
+          live_at: string | null
+          marks: Json
+          test_cleared_at: string | null
+          test_seen_at: string | null
+          test_started_at: string | null
+          test_table_id: string | null
+          updated_at: string
+          venue_id: string
+        }
+        Insert: {
+          live_at?: string | null
+          marks?: Json
+          test_cleared_at?: string | null
+          test_seen_at?: string | null
+          test_started_at?: string | null
+          test_table_id?: string | null
+          updated_at?: string
+          venue_id: string
+        }
+        Update: {
+          live_at?: string | null
+          marks?: Json
+          test_cleared_at?: string | null
+          test_seen_at?: string | null
+          test_started_at?: string | null
+          test_table_id?: string | null
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "onboarding_state_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: true
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_code_counters: {
         Row: {
           day: string
@@ -6341,6 +6382,28 @@ export type Database = {
         Returns: Json
       }
       admin_get_features: { Args: never; Returns: Json }
+      admin_get_onboarding: { Args: never; Returns: Json }
+      admin_go_live: { Args: { _idempotency_key?: string }; Returns: Json }
+      admin_import_menu: {
+        Args: { _idempotency_key?: string; _mode?: string; _payload: Json }
+        Returns: Json
+      }
+      admin_onboarding_mark: {
+        Args: { _done?: boolean; _idempotency_key?: string; _step: string }
+        Returns: Json
+      }
+      admin_onboarding_test_finish: {
+        Args: { _idempotency_key?: string }
+        Returns: Json
+      }
+      admin_onboarding_test_seen: {
+        Args: { _idempotency_key?: string }
+        Returns: Json
+      }
+      admin_onboarding_test_start: {
+        Args: { _idempotency_key?: string }
+        Returns: Json
+      }
       admin_publish_daily_menu: {
         Args: { _idempotency_key: string; _menu: Json }
         Returns: Json
@@ -8258,6 +8321,28 @@ export type Database = {
         Args: { _at?: string; _menu_item_id: string }
         Returns: boolean
       }
+      onboarding_admin_venue: { Args: never; Returns: string }
+      onboarding_norm: { Args: { _s: string }; Returns: string }
+      onboarding_state_row: {
+        Args: { _venue: string }
+        Returns: {
+          live_at: string | null
+          marks: Json
+          test_cleared_at: string | null
+          test_seen_at: string | null
+          test_started_at: string | null
+          test_table_id: string | null
+          updated_at: string
+          venue_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "onboarding_state"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      onboarding_test_order: { Args: { _venue: string }; Returns: Json }
       online_card_payments_enabled: { Args: never; Returns: boolean }
       open_shift: {
         Args: {
