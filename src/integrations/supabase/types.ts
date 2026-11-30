@@ -1869,6 +1869,190 @@ export type Database = {
           },
         ]
       }
+      ingredients: {
+        Row: {
+          avg_cost_base: number
+          count_period: number
+          created_at: string
+          id: string
+          is_active: boolean
+          location_id: string | null
+          low_threshold_base: number | null
+          name: string
+          on_hand_base: number
+          shelf_order: number
+          supplier_id: string | null
+          unit: string
+          updated_at: string
+          venue_id: string
+        }
+        Insert: {
+          avg_cost_base?: number
+          count_period?: number
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          location_id?: string | null
+          low_threshold_base?: number | null
+          name: string
+          on_hand_base?: number
+          shelf_order?: number
+          supplier_id?: string | null
+          unit: string
+          updated_at?: string
+          venue_id?: string
+        }
+        Update: {
+          avg_cost_base?: number
+          count_period?: number
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          location_id?: string | null
+          low_threshold_base?: number | null
+          name?: string
+          on_hand_base?: number
+          shelf_order?: number
+          supplier_id?: string | null
+          unit?: string
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ingredients_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ingredients_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_suppliers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ingredients_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_locations: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          sort_order: number
+          updated_at: string
+          venue_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          sort_order?: number
+          updated_at?: string
+          venue_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          sort_order?: number
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_locations_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_settings: {
+        Row: {
+          cost_basis: string
+          sold_out_on_ingredient: boolean
+          updated_at: string
+          updated_by: string | null
+          venue_id: string
+        }
+        Insert: {
+          cost_basis?: string
+          sold_out_on_ingredient?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          venue_id?: string
+        }
+        Update: {
+          cost_basis?: string
+          sold_out_on_ingredient?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_settings_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: true
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_suppliers: {
+        Row: {
+          contact: string | null
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          note: string | null
+          updated_at: string
+          venue_id: string
+        }
+        Insert: {
+          contact?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          note?: string | null
+          updated_at?: string
+          venue_id?: string
+        }
+        Update: {
+          contact?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          note?: string | null
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_suppliers_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       item_section_share: {
         Row: {
           computed_at: string
@@ -5229,6 +5413,78 @@ export type Database = {
           },
         ]
       }
+      stock_movements: {
+        Row: {
+          balance_base: number
+          created_at: string
+          created_by: string | null
+          id: number
+          ingredient_id: string
+          kind: string
+          note: string | null
+          order_item_id: string | null
+          person_label: string | null
+          quantity_base: number
+          reason_code: string | null
+          ref_id: string | null
+          ref_type: string | null
+          unit_cost_base: number
+          value_minor: number
+          venue_id: string
+        }
+        Insert: {
+          balance_base: number
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          ingredient_id: string
+          kind: string
+          note?: string | null
+          order_item_id?: string | null
+          person_label?: string | null
+          quantity_base: number
+          reason_code?: string | null
+          ref_id?: string | null
+          ref_type?: string | null
+          unit_cost_base?: number
+          value_minor?: number
+          venue_id?: string
+        }
+        Update: {
+          balance_base?: number
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          ingredient_id?: string
+          kind?: string
+          note?: string | null
+          order_item_id?: string | null
+          person_label?: string | null
+          quantity_base?: number
+          reason_code?: string | null
+          ref_id?: string | null
+          ref_type?: string | null
+          unit_cost_base?: number
+          value_minor?: number
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_movements_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "ingredients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movements_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       subcategories: {
         Row: {
           category_id: string
@@ -6323,8 +6579,20 @@ export type Database = {
         Args: { _daypart: Json; _idempotency_key: string }
         Returns: Json
       }
+      admin_save_ingredient: {
+        Args: { _idempotency_key: string; _ingredient: Json }
+        Returns: Json
+      }
+      admin_save_inventory_location: {
+        Args: { _idempotency_key: string; _location: Json }
+        Returns: Json
+      }
       admin_save_modifier_group: {
         Args: { _group: Json; _idempotency_key?: string }
+        Returns: Json
+      }
+      admin_save_supplier: {
+        Args: { _idempotency_key: string; _supplier: Json }
         Returns: Json
       }
       admin_set_item_modifier_groups: {
@@ -7792,6 +8060,46 @@ export type Database = {
         Args: { _at: string; _close: string; _open: string }
         Returns: boolean
       }
+      inv_admin_venue: { Args: never; Returns: string }
+      inv_ingredient_used_in: { Args: { _ingredient: string }; Returns: string }
+      inv_move: {
+        Args: {
+          _delta: number
+          _ingredient: string
+          _kind: string
+          _note: string
+          _order_item: string
+          _person: string
+          _reason_code: string
+          _ref_id: string
+          _ref_type: string
+          _unit_cost: number
+        }
+        Returns: number
+      }
+      inv_round_minor: { Args: { _minor: number }; Returns: number }
+      inv_settings_of: {
+        Args: { _venue: string }
+        Returns: {
+          cost_basis: string
+          sold_out_on_ingredient: boolean
+          updated_at: string
+          updated_by: string | null
+          venue_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "inventory_settings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      inv_to_base: {
+        Args: { _ingredient_unit: string; _quantity: number; _unit: string }
+        Returns: number
+      }
+      inv_unit_base: { Args: { _unit: string }; Returns: string }
+      inv_unit_factor: { Args: { _unit: string }; Returns: number }
       is_owner_or_scheduler: { Args: never; Returns: boolean }
       is_staff_member: { Args: never; Returns: boolean }
       is_super_admin: { Args: never; Returns: boolean }
