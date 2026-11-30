@@ -88,6 +88,9 @@ const MenuItemDetail = ({ item, onClose, onAdded, canOrder = true, unavailableLa
   const [notes, setNotes] = useState('');
   // Most dishes are ordered as they come, so the note field waits behind a link.
   const [notesOpen, setNotesOpen] = useState(false);
+  // Once the photo has scrolled away, the close button gets a bar of its own:
+  // floating on its own it passed over option rows and hid their prices.
+  const [scrolled, setScrolled] = useState(false);
   const notesRef = useRef<HTMLTextAreaElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
   const reduced = useReducedMotion();
@@ -253,18 +256,34 @@ const MenuItemDetail = ({ item, onClose, onAdded, canOrder = true, unavailableLa
           className="absolute top-0 inset-x-0 h-8 z-10 touch-none cursor-grab sm:hidden"
           aria-hidden
         >
-          <div className="mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-white/80 shadow" />
+          <div className={`mx-auto mt-2.5 h-1.5 w-10 rounded-full shadow transition-colors ${scrolled ? 'bg-muted-foreground/30 shadow-none' : 'bg-white/80'}`} />
+        </div>
+
+        {/* The bar the dish scrolls under: its name stays in sight while the guest chooses options. */}
+        <div
+          aria-hidden
+          className={`pointer-events-none absolute inset-x-0 top-0 z-[5] flex h-[68px] items-end border-b border-border/70 bg-card pb-3 ps-6 pe-[4.5rem] transition-opacity duration-150 ${scrolled ? 'opacity-100' : 'opacity-0'}`}
+        >
+          <p className="truncate font-serif text-lg font-semibold leading-8 text-foreground">{localizedName}</p>
         </div>
 
         <button
           onClick={onClose}
-          className="absolute top-3 end-3 z-20 w-11 h-11 rounded-full bg-card/85 backdrop-blur flex items-center justify-center shadow-sm"
+          className={`absolute top-3 end-3 z-20 w-11 h-11 rounded-full flex items-center justify-center transition-colors ${scrolled ? 'bg-muted' : 'bg-card/85 backdrop-blur shadow-sm'}`}
           aria-label={t('close')}
         >
           <X className="w-5 h-5 text-foreground" aria-hidden />
         </button>
 
-        <div className="flex-1 overflow-y-auto overscroll-contain">
+        <div
+          className="flex-1 overflow-y-auto overscroll-contain"
+          onScroll={(e) => {
+            // The bar comes in as the photo leaves and the dish's own heading slides under it.
+            const photo = (e.currentTarget.firstElementChild as HTMLElement | null)?.offsetHeight ?? 160;
+            const past = e.currentTarget.scrollTop > photo - 8;
+            if (past !== scrolled) setScrolled(past);
+          }}
+        >
           {item.image_url ? (
             // Grows out of the list photo (CategoryPage's OpeningPhoto) on the sheet spring.
             <MotionConfig transition={springSheet}>

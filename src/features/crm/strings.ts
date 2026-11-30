@@ -37,6 +37,10 @@ export const CRM_STRINGS = {
     bs: '{venue} vaš broj koristi samo za brojanje pečata i poruke o njima. Za vaše podatke odgovara {venue}.',
     ar: 'يستخدم {venue} رقمك فقط لعدّ أختامك ومراسلتك بشأنها. {venue} مسؤول عن بياناتك.',
   },
+  // The channels by name: as a label ("E-mail: I want…") and inside a sentence ("Offers on e-mail").
+  channel_whatsapp: { en: 'WhatsApp', bs: 'WhatsApp', ar: 'واتساب' },
+  channel_email: { en: 'E-mail', bs: 'E-mail', ar: 'البريد الإلكتروني' },
+  channel_email_in: { en: 'e-mail', bs: 'e-mail', ar: 'البريد الإلكتروني' },
   privacy_link: { en: 'Privacy and your data', bs: 'Privatnost i vaši podaci', ar: 'الخصوصية وبياناتك' },
   optional_offers: { en: 'Optional, and you can change it any time:', bs: 'Neobavezno, i možete promijeniti kad god želite:', ar: 'اختياري، ويمكنك تغييره في أي وقت:' },
   email_label: { en: 'Your e-mail address', bs: 'Vaša e-mail adresa', ar: 'بريدك الإلكتروني' },
@@ -74,7 +78,7 @@ export const CRM_STRINGS = {
   // The stamp card
   card_title: { en: 'Your stamp card', bs: 'Vaša kartica s pečatima', ar: 'بطاقة أختامك' },
   card_progress: { en: '{stamps} of {n} stamps', bs: '{stamps} od {n} pečata', ar: '{stamps} من {n} أختام' },
-  card_left: { en: '{left} more for {reward}', bs: 'Još {left} do nagrade: {reward}', ar: 'تبقى {left} للحصول على {reward}' },
+  card_left: { en: '{left} more to your reward: {reward}', bs: 'Još {left} do nagrade: {reward}', ar: 'تبقى {left} للحصول على {reward}' },
   card_rules: {
     en: 'One stamp per paid visit from {min}, up to {cap} a day.',
     bs: 'Jedan pečat po plaćenoj posjeti od {min}, najviše {cap} dnevno.',

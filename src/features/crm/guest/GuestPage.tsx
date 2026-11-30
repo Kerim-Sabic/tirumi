@@ -31,7 +31,9 @@ import { allGuestTokens, forgetGuestToken, fromBirthdayMd, guestToken, shortDate
 import { useCrmText } from '../strings';
 
 const panel = 'rounded-3xl border border-border/70 bg-card p-4 shadow-[0_1px_2px_rgba(20,30,25,0.04)]';
-const CHANNEL: Record<ConsentChannel, string> = { whatsapp: 'WhatsApp', email: 'e-mail', viber: 'Viber', sms: 'SMS' };
+/** A channel's name inside a sentence, in the guest's language (Viber and SMS read the same in all three). */
+const channelName = (ct: ReturnType<typeof useCrmText>, channel: ConsentChannel): string =>
+  channel === 'whatsapp' ? ct('channel_whatsapp') : channel === 'email' ? ct('channel_email_in') : channel === 'viber' ? 'Viber' : 'SMS';
 const LANGS: { id: Locale; label: string }[] = [{ id: 'bs', label: 'Bosanski' }, { id: 'en', label: 'English' }, { id: 'ar', label: 'العربية' }];
 
 function Details({ page, token, onSaved }: { page: GuestPageData; token: string; onSaved: (p: GuestPageData) => void }) {
@@ -105,8 +107,8 @@ function Details({ page, token, onSaved }: { page: GuestPageData; token: string;
       </div>
       {g.email && !g.email_verified && (
         <div className="flex gap-2">
-          <Input value={emailCode} onChange={(e) => setEmailCode(e.target.value.toUpperCase())} placeholder={ct('email_code_label')}
-            aria-label={ct('email_code_label')} dir="ltr" maxLength={6} className="h-11 min-w-0 flex-1 rounded-xl font-mono uppercase" />
+          <Input value={emailCode} onChange={(e) => setEmailCode(e.target.value.toUpperCase())} placeholder={ct('code_placeholder')}
+            aria-label={ct('email_code_label')} dir="ltr" maxLength={6} className="h-11 min-w-0 flex-1 rounded-xl font-mono uppercase placeholder:font-sans placeholder:normal-case" />
           <Button type="button" variant="outline" onClick={confirmEmail} disabled={emailCode.length !== 6} className="h-11 shrink-0 rounded-xl">{ct('email_code_confirm')}</Button>
         </div>
       )}
@@ -159,9 +161,9 @@ function Choices({ page, token, onChanged, unsubscribe }: { page: GuestPageData;
         return (
           <div key={channel} className="py-2">
             <label className="flex min-h-[44px] items-center justify-between gap-3">
-              <span className="text-sm font-medium">{ct('offers_on', { channel: CHANNEL[channel] })}</span>
+              <span className="text-sm font-medium">{ct('offers_on', { channel: channelName(ct, channel) })}</span>
               {busy === channel ? <Loader2 className="h-4 w-4 animate-spin" /> : (
-                <Switch checked={on} onCheckedChange={(v) => void set(channel, v)} aria-label={ct('offers_on', { channel: CHANNEL[channel] })}
+                <Switch checked={on} onCheckedChange={(v) => void set(channel, v)} aria-label={ct('offers_on', { channel: channelName(ct, channel) })}
                   disabled={!on && (!text || (channel === 'email' && !page.guest?.email))} data-consent-switch={channel} />
               )}
             </label>
@@ -228,6 +230,12 @@ export default function GuestPage() {
   };
 
   const loyalty = page?.loyalty;
+  // A page with nothing on it still says where to go next.
+  const backToMenu = (
+    <Link to={menuHome(null, venue.slug)} className="flex h-12 w-full items-center justify-center rounded-2xl border border-border/70 bg-card text-sm font-semibold text-foreground hover:bg-muted">
+      {ct('back_to_menu')}
+    </Link>
+  );
   return (
     <div className="min-h-screen bg-background pb-16">
       <div className="sticky top-0 z-30 glass">
@@ -240,11 +248,17 @@ export default function GuestPage() {
       </div>
       <main className="mx-auto max-w-2xl space-y-3 px-4 pt-3">
         {deleted || !token ? (
-          <p className={`${panel} text-sm text-muted-foreground`}>{deleted ? ct('deleted') : ct('page_no_card')}</p>
+          <>
+            <p className={`${panel} text-sm text-muted-foreground`}>{deleted ? ct('deleted') : ct('page_no_card')}</p>
+            {backToMenu}
+          </>
         ) : query.isLoading ? (
           <div className="space-y-3"><Skeleton className="h-28 rounded-3xl" /><Skeleton className="h-48 rounded-3xl" /></div>
         ) : query.error ? (
-          <p className={`${panel} text-sm text-muted-foreground`}>{ct('page_no_card')}</p>
+          <>
+            <p className={`${panel} text-sm text-muted-foreground`}>{ct('page_no_card')}</p>
+            {backToMenu}
+          </>
         ) : page && !page.verified ? (
           <p className={`${panel} text-sm text-muted-foreground`}>{ct('page_unverified')}</p>
         ) : page ? (
@@ -252,7 +266,7 @@ export default function GuestPage() {
             <p className="px-1 text-sm text-muted-foreground">{ct('page_intro', { venue: page.venue_name })}</p>
             {unsubscribe && !page.consents?.[unsubscribe]?.marketing && (
               <p className="rounded-2xl bg-primary/10 px-4 py-3 text-sm font-medium text-foreground" role="status">
-                {ct('unsubscribed_banner', { channel: CHANNEL[unsubscribe] })}
+                {ct('unsubscribed_banner', { channel: channelName(ct, unsubscribe) })}
               </p>
             )}
             {loyalty && (
@@ -288,8 +302,8 @@ export default function GuestPage() {
               <ul className="mt-2 space-y-1.5 text-sm">
                 {(page.consent_history ?? []).map((h, i) => (
                   <li key={i} className="flex flex-wrap justify-between gap-x-3">
-                    <span>{h.purpose === 'marketing' ? ct('offers_on', { channel: CHANNEL[h.channel] }) : ct('stamps_on')}: <strong className="font-medium">{h.action === 'granted' ? ct('granted') : ct('withdrawn')}</strong></span>
-                    <span className="text-muted-foreground tabular-nums">{shortDate(h.occurred_at, locale)} · v{h.text_version}</span>
+                    <span>{h.purpose === 'marketing' ? ct('offers_on', { channel: channelName(ct, h.channel) }) : ct('stamps_on')}: <strong className="font-medium">{h.action === 'granted' ? ct('granted') : ct('withdrawn')}</strong></span>
+                    <span className="ms-auto text-muted-foreground tabular-nums">{shortDate(h.occurred_at, locale)} · v{h.text_version}</span>
                   </li>
                 ))}
               </ul>
@@ -313,8 +327,8 @@ export default function GuestPage() {
                       <AlertDialogDescription>{ct('delete_confirm')}</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel className="rounded-xl">{ct('cancel')}</AlertDialogCancel>
-                      <AlertDialogAction onClick={erase} disabled={deleting} className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                      <AlertDialogCancel className="h-11 rounded-xl">{ct('cancel')}</AlertDialogCancel>
+                      <AlertDialogAction onClick={erase} disabled={deleting} className="h-11 rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90">
                         {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : ct('delete_yes')}
                       </AlertDialogAction>
                     </AlertDialogFooter>

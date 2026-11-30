@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect, seedSession } from './fixtures';
-import { TOKEN, WA, installCrmStubs, type CrmStub } from './c-crm-fixtures';
+import { TEXTS, TOKEN, installCrmStubs, type CrmStub } from './c-crm-fixtures';
 
 /**
  * The guest card (phase 1, workstream C), end to end on the guest's phone.
@@ -44,7 +44,10 @@ test.describe('guest card on the guest phone', () => {
     const boxes = card.getByRole('checkbox');
     await expect(boxes).toHaveCount(2);
     for (const b of await boxes.all()) await expect(b).toHaveAttribute('aria-checked', 'false');
-    await expect(card.getByText(/putem WhatsAppa\. Imam najmanje 16 godina/)).toBeVisible();
+    // This run's guest reads English: the wording, and the reward's name, are the English ones.
+    await expect(card.getByText(/on WhatsApp\. I am 16 or older/)).toBeVisible();
+    await expect(card).toContainText('A free coffee after 5 visits.');
+    await expect(card).not.toContainText(/Želim|Besplatna/);
 
     await card.getByRole('textbox').first().fill('061 000 020');
     await card.locator('[data-consent-channel="whatsapp"]').click();
@@ -56,13 +59,41 @@ test.describe('guest card on the guest phone', () => {
     expect(calls(s, 'crm_join')[0].body).toMatchObject({ _phone: '061 000 020', _session_id: 'session-1', _token: 'sess-token-7' });
     const grants = calls(s, 'crm_grant_consent');
     expect(grants).toHaveLength(1);
-    expect(grants[0].body).toMatchObject({ _channel: 'whatsapp', _purpose: 'marketing', _text_id: WA.id, _guest_token: TOKEN, _age_confirmed: true });
+    expect(grants[0].body).toMatchObject({ _channel: 'whatsapp', _purpose: 'marketing', _text_id: TEXTS.en.whatsapp.id, _guest_token: TOKEN, _age_confirmed: true });
 
     // The guest's WhatsApp message arrives (the webhook): the card appears on its own.
     s.member = { verified: true, stamps: 2, rewards: [], marketing: true };
     await expect(page.locator('[data-crm-card]')).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('[data-crm-card]')).toContainText(/2 (of|od) 6/);
   });
+
+  for (const [lang, wording, reward, join] of [
+    ['bs', /putem WhatsAppa\. Imam najmanje 16 godina/, 'Besplatna kafa nakon 5 posjeta.', 'Pridruži se'],
+    ['ar', /عبر واتساب\. عمري 16 عامًا أو أكثر/, 'A free coffee بعد 5 زيارات.', 'انضم'],
+  ] as const) {
+    test(`in ${lang} the consent wording follows the guest's language, and the tick records that wording`, async ({ page }) => {
+      await page.addInitScript((l) => localStorage.setItem('zb-lang', l), lang);
+      s.joinOffered = true;
+      await page.goto('/menu/food');
+      await page.getByRole('button', { name: /^(Dodaj Garden Burger u narudžbu|أضف برغر الحديقة إلى الطلب)$/ }).first().click();
+      await page.goto('/cart');
+      await page.getByRole('button', { name: /Pošalji narudžbu|أرسل الطلب/ }).click();
+      const card = page.locator('[data-crm-join]');
+      await expect(card).toBeVisible();
+      await expect(page.locator('html')).toHaveAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+      await expect(card.getByText(wording)).toBeVisible();
+      // The reward's name stays as the restaurant wrote it; the sentence around it is the guest's language.
+      await expect(card).toContainText(reward);
+      await expect(card).not.toContainText(/I want to receive/);
+
+      await card.getByRole('textbox').first().fill('061 000 020');
+      await card.locator('[data-consent-channel="whatsapp"]').click();
+      await card.getByRole('button', { name: join, exact: true }).click();
+      await expect(page.locator('[data-crm-confirm]')).toBeVisible();
+      expect(calls(s, 'crm_join')[0].body).toMatchObject({ _language: lang });
+      expect(calls(s, 'crm_grant_consent')[0].body).toMatchObject({ _channel: 'whatsapp', _purpose: 'marketing', _text_id: TEXTS[lang].whatsapp.id });
+    });
+  }
 
   test('joining with every box unticked records no consent at all', async ({ page }) => {
     s.joinOffered = true;

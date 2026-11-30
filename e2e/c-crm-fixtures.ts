@@ -3,9 +3,34 @@ import type { Page, Route } from '@playwright/test';
 /** Stubs of the guest card's calls (workstream C) for the e2e suite; shapes follow src/features/crm/api.ts. */
 
 export const TOKEN = 'b'.repeat(64);
-export const WA = { id: 'text-wa-1', body: 'Želim primati ponude i novosti od Zelena Bašta putem WhatsAppa. Imam najmanje 16 godina.', version: 1, legal_review_pending: true };
-export const MAIL = { id: 'text-mail-1', body: 'Želim primati ponude i novosti od Zelena Bašta e-mailom. Imam najmanje 16 godina.', version: 1, legal_review_pending: true };
-export const LOYALTY = { stamps_required: 6, head_start: 1, min_order_minor: 300, reward_kind: 'item', reward_amount_minor: 0, daily_cap: 2, reward_label: 'Besplatna kafa', currency: 'BAM' };
+/**
+ * The consent wording per language, as the baseline publishes it (20261205000100_c_crm_schema.sql)
+ * with the venue's name filled in. Each language is its own text row with its own id: the id a
+ * tick records says which wording, in which language, the guest was shown.
+ */
+export type Lang = 'en' | 'bs' | 'ar';
+const text = (id: string, body: string) => ({ id, body, version: 1, legal_review_pending: true });
+export const TEXTS: Record<Lang, { whatsapp: ReturnType<typeof text>; email: ReturnType<typeof text> }> = {
+  bs: {
+    whatsapp: text('text-wa-bs-1', 'Želim primati ponude i novosti od Zelena Bašta putem WhatsAppa. Imam najmanje 16 godina. Saglasnost mogu povući u svakom trenutku odgovorom STOP ili na svojoj stranici gosta.'),
+    email: text('text-mail-bs-1', 'Želim primati ponude i novosti od Zelena Bašta e-mailom. Imam najmanje 16 godina. Saglasnost mogu povući u svakom trenutku putem linka u svakom e-mailu ili na svojoj stranici gosta.'),
+  },
+  en: {
+    whatsapp: text('text-wa-en-1', 'I want to receive offers and news from Zelena Bašta on WhatsApp. I am 16 or older. I can withdraw at any time by replying STOP or on my guest page.'),
+    email: text('text-mail-en-1', 'I want to receive offers and news from Zelena Bašta by e-mail. I am 16 or older. I can withdraw at any time with the link in every e-mail or on my guest page.'),
+  },
+  ar: {
+    whatsapp: text('text-wa-ar-1', 'أرغب في تلقي العروض والأخبار من Zelena Bašta عبر واتساب. عمري 16 عامًا أو أكثر. يمكنني سحب موافقتي في أي وقت بالرد بكلمة STOP أو من صفحتي كضيف.'),
+    email: text('text-mail-ar-1', 'أرغب في تلقي العروض والأخبار من Zelena Bašta عبر البريد الإلكتروني. عمري 16 عامًا أو أكثر. يمكنني سحب موافقتي في أي وقت عبر الرابط في كل رسالة أو من صفحتي كضيف.'),
+  },
+};
+export const WA = TEXTS.bs.whatsapp;
+export const MAIL = TEXTS.bs.email;
+/** The reward's name is the venue's own: it wrote one in English and one in Bosnian (loyalty_programs.reward_label, reward_label_bs). */
+const loyalty = (lang: Lang) => ({ stamps_required: 6, head_start: 1, min_order_minor: 300, reward_kind: 'item', reward_amount_minor: 0, daily_cap: 2, reward_label: lang === 'bs' ? 'Besplatna kafa' : 'A free coffee', currency: 'BAM' });
+export const LOYALTY = loyalty('bs');
+/** The language a call asks for, the way crm_guest_state reads _language: Bosnian when none is named. */
+const langOf = (body: Record<string, unknown>): Lang => (body._language === 'en' || body._language === 'ar' ? body._language : 'bs');
 
 export interface CrmStub {
   member: null | { verified: boolean; stamps: number; rewards: { id: string; expires_at: string; code: string | null; code_expires_at: string | null }[]; marketing: boolean };
@@ -16,11 +41,11 @@ export interface CrmStub {
 const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
-function guestState(s: CrmStub) {
+function guestState(s: CrmStub, lang: Lang = 'bs') {
   return {
-    enabled: true, venue_name: 'Zelena Bašta', currency: 'BAM', join_offered: s.joinOffered && !s.member, loyalty: LOYALTY,
+    enabled: true, venue_name: 'Zelena Bašta', currency: 'BAM', join_offered: s.joinOffered && !s.member, loyalty: loyalty(lang),
     codes_enabled: true, channels: ['whatsapp', 'email'], whatsapp_number: '38761000999',
-    texts: { marketing: { whatsapp: WA, email: MAIL }, service: null },
+    texts: { marketing: TEXTS[lang], service: null },
     member: s.member && {
       guest_id: 'guest-1', first_name: s.member.verified ? 'Amina' : null, language: 'bs', verified: s.member.verified,
       stamps: s.member.verified ? s.member.stamps : null, rewards: s.member.verified ? s.member.rewards : [],
@@ -48,7 +73,7 @@ export async function installCrmStubs(page: Page, s: CrmStub) {
     const body = (route.request().postDataJSON() ?? {}) as Record<string, unknown>;
     s.calls.push({ fn, body });
     switch (fn) {
-      case 'crm_guest_state': return json(route, guestState(s));
+      case 'crm_guest_state': return json(route, guestState(s, langOf(body)));
       case 'crm_join':
         s.member = { verified: false, stamps: 0, rewards: [], marketing: false };
         return json(route, { guest_id: 'guest-1', guest_token: TOKEN, existing: false, verified: false, verification: guestState(s).member!.verification });

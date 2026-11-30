@@ -17,9 +17,9 @@ import { useLanguageStore } from '@/lib/i18n';
 import { useCartStore } from '@/lib/cart-store';
 import { grantConsent, joinGuest, type GuestCrmState, type MarketingChannel } from '../api';
 import { plausibleEmail, plausiblePhone, rewardWords } from '../guest-model';
-import { useCrmText } from '../strings';
+import { useCrmText, type CrmStringKey } from '../strings';
 
-const CHANNEL_NAME: Record<MarketingChannel, string> = { whatsapp: 'WhatsApp', email: 'E-mail' };
+const CHANNEL_NAME = { whatsapp: 'channel_whatsapp', email: 'channel_email' } as const satisfies Record<MarketingChannel, CrmStringKey>;
 
 export default function JoinCard({ state, sessionId, sessionToken, onJoined, onDismiss }: {
   state: GuestCrmState;
@@ -118,7 +118,7 @@ export default function JoinCard({ state, sessionId, sessionToken, onJoined, onD
                       data-consent-channel={channel}
                     />
                     <label htmlFor={id} className="min-w-0 cursor-pointer text-sm leading-snug text-foreground">
-                      <span className="font-medium">{CHANNEL_NAME[channel]}:</span> {text.body}
+                      <span className="font-medium">{ct(CHANNEL_NAME[channel])}:</span> {text.body}
                     </label>
                   </div>
                   {channel === 'email' && ticked.email && (
