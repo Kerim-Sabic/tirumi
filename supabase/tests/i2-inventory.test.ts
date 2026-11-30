@@ -10,7 +10,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 // @ts-expect-error -- plain JS harness, no types needed
 import { createTestDatabase } from '../../scripts/db-harness.mjs';
 import {
-  BURGER, CAKE, EGGS, MANAGER, OTHER_MANAGER, OTHER_VENUE, SOUP, STEW, VENUE, WAITER, as, audits, key, seedMenuTime, type Db,
+  BURGER, CAKE, EGGS, MANAGER, OTHER_DISH, OTHER_MANAGER, SOUP, STEW, VENUE, WAITER, as, audits, key, seedMenuTime, type Db,
 } from './d-harness';
 
 let db: Db;
@@ -21,7 +21,7 @@ beforeEach(async () => {
   await seedMenuTime(db);
   await db.exec(`
     TRUNCATE public.stock_movements, public.ingredients, public.inventory_suppliers, public.inventory_locations,
-             public.inventory_settings RESTART IDENTITY CASCADE;
+             public.inventory_settings, public.modifier_groups RESTART IDENTITY CASCADE;
     SELECT set_config('request.headers', '', false);`);
 });
 
@@ -201,4 +201,196 @@ describe('ingredients, units, locations, suppliers', () => {
   });
 });
 
-void [BURGER, CAKE, EGGS, SOUP, STEW, OTHER_VENUE];
+
+// ================================================================ slice 2
+
+interface RecipeLine { ingredient_id: string; quantity: number; unit: string; waste_pct?: number; replaces_ingredient_id?: string }
+interface Recipe { menu_item_id: string; portions: string; food_cost: string | null; food_cost_source: string; cost_minor: number | null;
+  lines: { ingredient_id: string; quantity: string; unit: string; waste_pct: string }[]; replayed?: boolean }
+
+const saveRecipe = (who: string | null, dishId: string, lines: RecipeLine[], extra: Record<string, unknown> = {}, k = key()) =>
+  as<Recipe>(db, who, `SELECT public.admin_save_recipe($1::jsonb, $2) AS r`, [JSON.stringify({ menu_item_id: dishId, lines, ...extra }), k]);
+const saveOptionRecipe = (who: string | null, option: string, lines: RecipeLine[], k = key()) =>
+  as<{ option_id: string; lines: unknown[]; replayed?: boolean }>(db, who, `SELECT public.admin_save_option_recipe($1::jsonb, $2) AS r`,
+    [JSON.stringify({ option_id: option, lines }), k]);
+const dish = async (id: string) =>
+  (await db.query<{ food_cost: string | null; source: string }>(
+    `SELECT food_cost::text AS food_cost, food_cost_source AS source FROM public.menu_items WHERE id = $1`, [id])).rows[0];
+const usage = async (dishId: string, options: unknown) =>
+  Object.fromEntries((await db.query<{ ingredient_id: string; q: string }>(
+    `SELECT ingredient_id, qty_base::text AS q FROM public.inv_line_usage($1, $2::jsonb)`, [dishId, JSON.stringify(options)])).rows
+    .map((r) => [r.ingredient_id, num(r.q)]));
+
+/** A latte-like dish: coffee and milk, with a Milk group (cow milk by default, oat milk replacing it) and an extra shot. */
+async function coffeeMenu() {
+  const coffee = await newIngredient('Coffee beans', 'kg', 3500);      // 3.5 minor a gram
+  const cow = await newIngredient('Cow milk', 'l', 180);               // 0.18 a ml
+  const oat = await newIngredient('Oat milk', 'l', 330);               // 0.33 a ml
+  const ids = { group: 'a1000000-0000-4000-8000-000000000001', cowOpt: 'a1000000-0000-4000-8000-000000000011',
+                oatOpt: 'a1000000-0000-4000-8000-000000000012', extras: 'a1000000-0000-4000-8000-000000000002',
+                shotOpt: 'a1000000-0000-4000-8000-000000000021' };
+  await db.exec(`
+    INSERT INTO public.modifier_groups(id, venue_id, name, min_select, max_select, sort_order) VALUES
+      ('${ids.group}', '${VENUE}', 'Milk', 1, 1, 1), ('${ids.extras}', '${VENUE}', 'Extras', 0, 3, 2);
+    INSERT INTO public.modifier_options(id, group_id, venue_id, name, is_default, max_quantity, sort_order) VALUES
+      ('${ids.cowOpt}', '${ids.group}', '${VENUE}', 'Cow milk', true, 1, 1),
+      ('${ids.oatOpt}', '${ids.group}', '${VENUE}', 'Oat milk', false, 1, 2),
+      ('${ids.shotOpt}', '${ids.extras}', '${VENUE}', 'Extra shot', false, 2, 1);
+    INSERT INTO public.menu_item_modifier_groups(menu_item_id, group_id, venue_id) VALUES
+      ('${STEW}', '${ids.group}', '${VENUE}'), ('${STEW}', '${ids.extras}', '${VENUE}');`);
+  return { coffee, cow, oat, ...ids };
+}
+
+describe('recipes and the food cost they give a dish', () => {
+  it('computes a dish\'s cost from its recipe at the average cost, with waste, and writes it to the dish as computed', async () => {
+    const beef = await newIngredient('Beef', 'kg', 2000);              // 2 minor a gram
+    const bun = await newIngredient('Bun', 'piece', 40);
+    const lettuce = await newIngredient('Lettuce', 'kg', 400);         // 0.4 a gram
+    expect(await dish(BURGER)).toEqual({ food_cost: null, source: 'manual' });
+    const k = key();
+    const r = await saveRecipe(MANAGER, BURGER, [
+      { ingredient_id: beef, quantity: 150, unit: 'g' },
+      { ingredient_id: bun, quantity: 1, unit: 'piece' },
+      { ingredient_id: lettuce, quantity: 30, unit: 'g', waste_pct: 25 },   // 30 g left after 25 % waste: 40 g bought
+    ], {}, k);
+    expect(r.error).toBeNull();
+    // 150 x 2 + 40 + 40 x 0.4 = 356 minor
+    expect(r.data).toMatchObject({ cost_minor: 356, food_cost: 3.56, food_cost_source: 'recipe', portions: 1 });
+    expect(await dish(BURGER)).toEqual({ food_cost: '3.56', source: 'recipe' });
+    expect(r.data!.lines.map((l) => [l.unit, num(l.quantity)])).toEqual([['g', 150], ['piece', 1], ['g', 30]]);
+
+    const audit = await audits(db, 'recipe.saved');
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({ entity_id: BURGER, correlation_id: k, actor_user_id: MANAGER, venue_id: VENUE });
+    expect((await saveRecipe(MANAGER, BURGER, [{ ingredient_id: beef, quantity: 150, unit: 'g' }], {}, k)).error?.message).toBe('idempotency_conflict');
+    expect((await saveRecipe(MANAGER, BURGER, r.data!.lines.map((l) => ({ ingredient_id: l.ingredient_id, quantity: num(l.quantity), unit: l.unit, waste_pct: num(l.waste_pct) })), {}, k)).data)
+      .toMatchObject({ replayed: true });
+  });
+
+  it('divides a batch recipe by its yield, and converts the units a line is typed in', async () => {
+    const stock = await newIngredient('Veg stock', 'l', 300);          // 0.3 a ml
+    const carrot = await newIngredient('Carrots', 'kg', 150);          // 0.15 a gram
+    const r = await saveRecipe(MANAGER, SOUP, [
+      { ingredient_id: stock, quantity: 5, unit: 'l' },                // 5000 ml x 0.3 = 1500
+      { ingredient_id: carrot, quantity: 1, unit: 'kg' },              // 1000 g x 0.15 = 150
+    ], { portions: 20, note: 'A pot for the day' });
+    expect(r.data).toMatchObject({ portions: 20, cost_minor: 83 });
+    expect(await dish(SOUP)).toEqual({ food_cost: '0.83', source: 'recipe' });   // (1500 + 150) / 20 = 82.5 minor
+    expect(await usage(SOUP, [])).toEqual({ [stock]: 250, [carrot]: 50 });       // one portion: 250 ml, 50 g
+  });
+
+  it('options add or replace lines: oat milk replaces cow milk, an extra shot adds coffee', async () => {
+    const m = await coffeeMenu();
+    await saveRecipe(MANAGER, STEW, [
+      { ingredient_id: m.coffee, quantity: 9, unit: 'g' },
+      { ingredient_id: m.cow, quantity: 200, unit: 'ml' },
+    ]);
+    expect((await saveOptionRecipe(MANAGER, m.oatOpt, [{ ingredient_id: m.oat, quantity: 200, unit: 'ml', replaces_ingredient_id: m.cow }])).error).toBeNull();
+    expect((await saveOptionRecipe(MANAGER, m.shotOpt, [{ ingredient_id: m.coffee, quantity: 7, unit: 'g' }])).error).toBeNull();
+
+    expect(await usage(STEW, [])).toEqual({ [m.coffee]: 9, [m.cow]: 200 });
+    expect(await usage(STEW, [{ option_id: m.oatOpt, quantity: 1 }])).toEqual({ [m.coffee]: 9, [m.oat]: 200 });
+    expect(await usage(STEW, [{ option_id: m.cowOpt, quantity: 1 }, { option_id: m.shotOpt, quantity: 2 }])).toEqual({ [m.coffee]: 23, [m.cow]: 200 });
+    expect(await usage(STEW, [{ option_id: m.oatOpt, quantity: 1 }, { option_id: m.shotOpt, quantity: 1 }])).toEqual({ [m.coffee]: 16, [m.oat]: 200 });
+    // The dish as it comes: coffee 9 x 3.5 + cow milk 200 x 0.18 = 31.5 + 36 = 67.5 minor
+    expect(await dish(STEW)).toEqual({ food_cost: '0.68', source: 'recipe' });
+    expect((await audits(db, 'option_recipe.saved'))).toHaveLength(2);
+  });
+
+  it('an option with a recipe of its own changes the cost of a dish that comes with it by default', async () => {
+    const m = await coffeeMenu();
+    await saveRecipe(MANAGER, STEW, [{ ingredient_id: m.coffee, quantity: 9, unit: 'g' }]);
+    expect(await dish(STEW)).toEqual({ food_cost: '0.32', source: 'recipe' });     // 31.5 minor
+    // The default milk (cow) is an option line this time.
+    await saveOptionRecipe(MANAGER, m.cowOpt, [{ ingredient_id: m.cow, quantity: 150, unit: 'ml' }]);
+    expect(await dish(STEW)).toEqual({ food_cost: '0.59', source: 'recipe' });     // 31.5 + 27 = 58.5
+    expect(await usage(STEW, [{ option_id: m.cowOpt, quantity: 1 }])).toEqual({ [m.coffee]: 9, [m.cow]: 150 });
+    // An ingredient used by an option or a dish cannot be switched off.
+    expect((await saveIngredient(MANAGER, { id: m.cow, name: 'Cow milk', unit: 'l', is_active: false })).error?.message).toMatch(/It is in a recipe \(Cow milk\)/);
+    expect((await saveIngredient(MANAGER, { id: m.coffee, name: 'Coffee beans', unit: 'kg', is_active: false })).error?.message).toMatch(/It is in a recipe \(Bosnian Pot\)/);
+  });
+
+  it('follows the average cost: a new price changes the dishes that use it', async () => {
+    const beef = await newIngredient('Beef', 'kg', 2000);
+    await saveRecipe(MANAGER, BURGER, [{ ingredient_id: beef, quantity: 100, unit: 'g' }]);
+    expect(await dish(BURGER)).toEqual({ food_cost: '2.00', source: 'recipe' });
+    await saveIngredient(MANAGER, { id: beef, name: 'Beef', unit: 'kg', cost_minor: 2400 });
+    expect(await dish(BURGER)).toEqual({ food_cost: '2.40', source: 'recipe' });
+  });
+
+  it('keeps a typed cost where there is no recipe, refuses to type over a computed one, and lets a removed recipe leave its last cost', async () => {
+    await db.exec(`UPDATE public.menu_items SET food_cost = 4.10 WHERE id = '${EGGS}'`);
+    expect(await dish(EGGS)).toEqual({ food_cost: '4.10', source: 'manual' });
+    const sugar = await newIngredient('Sugar', 'kg', 200);
+    await saveRecipe(MANAGER, CAKE, [{ ingredient_id: sugar, quantity: 50, unit: 'g' }]);
+    expect(await dish(EGGS)).toEqual({ food_cost: '4.10', source: 'manual' });     // an unrelated dish is not touched
+    expect(await dish(CAKE)).toEqual({ food_cost: '0.10', source: 'recipe' });
+    await expect(db.query(`UPDATE public.menu_items SET food_cost = 9 WHERE id = '${CAKE}'`)).rejects.toThrow(/comes from its recipe/);
+    // Saved again with the same value (the dish editor sends the whole row): fine.
+    await db.exec(`UPDATE public.menu_items SET food_cost = 0.10, name = name WHERE id = '${CAKE}'`);
+    // The source cannot be switched by hand.
+    await db.exec(`UPDATE public.menu_items SET food_cost_source = 'manual' WHERE id = '${CAKE}'`);
+    expect(await dish(CAKE)).toEqual({ food_cost: '0.10', source: 'recipe' });
+    // No lines: the recipe goes, the cost stays as a typed one.
+    const gone = await saveRecipe(MANAGER, CAKE, []);
+    expect(gone.data).toMatchObject({ cost_minor: null, food_cost_source: 'manual', lines: [] });
+    expect(await dish(CAKE)).toEqual({ food_cost: '0.10', source: 'manual' });
+    await db.exec(`UPDATE public.menu_items SET food_cost = 0.20 WHERE id = '${CAKE}'`);
+    expect(await dish(CAKE)).toEqual({ food_cost: '0.20', source: 'manual' });
+  });
+
+  it('is menu engineering\'s cost: a computed cost is a real one, not an estimate', async () => {
+    const beef = await newIngredient('Beef', 'kg', 2000);
+    const margin = async () => {
+      await db.query(`SELECT set_config('tirumi.venue', $1, false)`, [VENUE]);
+      return (await db.query<{ unit_cost: string; cost_estimated: boolean }>(
+        `SELECT unit_cost::text, cost_estimated FROM public.menu_unit_margins() WHERE item_id = $1`, [BURGER])).rows[0];
+    };
+    expect((await margin()).cost_estimated).toBe(true);
+    await saveRecipe(MANAGER, BURGER, [{ ingredient_id: beef, quantity: 150, unit: 'g' }]);
+    expect(await margin()).toEqual({ unit_cost: '3.00', cost_estimated: false });
+    await db.query(`SELECT set_config('tirumi.venue', $1, false)`, [VENUE]);
+    expect((await db.query<{ cov: { with_cost: number } }>(`SELECT public.food_cost_coverage() AS cov`)).rows[0].cov.with_cost).toBe(1);
+  });
+
+  it('refuses what a person could get wrong, naming the ingredient', async () => {
+    const beef = await newIngredient('Beef', 'kg', 2000);
+    const theirs = (await saveIngredient(OTHER_MANAGER, { name: 'Their beef', unit: 'kg' })).data!.id;
+    const bad = async (lines: RecipeLine[], extra: Record<string, unknown> = {}) => (await saveRecipe(MANAGER, BURGER, lines, extra)).error?.message;
+    expect(await bad([{ ingredient_id: beef, quantity: 100, unit: 'ml' }])).toMatch(/Cannot use ml for an ingredient counted in kg/);
+    expect(await bad([{ ingredient_id: beef, quantity: 0, unit: 'g' }])).toMatch(/Beef: the quantity must be more than zero/);
+    expect(await bad([{ ingredient_id: beef, quantity: 100, unit: 'g', waste_pct: 95 }])).toMatch(/Beef: waste must be between 0 and 90/);
+    expect(await bad([{ ingredient_id: beef, quantity: 1, unit: 'g' }, { ingredient_id: beef, quantity: 2, unit: 'g' }])).toMatch(/Beef: it is in this recipe twice/);
+    expect(await bad([{ ingredient_id: theirs, quantity: 1, unit: 'g' }])).toMatch(/Line 1: pick an ingredient from your list/);
+    expect(await bad([{ ingredient_id: beef, quantity: 1, unit: 'g' }], { portions: 0 })).toMatch(/between 0 and 1000 portions/);
+    expect((await saveRecipe(MANAGER, OTHER_DISH, [{ ingredient_id: beef, quantity: 1, unit: 'g' }])).error?.message).toMatch(/Dish not found/);
+    expect((await saveOptionRecipe(MANAGER, 'a1000000-0000-4000-8000-0000000000ff', [])).error?.message).toMatch(/Option not found/);
+    // Nothing was written by any of them.
+    expect((await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM public.recipe_lines`)).rows[0].n).toBe(0);
+  });
+
+  it('is for this restaurant\'s managers only, and reads as a list of dishes with their cost share', async () => {
+    const beef = await newIngredient('Beef', 'kg', 2000);
+    const lines = [{ ingredient_id: beef, quantity: 100, unit: 'g' }];
+    expect((await saveRecipe(WAITER, BURGER, lines)).error?.message).toMatch(/Only a manager of this restaurant/);
+    expect((await saveRecipe(null, BURGER, lines)).error?.message).toMatch(/Sign in first/);
+    expect((await saveRecipe(OTHER_MANAGER, BURGER, lines)).error?.message).toMatch(/Dish not found/);
+    for (const sql of [`SELECT public.admin_save_recipe('{}'::jsonb, 'anon-key-0010')`, `SELECT public.admin_save_option_recipe('{}'::jsonb, 'anon-key-0011')`,
+                       `SELECT public.admin_recipes_overview()`, `SELECT public.inv_line_usage('${BURGER}', '[]'::jsonb)`]) {
+      await db.exec('SET ROLE anon');
+      try { await expect(db.query(sql)).rejects.toThrow(/permission denied/); } finally { await db.exec('RESET ROLE'); }
+    }
+    await saveRecipe(MANAGER, BURGER, lines);                       // 2.00 KM
+    await db.exec(`UPDATE public.menu_items SET price = 18.50, tax_rate_bp = 1700 WHERE id = '${BURGER}'`);
+    const o = await as<{ currency: string; dishes: { menu_item_id: string; name: string; category: string; section: string; has_recipe: boolean;
+      lines: number; food_cost: number | null; food_cost_source: string; net_price: number; cost_pct: number | null }[] }>(db, MANAGER, `SELECT public.admin_recipes_overview() AS r`);
+    expect(o.error).toBeNull();
+    expect(o.data!.currency).toBe('BAM');
+    const row = o.data!.dishes.find((d) => d.menu_item_id === BURGER)!;
+    // 18.50 with 17 % VAT is 15.81 without it; 2.00 / 15.81 = 12.6 %
+    expect(row).toMatchObject({ name: 'House Burger', category: 'Food', section: 'Kitchen', has_recipe: true, lines: 1, food_cost: 2, food_cost_source: 'recipe', net_price: 15.81, cost_pct: 12.6 });
+    expect(o.data!.dishes.find((d) => d.menu_item_id === EGGS)).toMatchObject({ has_recipe: false, lines: 0, food_cost: null, cost_pct: null });
+    expect(o.data!.dishes.some((d) => d.menu_item_id === OTHER_DISH)).toBe(false);
+    expect((await as(db, WAITER, `SELECT public.admin_recipes_overview() AS r`)).error?.message).toMatch(/Only a manager/);
+  });
+});
