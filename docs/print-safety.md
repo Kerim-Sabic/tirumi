@@ -113,7 +113,7 @@ and what needs attention.
 | Where | What |
 |---|---|
 | Kitchen display, waiter's phone, admin (slot `staff.print-alert`) | The persistent alert, the offline notice, the sound. Nothing is drawn while all is well. |
-| Lock screen (notify-staff, source `print_failures`) | "Ticket did not print · Table 5 #047": the table's waiter (or the waiters on shift) and the admin phones that have reservation alerts on, once. English, with a longer buzz. |
+| Lock screen (notify-staff, source `print_failures`) | "Ticket did not print · Table 5 · #047" (a take-away order, with no table, reads "Ticket did not print · #052"): the table's waiter (or the waiters on shift) and the admin phones that have reservation alerts on, once. English, with a longer buzz. |
 | Admin -> Setup -> Print safety | Health, settings, what needs attention. |
 | Admin dashboard (slot `admin.dashboard.cards`) | "Tickets that did not print today": the count, red while some still need a person. |
 | Audit log and events | `ticket.print_failed`, `ticket.print_rerouted`, `ticket.print_recovered`, `ticket.reprint_requested`, `print.failure_handled`, `print.printer_back`, `print.settings_changed`; events `print.failed`, `print.reprinted`, `print.recovered` (the outbox, for tills and webhooks). |

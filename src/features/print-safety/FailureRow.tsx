@@ -23,7 +23,9 @@ export default function FailureRow({ failure, compact = false }: { failure: Fail
   const reprinting = isReprinting(failure);
   const busy = reprint.isPending || handle.isPending;
   const station = say(failure.station === 'bar' ? 'station_bar' : 'station_kitchen');
-  const title = failure.table_number == null ? say('alert_title_no_table') : say('alert_title', { table: failure.table_number });
+  // A take-away order has no table (its table number is 0 or less): the alert then says only that a ticket did not print, with its code.
+  const hasTable = failure.table_number != null && failure.table_number > 0;
+  const title = hasTable ? say('alert_title', { table: failure.table_number as number }) : say('alert_title_no_table');
 
   const onReprint = async () => {
     try {

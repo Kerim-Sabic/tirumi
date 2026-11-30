@@ -56,11 +56,12 @@ export interface PrintFailureMessage {
 }
 
 export function describePrintFailure(row: PrintFailureRow, ctx: { venueName: string; now?: number }): PrintFailureMessage {
-  const table = row.table_number == null ? 'A table' : `Table ${row.table_number}`;
-  const code = row.order_code ? ` #${row.order_code}` : '';
+  // No table, or a table number of 0 or less (a take-away order): just the ticket, with its code.
+  const table = row.table_number != null && row.table_number > 0 ? ` · Table ${row.table_number}` : '';
+  const code = row.order_code ? ` · #${row.order_code}` : '';
   return {
     kind: 'print_failed',
-    title: `Ticket did not print · ${table}${code}`,
+    title: `Ticket did not print${table}${code}`,
     body: [printFailureAdvice(String(row.kind), row.station), ctx.venueName].filter(Boolean).join(' · '),
     tag: `print_failures:${row.id}`,
     url: '/waiter',

@@ -78,6 +78,14 @@ describe('the alert bar', () => {
     await waitFor(() => expect(h.handle).toHaveBeenCalledWith({ failureId: 'f-1' }));
   });
 
+  it('a take-away order has no table: the alert says so without inventing one, and still shows its code', () => {
+    setState(state({ failures: [failure({ table_number: 0, order_code: '052' })] }));
+    wrap(<PrintAlertBar screen="waiter" />);
+    expect(screen.getByText('A ticket did not print')).toBeTruthy();
+    expect(screen.queryByText(/table 0/i)).toBeNull();
+    expect(screen.getByText(/Order 052/)).toBeTruthy();
+  });
+
   it('a ticket that may have printed says so and does not claim a printer error', () => {
     setState(state({ failures: [failure({ kind: 'no_ack', reason: 'sent, no answer' })] }));
     wrap(<PrintAlertBar screen="waiter" />);

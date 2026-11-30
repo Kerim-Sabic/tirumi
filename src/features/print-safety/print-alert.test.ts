@@ -24,11 +24,14 @@ const row = (over: Partial<PrintFailureRow> = {}): PrintFailureRow => ({
 describe('the words', () => {
   it('names the table and the order, and says what to do for each kind of failure', () => {
     const m = describePrintFailure(row(), { venueName: 'Zelena Bašta', now: NOW });
-    expect(m).toMatchObject({ kind: 'print_failed', title: 'Ticket did not print · Table 7 #047', tag: `print_failures:${FAIL}`, url: '/waiter' });
+    expect(m).toMatchObject({ kind: 'print_failed', title: 'Ticket did not print · Table 7 · #047', tag: `print_failures:${FAIL}`, url: '/waiter' });
     expect(m.body).toContain('Reprint it, or mark it handled');
     expect(printFailureAdvice('no_printer', 'bar')).toContain('bar printer is offline');
     expect(printFailureAdvice('no_ack', 'kitchen')).toMatch(/may have printed: look before you reprint/);
-    expect(describePrintFailure(row({ table_number: null, order_code: null }), { venueName: '' }).title).toBe('Ticket did not print · A table');
+    expect(describePrintFailure(row({ table_number: null, order_code: null }), { venueName: '' }).title).toBe('Ticket did not print');
+    // A take-away order has no table (table number 0 or less): the code says which ticket it is.
+    expect(describePrintFailure(row({ table_number: 0, order_code: '052' }), { venueName: '' }).title).toBe('Ticket did not print · #052');
+    expect(describePrintFailure(row({ table_number: -1, order_code: null }), { venueName: '' }).title).toBe('Ticket did not print');
   });
 
   it('only an open and fresh failure rings', () => {
@@ -118,7 +121,7 @@ describe('who is rung when a ticket does not print', () => {
     const who = delivered.map((d) => d.who).sort();
     expect(who).toEqual(['amar', 'sanela']);
     for (const d of delivered) {
-      expect(d.message).toMatchObject({ kind: 'print_failed', title: 'Ticket did not print · Table 7 #047', url: '/waiter' });
+      expect(d.message).toMatchObject({ kind: 'print_failed', title: 'Ticket did not print · Table 7 · #047', url: '/waiter' });
       expect(d.message.body).toContain('Zelena Bašta');
     }
   });
