@@ -403,13 +403,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "connector_deliveries_event_id_fkey"
-            columns: ["event_id"]
-            isOneToOne: false
-            referencedRelation: "domain_events"
-            referencedColumns: ["event_id"]
-          },
-          {
             foreignKeyName: "connector_deliveries_venue_id_fkey"
             columns: ["venue_id"]
             isOneToOne: false

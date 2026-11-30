@@ -151,7 +151,9 @@ CREATE TABLE public.connector_deliveries (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     venue_id uuid NOT NULL DEFAULT public.current_venue() REFERENCES public.venues(id) ON DELETE CASCADE,
     connector_id uuid NOT NULL REFERENCES public.connectors(id) ON DELETE CASCADE,
-    event_id uuid NOT NULL REFERENCES public.domain_events(event_id) ON DELETE CASCADE,
+    -- domain_events.event_id; no foreign key, so the outbox can be truncated or purged on its own (deliveries
+    -- are only ever made from an existing event by connector_dispatch_claim).
+    event_id uuid NOT NULL,
     status text NOT NULL DEFAULT 'pending',
     attempts integer NOT NULL DEFAULT 0,
     last_error text,
@@ -1649,7 +1651,7 @@ BEGIN
         ORDER BY d.created_at DESC), '[]'::jsonb)
         FROM (SELECT * FROM public.connector_deliveries WHERE venue_id = v_venue AND status = 'dead'
                ORDER BY created_at DESC LIMIT 50) d
-        JOIN public.domain_events e ON e.event_id = d.event_id),
+        LEFT JOIN public.domain_events e ON e.event_id = d.event_id),
     'fiscal_attention', (SELECT COALESCE(jsonb_agg(jsonb_build_object(
         'id', f.id, 'payment_id', f.payment_id, 'adapter', f.adapter, 'kind', f.kind, 'status', f.status,
         'error', f.error, 'requested_at', f.requested_at, 'environment', f.environment)
