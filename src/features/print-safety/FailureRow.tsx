@@ -18,26 +18,26 @@ const ADVICE: Record<FailureInfo['kind'], PrintStringKey> = {
 };
 
 export default function FailureRow({ failure, compact = false }: { failure: FailureInfo; compact?: boolean }) {
-  const { t } = usePrintText();
+  const { say } = usePrintText();
   const { reprint, handle } = usePrintActions();
   const reprinting = isReprinting(failure);
   const busy = reprint.isPending || handle.isPending;
-  const station = t(failure.station === 'bar' ? 'station_bar' : 'station_kitchen');
-  const title = failure.table_number == null ? t('alert_title_no_table') : t('alert_title', { table: failure.table_number });
+  const station = say(failure.station === 'bar' ? 'station_bar' : 'station_kitchen');
+  const title = failure.table_number == null ? say('alert_title_no_table') : say('alert_title', { table: failure.table_number });
 
   const onReprint = async () => {
     try {
       const result = await reprint.mutateAsync({ ticketId: failure.ticket_id });
-      toast(result.already_in_progress ? t('already_printing') : t('reprint_sent'));
+      toast(result.already_in_progress ? say('already_printing') : say('reprint_sent'));
     } catch {
-      toast.error(t('action_failed'));
+      toast.error(say('action_failed'));
     }
   };
   const onHandled = async () => {
     try {
       await handle.mutateAsync({ failureId: failure.id });
     } catch {
-      toast.error(t('action_failed'));
+      toast.error(say('action_failed'));
     }
   };
 
@@ -54,10 +54,10 @@ export default function FailureRow({ failure, compact = false }: { failure: Fail
       <div className="min-w-0 flex-1 basis-56">
         <p className={cn('font-sans text-sm font-bold leading-snug', TONE.late.text)}>
           {title}
-          {failure.order_code && <span className="ms-2 font-semibold text-muted-foreground">{t('alert_order', { code: failure.order_code })}</span>}
+          {failure.order_code && <span className="ms-2 whitespace-nowrap font-semibold text-muted-foreground">{say('alert_order', { code: failure.order_code })}</span>}
         </p>
         <p className="mt-0.5 font-sans text-xs leading-snug text-foreground/80">
-          {reprinting ? t('reprinting') : t(ADVICE[failure.kind], { station })}
+          {reprinting ? say('reprinting') : say(ADVICE[failure.kind], { station })}
         </p>
         {!reprinting && failure.reason && failure.kind === 'printer_error' && (
           <p className="mt-0.5 font-sans text-[11px] leading-snug text-muted-foreground">{failure.reason}</p>
@@ -66,11 +66,11 @@ export default function FailureRow({ failure, compact = false }: { failure: Fail
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         {!reprinting && (
           <Button type="button" size="sm" className="min-h-[44px] px-4" disabled={busy} onClick={onReprint}>
-            {t('reprint')}
+            {say('reprint')}
           </Button>
         )}
         <Button type="button" size="sm" variant="outline" className="min-h-[44px] px-4" disabled={busy} onClick={onHandled}>
-          {t('mark_handled')}
+          {say('mark_handled')}
         </Button>
       </div>
     </li>

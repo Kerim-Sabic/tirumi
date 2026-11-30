@@ -17,6 +17,8 @@ export const EVENT_TYPES = [
   'menu.changed', 'item.availability_changed',
   'fiscal.requested', 'fiscal.issued', 'fiscal.failed', 'fiscal.unknown',
   'guest.joined',
+  // Print safety (20261224000100): a ticket did not print, was printed again by a person, or printed after it had failed.
+  'print.failed', 'print.reprinted', 'print.recovered',
 ] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
 
@@ -44,6 +46,10 @@ export interface EventPayloads {
   'fiscal.unknown': { fiscal_document_id: string; payment_id: string; adapter: string; error: string };
   /** No phone, no name: identifiers never leave in events. */
   'guest.joined': { guest_id: string; check_id: string };
+  /** A kitchen or bar ticket needs a person. No guest data: the table and the order code only. */
+  'print.failed': { ticket_id: string; station: 'kitchen' | 'bar'; kind: 'printer_error' | 'no_printer' | 'no_ack'; printer: string | null; table_number: number | null; order_code: string | null };
+  'print.reprinted': { ticket_id: string; station: 'kitchen' | 'bar'; previous_status: string };
+  'print.recovered': { ticket_id: string; station: 'kitchen' | 'bar'; fallback: boolean };
 }
 
 /** What a connector receives. */

@@ -164,17 +164,17 @@ export function printText(locale: Locale, key: PrintStringKey, params?: Record<s
   return fill(entry[locale] ?? entry.en, params);
 }
 
-/** `t('reprint')` in the device's language. */
-export function usePrintText(): { t: (key: PrintStringKey, params?: Record<string, string | number>) => string; locale: Locale; dir: 'rtl' | 'ltr' } {
+/** `say('reprint')` in the device's language. */
+export function usePrintText(): { say: (key: PrintStringKey, params?: Record<string, string | number>) => string; locale: Locale; dir: 'rtl' | 'ltr' } {
   const locale = useLanguageStore((s) => s.locale);
-  const t = useCallback((key: PrintStringKey, params?: Record<string, string | number>) => printText(locale, key, params), [locale]);
-  return { t, locale, dir: locale === 'ar' ? 'rtl' : 'ltr' };
+  const say = useCallback((key: PrintStringKey, params?: Record<string, string | number>) => printText(locale, key, params), [locale]);
+  return { say, locale, dir: locale === 'ar' ? 'rtl' : 'ltr' };
 }
 
 /** "just now", "4 min ago", "2 h ago": for a last-seen or last-printed time. */
-export function agoText(t: (key: PrintStringKey, params?: Record<string, string | number>) => string, minutes: number | null): string {
+export function agoText(say: (key: PrintStringKey, params?: Record<string, string | number>) => string, minutes: number | null): string {
   if (minutes === null) return '';
-  if (minutes < 1) return t('ago_now');
-  if (minutes < 120) return t('ago_min', { n: minutes });
-  return t('ago_hours', { n: Math.floor(minutes / 60) });
+  if (minutes < 1) return say('ago_now');
+  if (minutes < 120) return say('ago_min', { n: minutes });
+  return say('ago_hours', { n: Math.floor(minutes / 60) });
 }

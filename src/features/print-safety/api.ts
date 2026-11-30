@@ -26,9 +26,17 @@ function check<T>(data: unknown, error: { message: string; code?: string } | nul
   return data as T;
 }
 
+/** An answer that is not a print state (an error body, nothing) must never be read as "no ticket failed". */
+const isPrintState = (d: unknown): d is PrintState => {
+  const s = d as Partial<PrintState> | null;
+  return !!s && typeof s === 'object' && Array.isArray(s.printers) && Array.isArray(s.failures) && !!s.stations && !!s.counts;
+};
+
 export async function fetchPrintState(): Promise<PrintState> {
   const { data, error } = await supabase.rpc('print_state');
-  return check<PrintState>(data, error);
+  const state = check<unknown>(data, error);
+  if (!isPrintState(state)) throw new Error('print_state returned something unexpected');
+  return state;
 }
 
 export interface ReprintResult { requeued: boolean; state: string; already_in_progress?: boolean; replayed?: boolean; previous_printed_at?: string | null }

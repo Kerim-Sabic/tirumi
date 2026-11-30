@@ -61,6 +61,12 @@ async function seed() {
     INSERT INTO public.tables(id, table_number) VALUES ('dddddddd-0000-0000-0000-000000000001', 7);
     INSERT INTO public.table_sessions(id, table_id, token, is_active, guest_name)
       VALUES ('eeeeeeee-0000-0000-0000-000000000001', 'dddddddd-0000-0000-0000-000000000001', 'sess-token-7', true, 'Amina');
+
+    -- These tests are about the claim and report mechanics. Print safety (20261224) retries a reported failure on its own
+    -- unless the station says otherwise, so they say "no retries": a failure then stays failed, as these tests assert.
+    INSERT INTO public.print_station_settings(venue_id, station, max_retries)
+      SELECT public.current_venue(), s, 0 FROM unnest(ARRAY['kitchen', 'bar']) AS s
+      ON CONFLICT (venue_id, station) DO UPDATE SET max_retries = 0;
   `);
   await actAs(db, null);
 }

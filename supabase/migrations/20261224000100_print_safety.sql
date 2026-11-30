@@ -36,6 +36,23 @@ ALTER TABLE public.domain_events ADD CONSTRAINT domain_events_type_check CHECK (
   'guest.joined',
   'print.failed', 'print.reprinted', 'print.recovered'));
 
+-- F's list of the event types a connector may subscribe to (20261208000100) is the CHECK above, so it gets the same three names, appended
+-- at the end and nothing else changed (agreed with the lead; supabase/tests/f-connectors.test.ts keeps the two lists equal).
+CREATE OR REPLACE FUNCTION public.connector_event_types() RETURNS text[]
+    LANGUAGE sql IMMUTABLE PARALLEL SAFE
+    SET search_path TO 'public'
+    AS $$
+  SELECT ARRAY['check.opened', 'check.closed',
+               'order.placed', 'order.status_changed', 'order.cancelled',
+               'line.voided', 'adjustment.applied', 'adjustment.voided',
+               'payment.recorded', 'payment.voided', 'refund.recorded',
+               'shift.opened', 'shift.closed', 'day.closed',
+               'menu.changed', 'item.availability_changed',
+               'fiscal.requested', 'fiscal.issued', 'fiscal.failed', 'fiscal.unknown',
+               'guest.joined',
+               'print.failed', 'print.reprinted', 'print.recovered'];
+$$;
+
 ALTER TABLE public.staff_push_sent DROP CONSTRAINT staff_push_sent_source_check;
 ALTER TABLE public.staff_push_sent ADD CONSTRAINT staff_push_sent_source_check CHECK (source = ANY (ARRAY[
   'orders', 'waiter_calls', 'bill_requests', 'reservations', 'reservation_reminders', 'reservation_cancellations', 'print_failures']));
