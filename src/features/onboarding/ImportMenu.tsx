@@ -38,7 +38,7 @@ interface Loaded { menu: ParsedMenu; source: ImportPayload['source']; sourceName
 const CURRENCY_SIGN: Record<string, string> = { BAM: 'KM', EUR: '€', RSD: 'RSD', HRK: 'kn' };
 const PAGE = 60;
 
-const seg = (on: boolean) => cn('min-h-[44px] flex-1 px-3.5 text-[13px] font-sans font-medium transition-colors motion-reduce:transition-none md:min-h-[38px] md:flex-none', on ? 'bg-primary text-primary-foreground' : 'bg-card text-muted-foreground hover:text-foreground');
+const seg = (on: boolean) => cn('inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-4 text-[13px] font-sans font-medium transition-colors motion-reduce:transition-none md:min-h-[36px]', on ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground');
 
 export default function ImportMenu(_props: SlotProps['admin.menu.tabs']) {
   const [phase, setPhase] = React.useState<Phase>('start');
@@ -72,7 +72,7 @@ export default function ImportMenu(_props: SlotProps['admin.menu.tabs']) {
   const hasOrders = (onboarding.data?.counts.orders ?? 0) > 0;
   const currency = CURRENCY_SIGN[onboarding.data?.venue.currency ?? 'BAM'] ?? onboarding.data?.venue.currency ?? 'KM';
 
-  React.useEffect(() => { top.current?.scrollIntoView?.({ block: 'start' }); }, [phase]);
+  React.useEffect(() => { window.scrollTo({ top: 0 }); }, [phase]);
   React.useEffect(() => () => { if (loaded?.preview?.kind === 'images') loaded.preview.urls.forEach((u) => URL.revokeObjectURL(u)); if (loaded?.preview?.kind === 'pdf') URL.revokeObjectURL(loaded.preview.url); }, [loaded]);
 
   // Join the import to what the menu already has: a "Piće" goes under the menu's own "Drinks".
@@ -284,7 +284,7 @@ export default function ImportMenu(_props: SlotProps['admin.menu.tabs']) {
               {summary.included} {summary.included === 1 ? 'dish' : 'dishes'} in {summary.categories} {summary.categories === 1 ? 'category' : 'categories'} and {summary.sections} {summary.sections === 1 ? 'section' : 'sections'}, from {loaded?.sourceName}.
             </p>
           </div>
-          <Button variant="ghost" className="min-h-[44px] gap-2 rounded-lg font-sans" onClick={() => { setPhase('start'); setLoaded(null); setRows([]); }}><RotateCcw className="h-4 w-4" aria-hidden /> Start over</Button>
+          <Button variant="ghost" className="-ms-3 min-h-[44px] gap-2 rounded-lg font-sans" onClick={() => { setPhase('start'); setLoaded(null); setRows([]); }}><RotateCcw className="h-4 w-4" aria-hidden /> Start over</Button>
         </div>
         {loaded?.menu.notes.length ? (
           <ul className="mt-3 space-y-1 rounded-xl bg-muted px-4 py-3 text-[13px] font-sans leading-snug" data-testid="import-notes">
@@ -305,7 +305,7 @@ export default function ImportMenu(_props: SlotProps['admin.menu.tabs']) {
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
               <div>
                 <p className="mb-1.5 text-[11px] font-sans font-semibold uppercase tracking-wide text-muted-foreground">Show</p>
-                <div role="group" aria-label="Filter the dishes" className="flex overflow-hidden rounded-lg border border-border">
+                <div role="group" aria-label="Filter the dishes" className="flex flex-wrap gap-1.5">
                   {filters.map((f) => (
                     <button key={f.key} type="button" aria-pressed={filter === f.key} onClick={() => { setFilter(f.key); setShown(PAGE); }} className={seg(filter === f.key)}>
                       {f.label} <span className="tabular-nums opacity-80">{f.n}</span>
@@ -315,7 +315,7 @@ export default function ImportMenu(_props: SlotProps['admin.menu.tabs']) {
               </div>
               <div>
                 <p className="mb-1.5 text-[11px] font-sans font-semibold uppercase tracking-wide text-muted-foreground">The menu is in</p>
-                <div role="group" aria-label="Language of the menu" className="flex overflow-hidden rounded-lg border border-border">
+                <div role="group" aria-label="Language of the menu" className="flex flex-wrap gap-1.5">
                   {([['bs', 'Bosnian'], ['en', 'English']] as const).map(([k, label]) => (
                     <button key={k} type="button" aria-pressed={language === k} onClick={() => { setLanguage(k); setRows((r) => relanguage(r, k)); }} className={seg(language === k)}>{label}</button>
                   ))}

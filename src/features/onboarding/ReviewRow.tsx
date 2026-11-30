@@ -104,107 +104,94 @@ function ReviewRowImpl({ row, index, flags, selected, expanded, currencyLabel, c
         selected && 'ring-2 ring-primary/40',
       )}
     >
-      <div className="grid gap-x-3 gap-y-2.5 lg:grid-cols-[2.5rem_minmax(0,2.3fr)_minmax(0,1.7fr)_7.5rem_10.5rem_5.25rem_auto] lg:items-start">
-        {/* Select + name */}
-        <div className="flex items-center gap-2 lg:contents">
-          <label className="flex h-11 w-11 shrink-0 items-center justify-center lg:h-10 lg:w-10" aria-label={`Select ${row.name || 'this dish'}`}>
-            <Checkbox checked={selected} onCheckedChange={(v) => onSelect(row.id, v === true)} />
-          </label>
-          <div className="min-w-0 flex-1 lg:flex-none">
+      {/* Line 1: select, name, price, where it is made */}
+      <div className="flex items-start gap-1.5 sm:gap-2">
+        <label className="flex h-11 w-11 shrink-0 items-center justify-center sm:h-10 sm:w-10" aria-label={`Select ${row.name || 'this dish'}`}>
+          <Checkbox checked={selected} onCheckedChange={(v) => onSelect(row.id, v === true)} />
+        </label>
+        <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,1fr)_8.5rem_auto]">
+          <div className="min-w-0">
             <label htmlFor={`${idBase}-name`} className="sr-only">Name</label>
-            <Input id={`${idBase}-name`} value={row.name} onChange={(e) => onChange(row.id, { name: e.target.value })} placeholder="Name of the dish" className={cn(field, 'font-medium')} aria-invalid={errors.some((f) => f.code.startsWith('no_name'))} />
+            <Input id={`${idBase}-name`} value={row.name} onChange={(e) => onChange(row.id, { name: e.target.value })} placeholder="Name of the dish" className={cn(field, 'font-medium')} aria-invalid={errors.some((f) => f.code === 'no_name')} />
           </div>
-        </div>
-
-        {/* Where it goes */}
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label htmlFor={`${idBase}-cat`} className="mb-1 block text-[11px] font-sans font-semibold uppercase tracking-wide text-muted-foreground lg:sr-only">Category</label>
-            <Input id={`${idBase}-cat`} list={categoryListId} value={row.category} onChange={(e) => onChange(row.id, { category: e.target.value })} placeholder="Category" className={field} />
-          </div>
-          <div>
-            <label htmlFor={`${idBase}-sec`} className="mb-1 block text-[11px] font-sans font-semibold uppercase tracking-wide text-muted-foreground lg:sr-only">Section</label>
-            <Input id={`${idBase}-sec`} value={row.section} onChange={(e) => onChange(row.id, { section: e.target.value })} placeholder="Section" className={field} />
-          </div>
-        </div>
-
-        {/* Price + station + confidence on one line on a phone */}
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 lg:contents">
-          <div className="lg:contents">
-            <div>
-              <label htmlFor={`${idBase}-price`} className="mb-1 block text-[11px] font-sans font-semibold uppercase tracking-wide text-muted-foreground lg:sr-only">Price ({currencyLabel})</label>
-              <div className="relative">
-                <Input
-                  id={`${idBase}-price`} inputMode="decimal" value={priceText} onChange={(e) => commitPrice(e.target.value)}
-                  onBlur={() => { if (row.price_minor !== null) setPriceText(minorToText(row.price_minor)); }}
-                  placeholder="0.00" className={cn(field, 'pe-12 text-end tabular-nums')} aria-invalid={row.include && row.price_minor === null}
-                />
-                <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-xs font-sans text-muted-foreground" aria-hidden>{currencyLabel}</span>
-              </div>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:contents">
+            <div className="relative">
+              <label htmlFor={`${idBase}-price`} className="sr-only">Price in {currencyLabel}</label>
+              <Input
+                id={`${idBase}-price`} inputMode="decimal" value={priceText} onChange={(e) => commitPrice(e.target.value)}
+                onBlur={() => { if (row.price_minor !== null) setPriceText(minorToText(row.price_minor)); }}
+                placeholder="0.00" className={cn(field, 'pe-11 text-end tabular-nums')} aria-invalid={row.include && row.price_minor === null}
+              />
+              <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-xs font-sans text-muted-foreground" aria-hidden>{currencyLabel}</span>
+            </div>
+            <div role="group" aria-label={`${row.name || 'Dish'} is made at`} className="inline-flex h-11 overflow-hidden rounded-lg border border-border md:h-10">
+              {(['kitchen', 'bar'] as Station[]).map((st) => (
+                <button
+                  key={st} type="button" aria-pressed={row.station === st}
+                  title={row.station_guessed && row.station === st ? 'Guessed from the section: tap to confirm' : undefined}
+                  onClick={() => onChange(row.id, { station: st, station_guessed: false })}
+                  className={cn('px-3 text-[13px] font-sans font-medium', row.station === st ? 'bg-primary text-primary-foreground' : 'bg-card text-muted-foreground hover:text-foreground')}
+                >
+                  {st === 'kitchen' ? 'Kitchen' : 'Bar'}
+                </button>
+              ))}
             </div>
           </div>
-          <div className="flex items-center gap-2 lg:contents">
-            <div className="flex flex-col gap-1">
-              <span className="text-[11px] font-sans font-semibold uppercase tracking-wide text-muted-foreground lg:sr-only">Made at</span>
-              <div role="group" aria-label="Made at" className="inline-flex overflow-hidden rounded-lg border border-border">
-                {(['kitchen', 'bar'] as Station[]).map((st) => (
-                  <button
-                    key={st} type="button" aria-pressed={row.station === st}
-                    onClick={() => onChange(row.id, { station: st, station_guessed: false })}
-                    className={cn('min-h-[44px] px-3 text-[13px] font-sans font-medium md:min-h-[38px]', row.station === st ? 'bg-primary text-primary-foreground' : 'bg-card text-muted-foreground hover:text-foreground')}
-                  >
-                    {st === 'kitchen' ? 'Kitchen' : 'Bar'}
-                  </button>
-                ))}
-              </div>
-              {row.station_guessed && <span className="hidden text-[11px] font-sans text-muted-foreground lg:block">guessed from the section</span>}
-            </div>
-            <div className="flex flex-col items-start gap-1 lg:pt-2">
-              <span
-                title={row.note ?? undefined}
-                className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-sans font-semibold', word === 'Sure' && 'bg-emerald-600/10 text-emerald-700 dark:text-emerald-400', word === 'Likely' && 'bg-muted text-muted-foreground', word === 'Check' && 'bg-accent/15 text-foreground')}
-              >
-                {word}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Actions */}
-        <div className="flex items-center gap-1 lg:justify-end">
-          <button
-            type="button" onClick={() => onChange(row.id, { include: left })}
-            aria-label={left ? `Bring ${row.name || 'this dish'} back` : `Leave out ${row.name || 'this dish'}`}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-[13px] font-sans font-medium text-muted-foreground hover:text-foreground md:min-h-[38px]"
-          >
-            {left ? <RotateCcw className="h-4 w-4" aria-hidden /> : <EyeOff className="h-4 w-4" aria-hidden />}
-            {left ? 'Bring back' : 'Leave out'}
-          </button>
-          <button
-            type="button" onClick={() => onExpand(row.id)} aria-expanded={expanded} aria-controls={`${idBase}-more`}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-[13px] font-sans font-medium text-muted-foreground hover:text-foreground md:min-h-[38px]"
-          >
-            Details{ticked > 0 ? ` · ${ticked} ticked` : ''}
-            <ChevronDown className={cn('h-4 w-4 transition-transform motion-reduce:transition-none', expanded && 'rotate-180')} aria-hidden />
-          </button>
         </div>
       </div>
 
-      {(errors.length > 0 || warns.length > 0 || infos.length > 0 || row.source) && (
-        <ul className="mt-2 space-y-0.5 text-[12.5px] font-sans leading-snug">
+      {/* Line 2: category, section, how sure, and what can be done with the row */}
+      <div className="mt-2 grid gap-2 ps-11 sm:ps-12 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] md:items-center">
+        <div className="grid grid-cols-2 gap-2 md:contents">
+          <div>
+            <label htmlFor={`${idBase}-cat`} className="sr-only">Category</label>
+            <Input id={`${idBase}-cat`} list={categoryListId} value={row.category} onChange={(e) => onChange(row.id, { category: e.target.value })} placeholder="Category" className={cn(field, 'h-10 text-[13px] md:h-9 md:text-[13px]')} />
+          </div>
+          <div>
+            <label htmlFor={`${idBase}-sec`} className="sr-only">Section</label>
+            <Input id={`${idBase}-sec`} value={row.section} onChange={(e) => onChange(row.id, { section: e.target.value })} placeholder="Section" className={cn(field, 'h-10 text-[13px] md:h-9 md:text-[13px]')} />
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-1 md:justify-end md:gap-2">
+          <span
+            title={row.note ?? undefined}
+            className={cn('inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-sans font-semibold', word === 'Sure' && 'bg-emerald-600/10 text-emerald-700 dark:text-emerald-400', word === 'Likely' && 'bg-muted text-muted-foreground', word === 'Check' && 'bg-accent/15 text-foreground')}
+          >
+            {word}
+          </span>
+          <div className="flex items-center">
+            <button
+              type="button" onClick={() => onChange(row.id, { include: left })}
+              aria-label={left ? `Bring ${row.name || 'this dish'} back` : `Leave out ${row.name || 'this dish'}`}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-sans font-medium text-muted-foreground hover:text-foreground md:min-h-[36px]"
+            >
+              {left ? <RotateCcw className="h-4 w-4" aria-hidden /> : <EyeOff className="h-4 w-4" aria-hidden />}
+              {left ? 'Bring back' : 'Leave out'}
+            </button>
+            <button
+              type="button" onClick={() => onExpand(row.id)} aria-expanded={expanded} aria-controls={`${idBase}-more`}
+              className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2.5 text-[13px] font-sans font-medium text-muted-foreground hover:text-foreground md:min-h-[36px]"
+            >
+              Details{ticked > 0 ? ` · ${ticked}` : ''}
+              <ChevronDown className={cn('h-4 w-4 transition-transform motion-reduce:transition-none', expanded && 'rotate-180')} aria-hidden />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {(errors.length > 0 || warns.length > 0 || infos.length > 0) && (
+        <ul className="mt-2 space-y-0.5 ps-11 text-[12.5px] font-sans leading-snug sm:ps-12">
           {errors.map((f) => <li key={f.code} className="font-medium text-destructive-strong">{f.text}</li>)}
           {warns.map((f) => <li key={f.code} className="text-foreground">{f.text}</li>)}
           {infos.map((f) => <li key={f.code} className="text-muted-foreground">{f.text}</li>)}
-          {row.source && (row.source.row || row.source.line || row.source.page) && (
-            <li className="text-muted-foreground">
-              {[row.source.sheet ? `Sheet “${row.source.sheet}”` : null, row.source.page ? `page ${row.source.page}` : null, row.source.row ? `row ${row.source.row}` : null, !row.source.row && row.source.line ? `line ${row.source.line}` : null].filter(Boolean).join(', ')}
-            </li>
-          )}
         </ul>
       )}
 
       {expanded && (
-        <div id={`${idBase}-more`} className="mt-3 space-y-4 border-t border-border/70 pt-3">
+        <div id={`${idBase}-more`} className="mt-3 space-y-4 border-t border-border/70 pt-3 ps-11 sm:ps-12">
+          {row.source && (row.source.row || row.source.line || row.source.page) && (
+            <p className="text-[12.5px] font-sans text-muted-foreground">From {[row.source.sheet ? `sheet “${row.source.sheet}”` : null, row.source.page ? `page ${row.source.page}` : null, row.source.row ? `row ${row.source.row}` : null, !row.source.row && row.source.line ? `line ${row.source.line}` : null].filter(Boolean).join(', ')}.</p>
+          )}
           <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <div>
               <label htmlFor={`${idBase}-desc`} className="mb-1 block text-[12px] font-sans font-semibold text-foreground">Description</label>

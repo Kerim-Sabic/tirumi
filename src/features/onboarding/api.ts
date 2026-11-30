@@ -52,7 +52,10 @@ export interface OnboardingState {
 
 export async function fetchOnboarding(): Promise<OnboardingState> {
   const { data, error } = await supabase.rpc('admin_get_onboarding');
-  return check<OnboardingState>(data, error);
+  const state = check<OnboardingState>(data, error);
+  // Anything but the checklist's own answer (a server that has not got the function yet) is an error, not an empty state.
+  if (!state || typeof state !== 'object' || !state.venue || !state.counts || !state.state) throw new Error('The setup checklist is not available on this server yet.');
+  return state;
 }
 
 /** The checklist's state; while a test order is open it is read every few seconds so the step turns green by itself. */

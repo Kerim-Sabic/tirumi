@@ -4,7 +4,7 @@
  */
 import * as React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, Rocket } from 'lucide-react';
+import { ArrowRight, Check, Rocket, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AdminCard } from '@/components/admin/AdminCard';
 import { cn } from '@/lib/utils';
@@ -12,16 +12,23 @@ import type { SlotProps } from '@/components/slots';
 import { useOnboarding } from './api';
 import { buildChecklist } from './checklist';
 
-export default function SetupCard(_props: SlotProps['admin.dashboard.cards']) {
+/** The card is put away for one restaurant at a time, like the older setup guide it replaces. */
+const hiddenKey = (slug: string) => `admin:setupCardHidden:${slug}`;
+const isHidden = (slug: string | null): boolean => { try { return !!slug && localStorage.getItem(hiddenKey(slug)) === '1'; } catch { return false; } };
+
+export default function SetupCard({ venueSlug }: SlotProps['admin.dashboard.cards']) {
+  const [hidden, setHidden] = React.useState(() => isHidden(venueSlug));
+  React.useEffect(() => { setHidden(isHidden(venueSlug)); }, [venueSlug]);
   const query = useOnboarding();
   const data = query.data;
   const list = React.useMemo(() => (data ? buildChecklist(data) : null), [data]);
-  if (!data || !list || data.venue.is_live) return null;
+  if (!data || !list || data.venue.is_live || hidden) return null;
   const next = list.next;
   const pct = Math.round((list.done / Math.max(1, list.total)) * 100);
 
   return (
-    <AdminCard className="mb-6 overflow-hidden border-primary/30" data-testid="setup-card">
+    <AdminCard className="relative mb-6 overflow-hidden border-primary/30" data-testid="setup-card">
+      <button type="button" aria-label="Hide this card" onClick={() => { try { if (venueSlug) localStorage.setItem(hiddenKey(venueSlug), '1'); } catch { /* storage off */ } setHidden(true); }} className="absolute end-1 top-1 z-10 grid h-11 w-11 place-items-center rounded-lg text-muted-foreground hover:text-foreground"><X className="h-4 w-4" aria-hidden /></button>
       <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="flex min-w-0 items-start gap-3.5">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary" aria-hidden><Rocket className="h-5 w-5" /></span>
