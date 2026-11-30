@@ -4642,6 +4642,234 @@ export type Database = {
           },
         ]
       }
+      pickup_hours: {
+        Row: {
+          closes_at: string
+          day_of_week: number
+          id: string
+          opens_at: string
+          venue_id: string
+        }
+        Insert: {
+          closes_at: string
+          day_of_week: number
+          id?: string
+          opens_at: string
+          venue_id?: string
+        }
+        Update: {
+          closes_at?: string
+          day_of_week?: number
+          id?: string
+          opens_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pickup_hours_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pickup_orders: {
+        Row: {
+          asap: boolean
+          check_id: string
+          client_order_id: string
+          collected_at: string | null
+          collected_by: string | null
+          created_at: string
+          fire_at: string
+          guest_name: string | null
+          guest_phone: string | null
+          id: string
+          item_count: number
+          order_id: string
+          pickup_at: string
+          ready_at: string | null
+          slot_end: string
+          slot_start: string
+          status_token: string
+          venue_id: string
+        }
+        Insert: {
+          asap?: boolean
+          check_id: string
+          client_order_id: string
+          collected_at?: string | null
+          collected_by?: string | null
+          created_at?: string
+          fire_at: string
+          guest_name?: string | null
+          guest_phone?: string | null
+          id?: string
+          item_count?: number
+          order_id: string
+          pickup_at: string
+          ready_at?: string | null
+          slot_end: string
+          slot_start: string
+          status_token?: string
+          venue_id?: string
+        }
+        Update: {
+          asap?: boolean
+          check_id?: string
+          client_order_id?: string
+          collected_at?: string | null
+          collected_by?: string | null
+          created_at?: string
+          fire_at?: string
+          guest_name?: string | null
+          guest_phone?: string | null
+          id?: string
+          item_count?: number
+          order_id?: string
+          pickup_at?: string
+          ready_at?: string | null
+          slot_end?: string
+          slot_start?: string
+          status_token?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pickup_orders_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: false
+            referencedRelation: "session_outcomes"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "pickup_orders_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: false
+            referencedRelation: "table_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pickup_orders_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "completed_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pickup_orders_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "net_sales"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "pickup_orders_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pickup_orders_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pickup_settings: {
+        Row: {
+          lead_minutes: number
+          max_items_per_slot: number | null
+          max_orders_per_slot: number | null
+          paused_until: string | null
+          prep_minutes: number
+          require_phone: boolean
+          slot_minutes: number
+          table_id: string | null
+          updated_at: string
+          updated_by: string | null
+          venue_id: string
+        }
+        Insert: {
+          lead_minutes?: number
+          max_items_per_slot?: number | null
+          max_orders_per_slot?: number | null
+          paused_until?: string | null
+          prep_minutes?: number
+          require_phone?: boolean
+          slot_minutes?: number
+          table_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          venue_id?: string
+        }
+        Update: {
+          lead_minutes?: number
+          max_items_per_slot?: number | null
+          max_orders_per_slot?: number | null
+          paused_until?: string | null
+          prep_minutes?: number
+          require_phone?: boolean
+          slot_minutes?: number
+          table_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pickup_settings_table_id_fkey"
+            columns: ["table_id"]
+            isOneToOne: false
+            referencedRelation: "tables"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pickup_settings_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: true
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pickup_signals: {
+        Row: {
+          changed_at: string
+          pickup_id: string
+          venue_id: string
+        }
+        Insert: {
+          changed_at?: string
+          pickup_id: string
+          venue_id?: string
+        }
+        Update: {
+          changed_at?: string
+          pickup_id?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pickup_signals_pickup_id_fkey"
+            columns: ["pickup_id"]
+            isOneToOne: true
+            referencedRelation: "pickup_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pickup_signals_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       printers: {
         Row: {
           created_at: string
@@ -7549,6 +7777,7 @@ export type Database = {
       admin_food_cost_report: { Args: { _days?: number }; Returns: Json }
       admin_get_features: { Args: never; Returns: Json }
       admin_get_onboarding: { Args: never; Returns: Json }
+      admin_get_pickup: { Args: never; Returns: Json }
       admin_go_live: { Args: { _idempotency_key?: string }; Returns: Json }
       admin_import_menu: {
         Args: { _idempotency_key?: string; _mode?: string; _payload: Json }
@@ -7656,6 +7885,10 @@ export type Database = {
       }
       admin_save_option_recipe: {
         Args: { _idempotency_key: string; _option: Json }
+        Returns: Json
+      }
+      admin_save_pickup: {
+        Args: { _hours: Json; _idempotency_key: string; _settings: Json }
         Returns: Json
       }
       admin_save_recipe: {
@@ -9104,6 +9337,7 @@ export type Database = {
         Args: { _order_id: string; _session_id: string; _session_token: string }
         Returns: Json
       }
+      guest_get_pickup: { Args: never; Returns: Json }
       guest_get_recommendations: {
         Args: {
           _cart_item_ids?: string[]
@@ -9189,6 +9423,7 @@ export type Database = {
         Args: { _order_id: string; _session_token: string }
         Returns: Json
       }
+      guest_pickup_status: { Args: { _token: string }; Returns: Json }
       guest_place_order: {
         Args: {
           _client_order_id?: string
@@ -9198,6 +9433,16 @@ export type Database = {
           _session_id: string
           _session_token: string
           _tip?: number
+        }
+        Returns: Json
+      }
+      guest_place_pickup_order: {
+        Args: {
+          _client_order_id: string
+          _guest_name: string
+          _items: Json
+          _phone: string
+          _pickup_at: string
         }
         Returns: Json
       }
@@ -9884,6 +10129,84 @@ export type Database = {
       owner_overview: { Args: { _day?: string }; Returns: Json }
       pair_strength: { Args: { _eb05: number }; Returns: number }
       payment_status_rank: { Args: { _status: string }; Returns: number }
+      pickup_admin_venue: { Args: never; Returns: string }
+      pickup_guest_view: { Args: { _pickup_id: string }; Returns: Json }
+      pickup_lines: { Args: { _order_id: string }; Returns: Json }
+      pickup_release_due: { Args: { _venue: string }; Returns: number }
+      pickup_settings_of: {
+        Args: { _venue: string }
+        Returns: {
+          lead_minutes: number
+          max_items_per_slot: number | null
+          max_orders_per_slot: number | null
+          paused_until: string | null
+          prep_minutes: number
+          require_phone: boolean
+          slot_minutes: number
+          table_id: string | null
+          updated_at: string
+          updated_by: string | null
+          venue_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "pickup_settings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      pickup_signal: { Args: { _pickup_id: string }; Returns: undefined }
+      pickup_slot_grid: {
+        Args: { _now: string; _venue: string }
+        Returns: {
+          is_full: boolean
+          items: number
+          open: boolean
+          orders: number
+          slot_end: string
+          slot_start: string
+        }[]
+      }
+      pickup_staff_order: {
+        Args: { _pickup_id: string }
+        Returns: {
+          asap: boolean
+          check_id: string
+          client_order_id: string
+          collected_at: string | null
+          collected_by: string | null
+          created_at: string
+          fire_at: string
+          guest_name: string | null
+          guest_phone: string | null
+          id: string
+          item_count: number
+          order_id: string
+          pickup_at: string
+          ready_at: string | null
+          slot_end: string
+          slot_start: string
+          status_token: string
+          venue_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "pickup_orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      pickup_staff_venue: { Args: never; Returns: string }
+      pickup_staff_view: { Args: { _pickup_id: string }; Returns: Json }
+      pickup_status_of: {
+        Args: {
+          _collected_at: string
+          _status: Database["public"]["Enums"]["order_status"]
+        }
+        Returns: string
+      }
+      pickup_table: { Args: { _venue: string }; Returns: string }
+      pickup_tz: { Args: never; Returns: string }
       popular_items_for_daypart: {
         Args: { _daypart: string; _days?: number; _limit?: number }
         Returns: {
@@ -10303,6 +10626,7 @@ export type Database = {
       run_scheduled_learning_refresh: { Args: never; Returns: Json }
       run_scheduled_legal_retention: { Args: never; Returns: Json }
       run_scheduled_maintenance: { Args: never; Returns: Json }
+      run_scheduled_pickup_release: { Args: never; Returns: number }
       run_scheduled_reco_measuring: { Args: never; Returns: Json }
       run_scheduled_reservation_sweep: { Args: never; Returns: Json }
       run_scheduled_table_close: { Args: never; Returns: Json }
@@ -10460,8 +10784,25 @@ export type Database = {
         Returns: Json
       }
       staff_open_tables: { Args: never; Returns: Json }
+      staff_pause_pickup: {
+        Args: { _idempotency_key: string; _minutes: number }
+        Returns: Json
+      }
       staff_performance: {
         Args: { _from?: string; _to?: string }
+        Returns: Json
+      }
+      staff_pickup_board: { Args: never; Returns: Json }
+      staff_pickup_cancel: {
+        Args: { _idempotency_key: string; _pickup_id: string; _reason: string }
+        Returns: Json
+      }
+      staff_pickup_collect: {
+        Args: { _idempotency_key: string; _pickup_id: string }
+        Returns: Json
+      }
+      staff_pickup_ready: {
+        Args: { _idempotency_key: string; _pickup_id: string }
         Returns: Json
       }
       staff_place_order: {
