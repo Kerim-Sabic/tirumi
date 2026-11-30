@@ -152,4 +152,8 @@ export async function sitDown(page: Page, name: string, table: { number: number;
     await nameBox.fill(name);
     await page.getByRole('button', { name: /Ask to join|Zatraži pridruživanje|Continue|Nastavi/ }).click();
   }
+  // A phone let in at once is on the menu straight away, with the menu's first requests still on
+  // the way. Leaving at that moment (a test's next goto) cancels them, and WebKit reports each
+  // cancelled fetch as a page error ("… due to access control checks"): let them finish first.
+  if (/\/menu/.test(page.url())) await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => undefined);
 }
