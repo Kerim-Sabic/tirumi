@@ -2882,6 +2882,29 @@ export type Database = {
         }
         Relationships: []
       }
+      menu_time_signals: {
+        Row: {
+          changed_at: string
+          venue_id: string
+        }
+        Insert: {
+          changed_at?: string
+          venue_id?: string
+        }
+        Update: {
+          changed_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "menu_time_signals_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: true
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       modifier_groups: {
         Row: {
           created_at: string
@@ -6285,6 +6308,7 @@ export type Database = {
         Args: { _id: string; _kind: string }
         Returns: Json
       }
+      admin_get_features: { Args: never; Returns: Json }
       admin_publish_daily_menu: {
         Args: { _idempotency_key: string; _menu: Json }
         Returns: Json
@@ -6325,6 +6349,10 @@ export type Database = {
       }
       admin_save_modifier_group: {
         Args: { _group: Json; _idempotency_key?: string }
+        Returns: Json
+      }
+      admin_set_feature: {
+        Args: { _enabled: boolean; _feature: string; _idempotency_key: string }
         Returns: Json
       }
       admin_set_item_modifier_groups: {
@@ -7273,11 +7301,28 @@ export type Database = {
         Returns: Json
       }
       experiment_srm: { Args: { _experiment_id: string }; Returns: Json }
+      feature_admin_venue: { Args: never; Returns: string }
+      feature_effective: {
+        Args: { _feature: string; _venue: string }
+        Returns: boolean
+      }
       feature_enabled: {
         Args: { _feature: string; _venue: string }
         Returns: boolean
       }
       feature_is_locked: { Args: { _feature: string }; Returns: boolean }
+      feature_switch_state: {
+        Args: { _feature: string; _venue: string }
+        Returns: Json
+      }
+      feature_switches: {
+        Args: never
+        Returns: {
+          default_on: boolean
+          feature: string
+          sort_order: number
+        }[]
+      }
       fiscal_active_connector: {
         Args: { _venue: string }
         Returns: {
@@ -8090,6 +8135,11 @@ export type Database = {
       menu_time_set_available: {
         Args: { _available: boolean; _menu_item_id: string }
         Returns: boolean
+      }
+      menu_time_signal: { Args: { _venue: string }; Returns: undefined }
+      menu_time_stock_band: {
+        Args: { _low_threshold: number; _remaining: number }
+        Returns: number
       }
       menu_time_stock_json: { Args: { _menu_item_id: string }; Returns: Json }
       menu_unit_margins: {
