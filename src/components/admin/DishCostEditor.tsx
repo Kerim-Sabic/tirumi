@@ -25,7 +25,7 @@ import { CURRENCY, withCurrency } from '@/lib/pack-locale';
 
 const FIRST = 8;
 
-const Row = ({ dish, estimate, onSaved }: { dish: Dish; estimate: number | undefined; onSaved: (id: string, cost: number | null) => void }) => {
+const Row = ({ dish, estimate, computed, onSaved }: { dish: Dish; estimate: number | undefined; computed: boolean; onSaved: (id: string, cost: number | null) => void }) => {
   const [text, setText] = useState(dish.food_cost !== null ? String(dish.food_cost) : '');
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -61,7 +61,7 @@ const Row = ({ dish, estimate, onSaved }: { dish: Dish; estimate: number | undef
           autoComplete="off"
           placeholder={estimate !== undefined ? estimate.toFixed(2) : '0,00'}
           value={text}
-          disabled={saving}
+          disabled={saving || computed}
           onChange={(e) => { setText(e.target.value); setSaved(false); }}
           onBlur={() => void save()}
           onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
@@ -70,7 +70,8 @@ const Row = ({ dish, estimate, onSaved }: { dish: Dish; estimate: number | undef
         <span className="text-xs font-sans text-muted-foreground">{CURRENCY.label}</span>
       </div>
       <p className={`w-full sm:w-44 text-xs font-sans tabular-nums ${invalid || tooDear ? 'text-destructive' : 'text-muted-foreground'}`} aria-live="polite">
-        {invalid ? 'A number like 3,20'
+        {computed && cost !== null && cost !== undefined ? <>From its recipe · Keeps {withCurrency((dish.price - cost).toFixed(2), ' ')} · {marginPct(dish.price, cost)}%</>
+          : invalid ? 'A number like 3,20'
           : tooDear ? 'More than its price: it loses money on every portion'
             : cost !== null && cost !== undefined
               ? <>{saved && <Check className="inline w-3.5 h-3.5 text-primary mr-1" aria-hidden />}Keeps {withCurrency((dish.price - cost).toFixed(2), ' ')} · {marginPct(dish.price, cost)}%</>
@@ -90,11 +91,17 @@ const DishCostEditor = ({ rows, onChanged }: {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [all, setAll] = useState(false);
+  // Dishes whose cost is worked out from their recipe (Inventory → Recipes): shown, not typed. A database that does
+  // not have the column yet answers with an error, and then no dish is marked.
+  const [computed, setComputed] = useState<ReadonlySet<string>>(new Set());
 
   const load = useCallback(async () => {
     const { data, error: failed } = await supabase.from('menu_items').select('id, name, price, food_cost').order('name');
     if (failed) { setError(failed.message); return; }
     setError(null);
+    const fromRecipe = await supabase.from('menu_items').select('id, food_cost_source').eq('food_cost_source', 'recipe');
+    // Only a row that says so counts: an answer that ignored the filter must not switch every dish off.
+    setComputed(new Set(fromRecipe.error ? [] : (fromRecipe.data ?? []).filter((d) => d.food_cost_source === 'recipe').map((d) => d.id)));
     setDishes(((data ?? []) as unknown as Dish[]).map((d) => ({
       ...d, price: Number(d.price), food_cost: d.food_cost === null || d.food_cost === undefined ? null : Number(d.food_cost),
     })));
@@ -155,7 +162,7 @@ const DishCostEditor = ({ rows, onChanged }: {
               </div>
             </div>
             <ul className="divide-y divide-border/70" aria-label="Dish costs">
-              {shown.map((d) => <Row key={d.id} dish={d} estimate={estimates.get(d.id)} onSaved={saved} />)}
+              {shown.map((d) => <Row key={d.id} dish={d} estimate={estimates.get(d.id)} computed={computed.has(d.id)} onSaved={saved} />)}
             </ul>
             {shown.length === 0 && <p className="text-sm font-sans text-muted-foreground py-4 text-center">No dish by that name.</p>}
             {!needle && listed.length > FIRST && (
