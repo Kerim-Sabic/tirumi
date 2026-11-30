@@ -162,8 +162,8 @@ describe('the prerendered pages', () => {
     const body = privacyBody(venue);
     expect(body).toContain('<h1>Trust, Privacy &amp; Terms</h1>');
     expect(body).toContain('Zelena Bašta respects your privacy');
-    expect(body).toContain('<h2>Card payments are PCI-safe</h2>');
-    expect(body).toContain('contact Zelena Bašta directly (Ulica Lipa 7 · +387 36 555 010).');
+    expect(body).toContain('<h2>Who is responsible</h2>');
+    expect(body).toContain('Zelena Bašta is responsible for your personal data (the controller). Contact: Ulica Lipa 7 · +387 36 555 010.');
     expect(privacyGraph(venue, 'bs')).toMatchObject({
       '@type': 'WebPage', url: `${SITE_URL}/privacy/`, name: 'Povjerenje, privatnost i uslovi — Zelena Bašta', isPartOf: { '@id': `${SITE_URL}/#website` },
     });
@@ -172,7 +172,7 @@ describe('the prerendered pages', () => {
   it('give Stari Mlin its own privacy notice: its name and its own address, nothing of Zelena Bašta’s', () => {
     const body = privacyBody(VENUES['stari-mlin']);
     expect(body).toContain('Stari Mlin respects your privacy');
-    expect(body).toContain('contact Stari Mlin directly (Obala Mlinara 3 · +387 30 555 020).');
+    expect(body).toContain('Stari Mlin is responsible for your personal data (the controller). Contact: Obala Mlinara 3 · +387 30 555 020.');
     expect(body).not.toMatch(/Zelena Bašta|Ulica Lipa|555 010/);
   });
 

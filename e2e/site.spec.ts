@@ -211,7 +211,7 @@ test.describe('website', () => {
     expect(html).toContain('<title>Trust, Privacy &amp; Terms — Zelena Bašta</title>');
     expect(html).toMatch(/<link rel="canonical" href="https:\/\/[^"]+\/privacy\/" \/>/);
     expect(html).toContain('<h1>Trust, Privacy &amp; Terms</h1>');
-    expect(html).toContain('Card payments are PCI-safe');
+    expect(html).toContain('Who is responsible');
     expect(html).not.toContain('<h1>Zelena Bašta</h1>');
 
     await setLocale(page, 'en');

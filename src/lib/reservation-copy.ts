@@ -41,9 +41,9 @@ const COPY = {
     ar: 'لا توجد أوقات متاحة في هذا اليوم. اختر يوماً آخر.',
   },
   privacy: {
-    en: 'We use your name and number only for this reservation.',
-    bs: 'Vaše ime i broj koristimo samo za ovu rezervaciju.',
-    ar: 'نستخدم اسمك ورقمك لهذا الحجز فقط.',
+    en: 'We use your name and number only for this reservation, and delete them 90 days after it.',
+    bs: 'Vaše ime i broj koristimo samo za ovu rezervaciju i brišemo ih 90 dana nakon nje.',
+    ar: 'نستخدم اسمك ورقمك لهذا الحجز فقط، ونحذفهما بعد 90 يومًا منه.',
   },
   closed_title: { en: 'Online reservations are not open yet', bs: 'Online rezervacije još nisu otvorene', ar: 'الحجز عبر الإنترنت غير متاح بعد' },
   closed_body: { en: 'Call us and we will find you a table.', bs: 'Pozovite nas i naći ćemo vam sto.', ar: 'اتصل بنا وسنجد لك طاولة.' },

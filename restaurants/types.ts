@@ -79,6 +79,12 @@ export interface Venue {
   reviewUrl: string | null;
   /** Live: has a menu and takes orders. Not live: the address answers "not found". */
   live: boolean;
+  /**
+   * The business that runs it, as its registration says, for the privacy
+   * notice: the controller of the guests' data (BiH ZZLP 12/25 Art 15(1)(a),
+   * GDPR Art 13(1)(a)). Left out, the notice names the venue and its address.
+   */
+  operator?: VenueOperator | null;
   /** Its postal code, where the owner has given one. */
   postalCode?: string | null;
   /** The municipality inside the city ("Stari Grad"), where the owner has given one. */
@@ -116,6 +122,18 @@ export interface Venue {
     themeColor: string; manifest: string; waiterManifest: string; managerManifest: string; managerTouchIcon: string;
     icon: string; appleTouchIcon: string; headingFont: string;
   };
+}
+
+/** The company or sole trader that runs a venue (its court or business register entry). */
+export interface VenueOperator {
+  /** "Zelena Bašta d.o.o. Sarajevo", as registered. */
+  legalName: string;
+  /** Its registered address, where it differs from the venue's. */
+  address?: string | null;
+  /** Its ID number: JIB/ID broj (BiH), OIB (Croatia), PIB/MB (Serbia). */
+  idNumber?: string | null;
+  /** Where guests send privacy requests. */
+  email?: string | null;
 }
 
 /** Where a venue's own website is served. */
