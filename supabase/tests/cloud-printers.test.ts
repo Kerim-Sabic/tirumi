@@ -62,6 +62,12 @@ async function seed() {
     INSERT INTO public.printers(name, station, poll_token) VALUES
       ('Kitchen printer', 'kitchen', '${KITCHEN_TOKEN}'),
       ('Bar printer', 'bar', '${BAR_TOKEN}');
+    -- These tests are about the report and claim mechanics. Print safety (20261224) retries a reported failure on its own
+    -- unless the station says otherwise, so they say "no retries": a failure then stays failed, as these tests assert.
+    -- (The retry itself is tested in i3-print.test.ts.)
+    INSERT INTO public.print_station_settings(venue_id, station, max_retries)
+      SELECT public.current_venue(), s, 0 FROM unnest(ARRAY['kitchen', 'bar']) AS s
+      ON CONFLICT (venue_id, station) DO UPDATE SET max_retries = 0;
   `);
   await actAs(db, null);
 }

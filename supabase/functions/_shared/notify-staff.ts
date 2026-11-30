@@ -10,6 +10,11 @@
  *                              (or, with reminder, nobody has answered for five
  *                              minutes), or has cancelled a confirmed one. Rings
  *                              the restaurant's admins, not waiters.
+ *   POST { table: "print_failures", id }
+ *                              from the database: a ticket did not print and a person
+ *                              has to look (20261224000100_print_safety.sql). Rings the
+ *                              waiter of that table (or the waiters on shift) and the
+ *                              admins' phones, once.
  *   POST { action: "test", endpoint, delay_seconds?, audience? }
  *                              with the person's sign-in: a test alert to one
  *                              phone of theirs, now or after a few seconds.
@@ -26,6 +31,7 @@ import {
   type ReservationRow, type StaffPushSource,
 } from "./staff-push.ts";
 import { sendPush, vapidReady, type Vapid } from "./web-push.ts";
+import { describePrintFailure, printFailureSkip, type PrintFailureRow } from "./print-alert.ts";
 
 export interface NotifyContext {
   session: PushSessionRow | null;
@@ -45,7 +51,7 @@ export interface ReservationAudience {
 }
 
 /** What is claimed once: an event of a table, a request for one, that request's one reminder, and its guest's cancellation. */
-export type ClaimSource = StaffPushSource | "reservations" | "reservation_reminders" | "reservation_cancellations";
+export type ClaimSource = StaffPushSource | "reservations" | "reservation_reminders" | "reservation_cancellations" | "print_failures";
 
 const RESERVATION_CLAIM = {
   new: "reservations", reminder: "reservation_reminders", cancelled: "reservation_cancellations",
@@ -57,6 +63,8 @@ export interface NotifyBackend {
   /** True the first time only (staff_push_claim). */
   claim(source: ClaimSource, id: string): Promise<boolean>;
   loadReservation(id: string): Promise<ReservationRow | null>;
+  /** A failed ticket's alert, with the table session of its order. Optional: a backend without it never alerts for one. */
+  loadPrintFailure?(id: string): Promise<PrintFailureRow | null>;
   loadReservationAudience(venueId: string): Promise<ReservationAudience>;
   forgetAdminPhones(ids: string[]): Promise<void>;
   /** That admin's phone with that endpoint, with its restaurant's name. */
@@ -170,6 +178,49 @@ async function onReservation(deps: NotifyDeps, id: string, reminder: boolean, no
   return { status: 200, body: { who: "admins", news, phones: phones.length, ...outcome } };
 }
 
+/**
+ * A ticket did not print: the waiter of that table (or the waiters on shift) and the admins' phones are told, once.
+ * Read here like every event: the call carries nothing to trust, and only an open, fresh failure rings.
+ */
+async function onPrintFailure(deps: NotifyDeps, id: string, now: number): Promise<NotifyReply> {
+  const { backend } = deps;
+  const row = backend.loadPrintFailure ? await backend.loadPrintFailure(id) : null;
+  if (!row) return { status: 404, body: { skipped: "not_found" } };
+  const skip = printFailureSkip(row, now);
+  if (skip) return { status: 200, body: { skipped: skip } };
+  if (!(await vapidReady(deps.vapid))) return { status: 503, body: { skipped: "not_configured" } };
+  if (!(await backend.claim("print_failures", id))) return { status: 200, body: { skipped: "already_sent" } };
+
+  const venueId = row.venue_id;
+  const [context, phones, audience] = await Promise.all([
+    row.table_session_id ? backend.loadContext(venueId, row.table_session_id) : Promise.resolve(null),
+    backend.loadPhones(venueId),
+    backend.loadReservationAudience(venueId),
+  ]);
+  const waiters = context
+    ? chooseRecipients({
+      venueId, session: context.session, waiters: context.waiters, rota: context.rota,
+      dayStart: context.dayStart, subscriptions: phones,
+    }).subscriptions
+    : [];
+  const admins = chooseAdminPhones({ venueId, adminUserIds: audience.adminUserIds, phones: audience.phones });
+  const message = describePrintFailure(row, { venueName: context?.venueName || audience.venueName, now });
+
+  const waiterOutcome = waiters.length ? await deliver(deps, waiters, message) : { sent: 0, removed: 0, failed: 0 };
+  // A phone on both lists is rung once.
+  const seen = new Set(waiters.map((p) => p.endpoint));
+  const adminOnly = admins.filter((p) => !seen.has(p.endpoint));
+  const adminOutcome = adminOnly.length ? await deliver(deps, adminOnly, message, (ids) => backend.forgetAdminPhones(ids)) : { sent: 0, removed: 0, failed: 0 };
+  deps.log?.(`notify-staff print_failures ${id}: ${waiters.length} waiter phone(s), ${adminOnly.length} admin phone(s), sent ${waiterOutcome.sent + adminOutcome.sent}`);
+  return {
+    status: 200,
+    body: {
+      who: "waiters and admins", waiters: waiters.length, admins: adminOnly.length,
+      sent: waiterOutcome.sent + adminOutcome.sent, removed: waiterOutcome.removed + adminOutcome.removed, failed: waiterOutcome.failed + adminOutcome.failed,
+    },
+  };
+}
+
 async function onTest(deps: NotifyDeps, authorization: string | null, body: Record<string, unknown>, now: number): Promise<NotifyReply> {
   const token = (authorization ?? "").replace(/^Bearer\s+/i, "");
   const userId = token ? await deps.backend.userOf(token) : null;
@@ -212,6 +263,11 @@ export async function handleNotifyStaff(req: Request, deps: NotifyDeps, now = Da
   const parsed = await req.json().catch(() => null);
   const body = typeof parsed === "object" && parsed !== null ? (parsed as Record<string, unknown>) : {};
   if (body.action === "test") return onTest(deps, req.headers.get("Authorization"), body, now);
+  if (body.table === "print_failures") {
+    return typeof body.id === "string" && UUID.test(body.id)
+      ? onPrintFailure(deps, body.id, now)
+      : { status: 400, body: { error: "Expected { table, id }" } };
+  }
   if (body.table === "reservations") {
     return typeof body.id === "string" && UUID.test(body.id)
       ? onReservation(deps, body.id, body.reminder === true, now)

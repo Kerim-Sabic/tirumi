@@ -29,6 +29,8 @@ const VIBRATE = {
   pay: [400, 150, 400],
   bill: [300, 100, 300, 100, 300],
   reservation: [300, 100, 300, 100, 300],
+  // A ticket did not print: the longest buzz of all, nobody may miss it.
+  print_failed: [500, 150, 500, 150, 500],
   test: [200, 100, 200],
 };
 

@@ -23,6 +23,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { json } from "../_shared/http.ts";
 import { handleNotifyStaff, type NotifyBackend } from "../_shared/notify-staff.ts";
 import type { PushEventRow, PushSubscriptionRow, PushWaiterRow, ReservationRow, StaffPushSource } from "../_shared/staff-push.ts";
+import type { PrintFailureRow } from "../_shared/print-alert.ts";
 import type { Vapid } from "../_shared/web-push.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
@@ -56,6 +57,15 @@ const backend: NotifyBackend = {
 
   claim: async (source, id) =>
     must("claim", await admin.rpc("staff_push_claim", { _source: source, _id: id })) === true,
+
+  // A ticket that did not print (20261224000100_print_safety.sql), with the table session of its order.
+  loadPrintFailure: async (id) => {
+    const row = rec(must("print failure", await admin.from("print_failures")
+      .select("id, venue_id, station, kind, table_number, order_code, status, created_at, orders(table_session_id)").eq("id", id).maybeSingle()));
+    if (!row.id) return null;
+    const session = rec(row.orders).table_session_id;
+    return { ...(row as unknown as PrintFailureRow), table_session_id: typeof session === "string" ? session : null };
+  },
 
   loadReservation: async (id) =>
     must("reservation", await admin.from("reservations")

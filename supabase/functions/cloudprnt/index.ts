@@ -14,7 +14,10 @@
 // file only connects them to the database, using the service role and the
 // SECURITY DEFINER functions from supabase/migrations — the same
 // claim/report queue the tablets use, so a printer and a tablet can never both
-// print one ticket.
+// print one ticket. The print_* functions (20261224000100_print_safety.sql) add
+// what a printer needs to be safe: a poll is also a look at the whole queue (a
+// dead printer cannot report itself), a ticket goes to its own printer or the
+// station's fallback, and the orders of a batching window are one job.
 //
 // Deploy with verify_jwt = false (see supabase/config.toml): a printer cannot
 // send a Supabase JWT. The poll token in the path is the credential.
@@ -38,13 +41,13 @@ const rpc = async <T>(fn: string, args: Record<string, unknown>): Promise<T | nu
 
 const backend: CloudPrintBackend = {
   checkin: (token, protocol, mac, status) =>
-    rpc<CloudPrinter>("cloud_printer_checkin", { _token: token, _protocol: protocol, _mac: mac, _status: status }),
+    rpc<CloudPrinter>("print_checkin", { _token: token, _protocol: protocol, _mac: mac, _status: status }),
 
   claim: (token, ticketId) =>
-    rpc<ClaimedTicket>("cloud_print_claim", { _token: token, _ticket_id: ticketId }),
+    rpc<ClaimedTicket>("print_claim", { _token: token, _ticket_id: ticketId }),
 
   report: (token, ticketId, ok, error) =>
-    rpc<string>("cloud_print_report", { _token: token, _ticket_id: ticketId, _ok: ok, _error: error }),
+    rpc<string>("print_report", { _token: token, _ticket_id: ticketId, _ok: ok, _error: error }),
 
   testDone: async (token, ok, error) => {
     await rpc("cloud_printer_test_done", { _token: token, _ok: ok, _error: error });
