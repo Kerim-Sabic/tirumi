@@ -44,7 +44,7 @@ async function fetchMenu() {
 }
 
 export default function PickupMenuPage() {
-  const t = usePickupT();
+  const say = usePickupT();
   const locale = useLanguageStore((s) => s.locale);
   const navigate = useNavigate();
   const pickup = useGuestPickup();
@@ -57,7 +57,7 @@ export default function PickupMenuPage() {
   const [active, setActive] = useState<string | null>(null);
   const sectionRefs = useRef(new Map<string, HTMLElement>());
 
-  usePageMeta({ title: `${t('title')} · ${pickup.data?.venue_name ?? ''}`, description: t('intro'), path: PICKUP_PATH, locale, alternates: null });
+  usePageMeta({ title: `${say('title')} · ${pickup.data?.venue_name ?? ''}`, description: say('intro'), path: PICKUP_PATH, locale, alternates: null });
 
   const state = pickup.data;
   const tz = state?.time_zone ?? 'Europe/Sarajevo';
@@ -92,11 +92,11 @@ export default function PickupMenuPage() {
 
   const banner = (() => {
     if (!state) return null;
-    if (!state.enabled) return { tone: 'muted', icon: Clock3, text: t('off') };
-    if (paused) return { tone: 'accent', icon: PauseCircle, text: t('paused', { time: clock(state.paused_until, tz) }) };
-    if (state.asap?.available) return { tone: 'primary', icon: Clock3, text: t('ready_in', { n: Math.max(5, minutesUntil(state.asap.ready_by, new Date(state.now ?? Date.now()))) }) };
-    if (nextSlot) return { tone: 'primary', icon: Clock3, text: t('next_time', { time: clock(nextSlot.start, tz) }) };
-    return { tone: 'muted', icon: Clock3, text: t('closed_today') };
+    if (!state.enabled) return { tone: 'muted', icon: Clock3, text: say('off') };
+    if (paused) return { tone: 'accent', icon: PauseCircle, text: say('paused', { time: clock(state.paused_until, tz) }) };
+    if (state.asap?.available) return { tone: 'primary', icon: Clock3, text: say('ready_in', { n: Math.max(5, minutesUntil(state.asap.ready_by, new Date(state.now ?? Date.now()))) }) };
+    if (nextSlot) return { tone: 'primary', icon: Clock3, text: say('next_time', { time: clock(nextSlot.start, tz) }) };
+    return { tone: 'muted', icon: Clock3, text: say('closed_today') };
   })();
 
   return (
@@ -105,12 +105,12 @@ export default function PickupMenuPage() {
         <div className="flex items-center gap-3 px-4 pt-4 pb-3">
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-sans font-medium uppercase tracking-[0.14em] text-muted-foreground">{state?.venue_name ?? ' '}</p>
-            <h1 className="font-serif text-[24px] font-semibold leading-tight tracking-tight text-foreground">{t('title')}</h1>
+            <h1 className="font-serif text-[24px] font-semibold leading-tight tracking-tight text-foreground">{say('title')}</h1>
           </div>
           <LanguageSelector />
         </div>
         {sections.length > 1 && (
-          <nav aria-label={t('all_dishes')} className="flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none]">
+          <nav aria-label={say('all_dishes')} className="flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none]">
             {sections.map(({ cat }) => (
               <button
                 key={cat.id}
@@ -128,7 +128,7 @@ export default function PickupMenuPage() {
         <div className="h-px bg-gradient-to-r from-transparent via-primary/20 to-transparent" />
       </header>
 
-      <p className="px-4 pt-4 text-sm font-sans text-muted-foreground">{t('intro')}</p>
+      <p className="px-4 pt-4 text-sm font-sans text-muted-foreground">{say('intro')}</p>
       {banner && (
         <div
           role="status"
@@ -185,11 +185,11 @@ export default function PickupMenuPage() {
                           {desc && <span className="mt-0.5 line-clamp-2 block text-[13px] font-sans leading-snug text-muted-foreground">{desc}</span>}
                           <span className="mt-1 flex items-center gap-2 text-sm font-sans font-semibold text-foreground">
                             <PriceTag price={Number(row.price)} />
-                            {off && <span className="text-xs font-medium text-muted-foreground">{time.label ?? t('sold_out')}</span>}
+                            {off && <span className="text-xs font-medium text-muted-foreground">{time.label ?? say('sold_out')}</span>}
                           </span>
                         </span>
                         {!off && canOrder && (
-                          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-primary/30 text-primary" aria-label={`${t('add')} ${name}`}>
+                          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-primary/30 text-primary" aria-label={`${say('add')} ${name}`}>
                             <Plus className="h-5 w-5" aria-hidden />
                           </span>
                         )}
@@ -212,7 +212,7 @@ export default function PickupMenuPage() {
             className="mx-auto flex min-h-[56px] w-full max-w-xl items-center gap-3 rounded-full bg-primary px-5 text-primary-foreground shadow-lg shadow-primary/20"
           >
             <span className="flex h-8 min-w-8 items-center justify-center rounded-full bg-primary-foreground/15 px-2 text-sm font-sans font-semibold tabular-nums">{count}</span>
-            <span className="flex-1 text-start font-sans text-[15px] font-semibold">{t('view_order')}</span>
+            <span className="flex-1 text-start font-sans text-[15px] font-semibold">{say('view_order')}</span>
             <PriceTag price={total} bare={false} className="font-sans text-[15px] font-semibold" saleClassName="" />
             <ChevronRight className="h-5 w-5 rtl:rotate-180" aria-hidden />
           </button>
@@ -223,8 +223,8 @@ export default function PickupMenuPage() {
       {!menu.isLoading && sections.length === 0 && (
         <div className="flex flex-col items-center px-6 py-20 text-center">
           <ShoppingBag className="h-8 w-8 text-muted-foreground" aria-hidden />
-          <p className="mt-3 font-sans text-sm text-muted-foreground">{t('empty')}</p>
-          <Link to="/menu" className="mt-4 text-sm font-sans text-primary underline">{t('back_to_menu')}</Link>
+          <p className="mt-3 font-sans text-sm text-muted-foreground">{say('empty')}</p>
+          <Link to="/menu" className="mt-4 text-sm font-sans text-primary underline">{say('back_to_menu')}</Link>
         </div>
       )}
     </div>

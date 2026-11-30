@@ -163,14 +163,22 @@ function OrderCard({ o, onPay, onCancel }: { o: PickupStaffOrder; onPay: () => v
           </li>
         ))}
       </ul>
-      <div className="mt-3 flex items-center justify-between border-t border-border/70 pt-3 font-sans text-sm">
+      <div className="mt-3 flex items-center gap-2 border-t border-border/70 pt-3 font-sans text-sm">
         <span className="text-muted-foreground">{km(o.total_minor)}</span>
-        <span className={`font-semibold ${due && !closed ? 'text-foreground' : 'text-primary'}`}>
-          {o.status === 'cancelled' ? 'Cancelled' : due ? `${km(o.due_minor)} to pay` : 'Paid'}
+        <span className={`flex-1 font-semibold ${due && !closed ? 'text-foreground' : 'text-primary'}`}>
+          {o.status === 'cancelled' ? 'Cancelled' : due ? `· ${km(o.due_minor)} to pay` : '· Paid'}
         </span>
+        {!closed && o.guest_phone && (
+          <a href={`tel:${o.guest_phone}`} aria-label={`Call ${o.guest_name ?? 'the guest'}`}
+            className="flex h-11 w-11 items-center justify-center rounded-md border border-border hover:bg-muted"><Phone className="h-4 w-4" aria-hidden /></a>
+        )}
+        {!closed && (
+          <button type="button" onClick={onCancel} aria-label={`Cancel #${o.pickup_number}`}
+            className="flex h-11 w-11 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-muted"><X className="h-4 w-4" aria-hidden /></button>
+        )}
       </div>
       {!closed && (
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-3 flex gap-2">
           {o.status !== 'ready' && (
             <Button variant="outline" className="h-11 flex-1 gap-1.5" disabled={ready.isPending}
               onClick={() => act(() => ready.mutateAsync({ pickupId: o.pickup_id }), `#${o.pickup_number} is ready`)}>
@@ -187,12 +195,6 @@ function OrderCard({ o, onPay, onCancel }: { o: PickupStaffOrder; onPay: () => v
               <Check className="h-4 w-4" aria-hidden /> Collected
             </Button>
           )}
-          {o.guest_phone && (
-            <a href={`tel:${o.guest_phone}`} aria-label={`Call ${o.guest_name ?? 'the guest'}`}
-              className="flex h-11 w-11 items-center justify-center rounded-md border border-border hover:bg-muted"><Phone className="h-4 w-4" aria-hidden /></a>
-          )}
-          <button type="button" onClick={onCancel} aria-label={`Cancel #${o.pickup_number}`}
-            className="flex h-11 w-11 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-muted"><X className="h-4 w-4" aria-hidden /></button>
         </div>
       )}
     </li>

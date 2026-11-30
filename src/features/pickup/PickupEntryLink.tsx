@@ -11,7 +11,7 @@ import { PICKUP_PATH } from './model';
 import { usePickupT } from './strings';
 
 export default function PickupEntryLink({ className, tone = 'card' }: { className?: string; tone?: 'card' | 'onDark' }) {
-  const t = usePickupT();
+  const say = usePickupT();
   const { data } = useGuestPickup();
   if (!data?.enabled) return null;
   return (
@@ -28,9 +28,9 @@ export default function PickupEntryLink({ className, tone = 'card' }: { classNam
         <ShoppingBag className="h-5 w-5" aria-hidden />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-sans text-[15px] font-semibold">{t('entry')}</span>
+        <span className="block font-sans text-[15px] font-semibold">{say('entry')}</span>
         <span className={cn('block text-[13px] font-sans', tone === 'card' ? 'text-muted-foreground' : 'text-white/80')}>
-          {t('entry_sub')}
+          {say('entry_sub')}
         </span>
       </span>
       <ChevronRight className="h-5 w-5 shrink-0 opacity-60 rtl:rotate-180" aria-hidden />

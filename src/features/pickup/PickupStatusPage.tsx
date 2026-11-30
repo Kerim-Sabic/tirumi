@@ -21,12 +21,12 @@ const STEP_KEY: Record<Exclude<PickupStatus, 'cancelled'>, PickupKey> = {
 
 export default function PickupStatusPage() {
   const { token } = useParams<{ token: string }>();
-  const t = usePickupT();
+  const say = usePickupT();
   const locale = useLanguageStore((s) => s.locale);
   const q = usePickupStatus(token);
   const o = q.data;
   const tz = 'Europe/Sarajevo';
-  usePageMeta({ title: `${t('title')}${o ? ` #${o.pickup_number}` : ''}`, description: t('intro'), path: '/pickup/order', locale, alternates: null });
+  usePageMeta({ title: `${say('title')}${o ? ` #${o.pickup_number}` : ''}`, description: say('intro'), path: '/pickup/order', locale, alternates: null });
 
   if (q.isLoading) {
     return <div className="flex min-h-screen items-center justify-center bg-background"><Loader2 className="h-7 w-7 animate-spin text-muted-foreground" aria-hidden /></div>;
@@ -35,20 +35,20 @@ export default function PickupStatusPage() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-background px-6 text-center">
         <ShoppingBag className="h-8 w-8 text-muted-foreground" aria-hidden />
-        <p className="mt-3 font-serif text-lg font-semibold text-foreground">{t('not_found')}</p>
-        <Link to={PICKUP_PATH} className="mt-6 inline-flex min-h-[44px] items-center rounded-full border border-border px-6 font-sans text-sm font-medium">{t('new_order')}</Link>
+        <p className="mt-3 font-serif text-lg font-semibold text-foreground">{say('not_found')}</p>
+        <Link to={PICKUP_PATH} className="mt-6 inline-flex min-h-[44px] items-center rounded-full border border-border px-6 font-sans text-sm font-medium">{say('new_order')}</Link>
       </div>
     );
   }
 
   const idx = statusIndex(o.status);
   const ready = o.status === 'ready';
-  const head: string = o.status === 'cancelled' ? t('head_cancelled')
-    : o.status === 'collected' ? t('head_collected')
-      : ready ? t('head_ready')
-        : o.status === 'preparing' ? t('head_preparing')
-          : o.scheduled ? t('head_scheduled', { time: clock(o.pickup_at, tz) }) : t('head_received');
-  const when = o.asap ? t('pickup_asap', { time: clock(o.pickup_at, tz) }) : t('pickup_at', { time: clock(o.pickup_at, tz) });
+  const head: string = o.status === 'cancelled' ? say('head_cancelled')
+    : o.status === 'collected' ? say('head_collected')
+      : ready ? say('head_ready')
+        : o.status === 'preparing' ? say('head_preparing')
+          : o.scheduled ? say('head_scheduled', { time: clock(o.pickup_at, tz) }) : say('head_received');
+  const when = o.asap ? say('pickup_asap', { time: clock(o.pickup_at, tz) }) : say('pickup_at', { time: clock(o.pickup_at, tz) });
   const money = (minor: number) => formatMoney(minor, (o.currency || 'BAM') as 'BAM', locale);
 
   return (
@@ -56,7 +56,7 @@ export default function PickupStatusPage() {
       <header className="flex items-center gap-3 px-4 pt-4">
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs font-sans font-medium uppercase tracking-[0.14em] text-muted-foreground">{o.venue_name}</p>
-          <p className="font-serif text-lg font-semibold text-foreground">{t('title')}</p>
+          <p className="font-serif text-lg font-semibold text-foreground">{say('title')}</p>
         </div>
         <LanguageSelector />
       </header>
@@ -67,14 +67,14 @@ export default function PickupStatusPage() {
           ready ? 'border-primary bg-primary text-primary-foreground shadow-xl shadow-primary/25'
             : o.status === 'cancelled' ? 'border-destructive/30 bg-destructive/5' : 'border-border/70 bg-card'}`}
       >
-        <p className={`text-xs font-sans font-semibold uppercase tracking-[0.16em] ${ready ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>{t('order_number')}</p>
+        <p className={`text-xs font-sans font-semibold uppercase tracking-[0.16em] ${ready ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>{say('order_number')}</p>
         <p className="mt-1 font-sans text-[88px] font-bold leading-none tracking-tight tabular-nums" data-testid="pickup-number">
           {o.pickup_number}
         </p>
         <p className={`mt-3 font-serif text-[22px] font-semibold leading-snug ${ready ? '' : 'text-foreground'}`}>{head}</p>
         {o.status === 'cancelled'
-          ? <p className="mt-1 text-sm font-sans text-muted-foreground">{t('cancelled_sub')}</p>
-          : o.status !== 'collected' && <p className={`mt-1 text-sm font-sans ${ready ? 'text-primary-foreground/85' : 'text-muted-foreground'}`}>{ready ? t('show_number') : when}</p>}
+          ? <p className="mt-1 text-sm font-sans text-muted-foreground">{say('cancelled_sub')}</p>
+          : o.status !== 'collected' && <p className={`mt-1 text-sm font-sans ${ready ? 'text-primary-foreground/85' : 'text-muted-foreground'}`}>{ready ? say('show_number') : when}</p>}
       </section>
 
       {o.status !== 'cancelled' && (
@@ -93,18 +93,18 @@ export default function PickupStatusPage() {
                   </span>
                   <span className={`h-0.5 flex-1 ${i === STATUS_STEPS.length - 1 ? 'opacity-0' : i < idx ? 'bg-primary' : 'bg-border'}`} />
                 </span>
-                <span className={`mt-1.5 text-[11px] font-sans leading-tight ${done ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>{t(STEP_KEY[s as keyof typeof STEP_KEY])}</span>
+                <span className={`mt-1.5 text-[11px] font-sans leading-tight ${done ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>{say(STEP_KEY[s as keyof typeof STEP_KEY])}</span>
               </li>
             );
           })}
         </ol>
       )}
       {o.status === 'cancelled' && (
-        <p className="mx-4 mt-4 flex items-center justify-center gap-2 text-sm font-sans text-destructive"><XCircle className="h-4 w-4" aria-hidden /> {t('st_cancelled')}</p>
+        <p className="mx-4 mt-4 flex items-center justify-center gap-2 text-sm font-sans text-destructive"><XCircle className="h-4 w-4" aria-hidden /> {say('st_cancelled')}</p>
       )}
 
       <section className="mx-4 mt-6 overflow-hidden rounded-3xl border border-border/70 bg-card">
-        <p className="border-b border-border/70 px-4 py-3 text-sm font-sans font-semibold text-foreground">{o.guest_name ? `${t('your_order')} · ${o.guest_name}` : t('your_order')}</p>
+        <p className="border-b border-border/70 px-4 py-3 text-sm font-sans font-semibold text-foreground">{o.guest_name ? `${say('your_order')} · ${o.guest_name}` : say('your_order')}</p>
         <ul className="divide-y divide-border/70">
           {o.lines.map((l, i) => (
             <li key={i} className="flex items-start gap-3 px-4 py-3 font-sans text-sm">
@@ -120,17 +120,17 @@ export default function PickupStatusPage() {
           ))}
         </ul>
         <div className="flex items-center justify-between border-t border-border/70 bg-muted/30 px-4 py-3 font-sans">
-          <span className="text-sm text-muted-foreground">{o.paid ? t('paid') : t('to_pay')}</span>
+          <span className="text-sm text-muted-foreground">{o.paid ? say('paid') : say('to_pay')}</span>
           <span className="text-base font-semibold tabular-nums text-foreground">{money(o.total_minor)}</span>
         </div>
       </section>
 
       {o.status !== 'collected' && o.status !== 'cancelled' && (
-        <p className="mx-4 mt-4 text-center text-xs font-sans text-muted-foreground">{t('live')} {t('keep_link')}</p>
+        <p className="mx-4 mt-4 text-center text-xs font-sans text-muted-foreground">{say('live')} {say('keep_link')}</p>
       )}
       {(o.status === 'collected' || o.status === 'cancelled') && (
         <div className="mt-6 text-center">
-          <Link to={PICKUP_PATH} className="inline-flex min-h-[44px] items-center rounded-full border border-border px-6 font-sans text-sm font-medium">{t('new_order')}</Link>
+          <Link to={PICKUP_PATH} className="inline-flex min-h-[44px] items-center rounded-full border border-border px-6 font-sans text-sm font-medium">{say('new_order')}</Link>
         </div>
       )}
     </div>
