@@ -495,7 +495,7 @@ export const bs: MoreCopy = {
         h2: 'Kako izabrati',
         paras: [
           'U Hrvatskoj, ako vam je kasa Remaris, Teya ili Palion i gost treba platiti za stolom s telefona, Taplito tu vezu danas ima, a tirumi nema.',
-          'Ako vam je problem kuhinja i sala, a ne plaćanje, tirumi pokriva više posla osoblja. U Hrvatskoj vaša kasa i dalje fiskalizira svaki račun vašim FINA certifikatom.',
+          'Ako vam je problem kuhinja i sala, a ne plaćanje, tirumi pokriva više posla osoblja. U Hrvatskoj vaša kasa i dalje fiskalizira svaki račun vašim digitalnim certifikatom.',
         ],
       },
       sources: [{ title: 'Taplito', url: 'https://taplito.com/', publisher: 'LoLa Smart j.d.o.o.', read: READ }],

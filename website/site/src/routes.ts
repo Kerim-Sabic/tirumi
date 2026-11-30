@@ -7,8 +7,8 @@ import { brand } from './brand';
 export const languages = {
   en: { live: true, prefix: '', hreflang: 'en', htmlLang: 'en', ogLocale: 'en_US', label: 'English', short: 'EN' },
   bs: { live: true, prefix: '/bs', hreflang: 'bs', htmlLang: 'bs', ogLocale: 'bs_BA', label: 'Bosanski', short: 'BS' },
-  hr: { live: false, prefix: '/hr', hreflang: 'hr', htmlLang: 'hr', ogLocale: 'hr_HR', label: 'Hrvatski', short: 'HR' },
-  sr: { live: false, prefix: '/sr', hreflang: 'sr-Latn', htmlLang: 'sr-Latn', ogLocale: 'sr_RS', label: 'Srpski', short: 'SR' },
+  hr: { live: true, prefix: '/hr', hreflang: 'hr', htmlLang: 'hr', ogLocale: 'hr_HR', label: 'Hrvatski', short: 'HR' },
+  sr: { live: true, prefix: '/sr', hreflang: 'sr-Latn', htmlLang: 'sr-Latn', ogLocale: 'sr_RS', label: 'Srpski', short: 'SR' },
 } as const;
 
 export type Lang = keyof typeof languages;

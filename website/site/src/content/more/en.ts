@@ -209,7 +209,7 @@ export const en: MoreCopy = {
           { title: 'Several outlets, one login', text: 'A restaurant and a bar can run side by side; each team sees only its own, the owner sees both.' },
           { title: 'Your till and fiscal device', text: 'They stay. tirumi does not issue receipts and does not connect to the till today.' },
         ],
-        note: 'Croatian venues: receipts there are fiscalized by your own cash register with your FINA certificate; tirumi does not change that. Prices for tirumi are agreed after a demo.',
+        note: 'Croatian venues: receipts there are fiscalized by your own cash register with your own digital certificate; tirumi does not change that. Prices for tirumi are agreed after a demo.',
       },
       fits: {
         h2: 'Why it fits hotels and tourist places',
@@ -232,7 +232,7 @@ export const en: MoreCopy = {
         { q: 'Which menu languages does tirumi offer for tourists?', a: 'Bosnian, English and Arabic (shown right to left). Other languages are not available yet.' },
         { q: 'Can hotel guests charge an order to their room?', a: 'No. tirumi has no connection to hotel systems, so orders are paid at the table in cash or by card terminal.' },
         { q: 'Can a hotel run its restaurant and bar in one account?', a: 'Yes. Several venues run side by side under one owner login, and each team sees only its own venue.' },
-        { q: 'Does tirumi fiscalize receipts in Croatia?', a: 'No. In Croatia receipts are fiscalized by the venue’s own cash register with its FINA certificate; tirumi takes orders beside it.' },
+        { q: 'Does tirumi fiscalize receipts in Croatia?', a: 'No. In Croatia receipts are fiscalized by the venue’s own cash register with its own digital certificate; tirumi takes orders beside it.' },
       ],
       cta: { h2: 'Show us your season', text: 'We show the menu in English and Arabic, the floor monitor and reservations with your own tables.' },
     },
@@ -490,7 +490,7 @@ export const en: MoreCopy = {
         h2: 'How to choose',
         paras: [
           'In Croatia, if your register is Remaris, Teya or Palion and guests should pay at the table from the phone, Taplito covers that link today and tirumi does not.',
-          'If your problem is the kitchen and the floor rather than the payment, tirumi covers more of the staff side. In Croatia your register still fiscalizes every receipt with your FINA certificate.',
+          'If your problem is the kitchen and the floor rather than the payment, tirumi covers more of the staff side. In Croatia your register still fiscalizes every receipt with your own digital certificate.',
         ],
       },
       sources: [{ title: 'Taplito', url: 'https://taplito.com/', publisher: 'LoLa Smart j.d.o.o.', read: READ }],

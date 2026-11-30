@@ -22,8 +22,8 @@ const pageUrl = url('home', lang);
 
 // Hero: the direction-H render (generated), backdrop matched to the page colour by
 // scripts/hero/build_hero.py. Wide frame from 1200 px, a tighter crop below.
-const wideSrc = lang === 'bs' ? heroBsWide : heroEnWide;
-const tallSrc = lang === 'bs' ? heroBsTall : heroEnTall;
+const wideSrc = lang === 'en' ? heroEnWide : heroBsWide;
+const tallSrc = lang === 'en' ? heroEnTall : heroBsTall;
 const WIDE_MQ = '(min-width: 1200px)';
 const wideSizes = '98vw';
 const tallSizes = '(min-width: 760px) 720px, 100vw';
@@ -192,7 +192,7 @@ const dots = ['var(--tomato)', 'var(--butter)', 'var(--mint)'];
       </ol>
       <div class="fiscal-foot">
         <p><strong>{h.fiscal.reviewed}</strong> {h.fiscal.disclaimer}</p>
-        <a class="link-arrow" href={lawUrl} rel="noopener">{h.fiscal.sourceLabel}</a>
+        <a class="link-arrow" href={h.fiscal.sourceUrl ?? lawUrl} rel="noopener">{h.fiscal.sourceLabel}</a>
       </div>
     </div>
   </section>

@@ -1,6 +1,7 @@
 ---
 import Logo from './Logo.astro';
 import { copy } from '../content';
+import { more } from '../content/more';
 import { langsOf, languages, path, serviceIds, type Lang, type RouteId } from '../routes';
 
 interface Props { id: RouteId | '404'; lang: Lang }
@@ -18,7 +19,7 @@ const services = serviceIds.map((s) => ({ href: path(s, lang), name: t.services[
 <header class="site-header">
   <div class="bar">
     <a href={path('home', lang)} class="home" aria-label={`tirumi, ${t.ui.breadcrumbHome}`}><Logo /></a>
-    <nav class="desk" aria-label={lang === 'bs' ? 'Glavni meni' : 'Main'}>
+    <nav class="desk" aria-label={more(lang).ui.navMainLabel}>
       <details class="dd">
         <summary>{t.ui.nav.services}</summary>
         <div class="panel">

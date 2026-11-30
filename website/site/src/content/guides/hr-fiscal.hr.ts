@@ -10,10 +10,10 @@ export const guide: GuidePage = {
   meta: {
     title: 'Fiskalizacija računa u Hrvatskoj 2026. za ugostitelje',
     description:
-      'Što ugostitelj u Hrvatskoj mora znati o fiskalizaciji 2026.: svi načini plaćanja, JIR i ZKI, FINA certifikat, kraj SHA-1 2027. i napojnice karticom.',
+      'Što ugostitelj u Hrvatskoj mora znati o fiskalizaciji 2026.: svi načini plaćanja, JIR i ZKI, digitalni certifikat, kraj SHA-1 2027. i napojnice karticom.',
   },
   name: 'Fiskalizacija u Hrvatskoj 2026.',
-  cardLine: 'Svi načini plaćanja od 1. 1. 2026., JIR i ZKI, FINA certifikat, promjene 1. 1. 2027. i napojnice karticom.',
+  cardLine: 'Svi načini plaćanja od 1. 1. 2026., JIR i ZKI, digitalni certifikat, promjene 1. 1. 2027. i napojnice karticom.',
   eyebrow: 'Vodič · zakon',
   h1: 'Fiskalizacija računa u Hrvatskoj 2026.: što ugostitelji trebaju znati',
   lede: 'Hrvatska ima novi Zakon o fiskalizaciji od 1. rujna 2025., a od 1. siječnja 2026. fiskalizira se svaki račun krajnjem kupcu, bez obzira na način plaćanja. Ovaj vodič sažima što to znači za kafić i restoran, uz izvor za svaku tvrdnju.',
@@ -23,9 +23,9 @@ export const guide: GuidePage = {
   summary: [
     'Zakon o fiskalizaciji (NN 89/2025) na snazi je od 1. rujna 2025. i uređuje dva sustava: fiskalizaciju računa krajnjim kupcima (B2C) i eRačune između poduzetnika (Fiskalizacija 2.0, B2B).',
     'Od 1. siječnja 2026. fiskaliziraju se svi računi krajnjim kupcima, uključujući plaćanje transakcijskim računom, a ne samo gotovina i kartice.',
-    'Svaki račun potpisuje se FINA certifikatom obveznika (ZKI) i u stvarnom vremenu šalje Poreznoj upravi, koja vraća JIR; na računu su JIR, ZKI i QR kod.',
+    'U trenutku izdavanja računa blagajna šalje Poreznoj upravi fiskalizacijsku poruku potpisanu digitalnim certifikatom obveznika, a Porezna uprava vraća JIR; na računu su JIR, ZKI i QR kod.',
     'Od 1. siječnja 2027. u produkciji prestaju SHA-1 potpis i TLS 1.1: provjerite s dobavljačem blagajne je li vaš program spreman.',
-    'Napojnica karticom dopuštena je od 1. siječnja 2024. i neoporeziva do 3.600 EUR godišnje po zaposleniku.',
+    'Napojnica karticom prijavljuje se uz fiskalizirani račun, a ne kao stavka računa; neoporeziva je do 3.600 EUR godišnje po osobi.',
   ],
   sections: [
     {
@@ -56,13 +56,13 @@ export const guide: GuidePage = {
       body: [
         {
           steps: [
-            'Blagajna sastavlja račun i potpisuje ga FINA certifikatom obveznika; tako nastaje zaštitni kod izdavatelja (ZKI).',
-            'Račun se u stvarnom vremenu šalje Poreznoj upravi.',
+            'Blagajna sastavlja račun i zaštitni kod izdavatelja (ZKI), a fiskalizacijsku poruku potpisuje digitalnim certifikatom obveznika.',
+            'U trenutku izdavanja računa blagajna šalje fiskalizacijsku poruku Poreznoj upravi.',
             'Porezna uprava vraća jedinstveni identifikator računa (JIR).',
             'Na računu se ispisuju JIR, ZKI i QR kod kojim gost može provjeriti račun.',
           ],
         },
-        { p: 'Zakon ne traži certifikaciju programa za blagajnu za B2C račune: odgovorni su obveznik (ugostitelj) i proizvođač programa, a račun se potpisuje certifikatom samog obveznika ili onim koji obveznik ovlasti.' },
+        { p: 'Porezna uprava navodi da obveznik za fiskalizaciju koristi svoj digitalni certifikat, uz obavezan OIB obveznika, i da nije nužno koristiti isključivo FINA certifikat ([Porezna uprava](https://porezna-uprava.gov.hr/hr/fiskalizacija-racuna-u-krajnjoj-potrosnji-b2c-poslovanje-azurirano-5-1-2026/8033)).' },
       ],
     },
     {
@@ -77,8 +77,8 @@ export const guide: GuidePage = {
       id: 'napojnica',
       h2: 'Napojnica karticom',
       body: [
-        { p: 'Napojnica plaćena karticom dopuštena je od 1. siječnja 2024. Evidentira se uz fiskalizirani račun, a neoporeziva je do 3.600 EUR godišnje po zaposleniku ([Porezna uprava, napojnica](https://porezna-uprava.gov.hr/hr/napojnica/4781)).' },
-        { p: 'Za ugostitelja to znači da blagajna mora znati zabilježiti napojnicu uz račun. Ako gosti ostavljaju napojnicu karticom, pitajte dobavljača blagajne kako to radi vaš program.' },
+        { p: 'Napojnica ne smije biti stavka računa. Podatak o napojnici dostavlja se Poreznoj upravi uz fiskalizirani račun, posebnom porukom za napojnice, a neoporeziva je do 3.600 EUR godišnje po osobi, od svih poslodavaca zajedno ([Porezna uprava, napojnica](https://porezna-uprava.gov.hr/hr/napojnica/4781)).' },
+        { p: 'Za ugostitelja to znači da blagajna mora znati prijaviti napojnicu uz račun. Ako gosti ostavljaju napojnicu karticom, pitajte dobavljača blagajne kako to radi vaš program.' },
       ],
     },
     {
@@ -100,9 +100,9 @@ export const guide: GuidePage = {
   faqTitle: 'Kratki odgovori',
   faq: [
     { q: 'Moraju li ugostitelji u Hrvatskoj od 2026. fiskalizirati i plaćanja virmanom?', a: 'Da. Od 1. siječnja 2026. fiskaliziraju se računi za sve načine plaćanja u krajnjoj potrošnji, uključujući plaćanje transakcijskim računom.' },
-    { q: 'Što su JIR i ZKI na računu?', a: 'ZKI je zaštitni kod koji izračuna blagajna potpisom FINA certifikata obveznika, a JIR je jedinstveni identifikator koji vrati Porezna uprava kad primi račun.' },
+    { q: 'Što su JIR i ZKI na računu?', a: 'ZKI je zaštitni kod izdavatelja koji izračuna blagajna, a JIR je jedinstveni identifikator računa koji vrati Porezna uprava kad primi fiskalizacijsku poruku.' },
     { q: 'Što se mijenja u fiskalizaciji 1. siječnja 2027.?', a: 'U produkciji prestaju SHA-1 potpis i TLS 1.1, pa programi za blagajnu moraju prijeći na novu tehničku specifikaciju.' },
-    { q: 'Smije li gost u Hrvatskoj ostaviti napojnicu karticom?', a: 'Da, od 1. siječnja 2024.; napojnica se evidentira uz fiskalizirani račun i neoporeziva je do 3.600 EUR godišnje po zaposleniku.' },
+    { q: 'Smije li gost u Hrvatskoj ostaviti napojnicu karticom?', a: 'Da. Napojnica se prijavljuje uz fiskalizirani račun, a ne kao stavka računa, i neoporeziva je do 3.600 EUR godišnje po osobi.' },
   ],
   sources: [
     { title: 'Zakon o fiskalizaciji, Narodne novine 89/2025', url: 'https://narodne-novine.nn.hr/clanci/sluzbeni/full/2025_06_89_1233.html', publisher: 'Narodne novine', read: READ },

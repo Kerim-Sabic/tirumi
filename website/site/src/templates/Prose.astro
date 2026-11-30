@@ -6,10 +6,12 @@ import { copy } from '../content';
 import { path, url, type Lang } from '../routes';
 import { graph, webPage, breadcrumbs, organization } from '../lib/schema';
 import { brand } from '../brand';
+import { more } from '../content/more';
 
 interface Props { id: 'about' | 'privacy' | 'imprint'; lang: Lang }
 const { id, lang } = Astro.props;
 const t = copy(lang);
+const card = more(lang).ui.aboutCard;
 const page = t[id];
 const pageUrl = url(id, lang);
 const crumbs = [{ name: t.ui.breadcrumbHome, id: 'home' as const }, { name: page.name, id }];
@@ -64,13 +66,13 @@ const prose = id !== 'imprint' ? t[id] : null;
             </div>
             <p class="word" aria-hidden="true">ti<span> + </span>mi<span> = </span>tirumi</p>
             <dl>
-              <div><dt>ti</dt><dd>{lang === 'bs' ? 'ti, gost' : 'you, the guest'}</dd></div>
-              <div><dt>mi</dt><dd>{lang === 'bs' ? 'mi, lokal' : 'we, the venue'}</dd></div>
+              <div><dt>ti</dt><dd>{card.ti}</dd></div>
+              <div><dt>mi</dt><dd>{card.mi}</dd></div>
             </dl>
             <dl class="facts">
-              <div><dt>{lang === 'bs' ? 'Napravljeno u' : 'Built in'}</dt><dd>{brand.builtIn[lang]}</dd></div>
-              <div><dt>{lang === 'bs' ? 'Jezici menija' : 'Menu languages'}</dt><dd>Bosanski · English · <span lang="ar" dir="rtl">العربية</span></dd></div>
-              <div><dt>{lang === 'bs' ? 'Kontakt' : 'Talk to'}</dt><dd>{brand.contact.person} · <a href={`mailto:${brand.contact.email}`}>{brand.contact.email}</a></dd></div>
+              <div><dt>{card.builtIn}</dt><dd>{brand.builtIn[lang]}</dd></div>
+              <div><dt>{card.menuLanguages}</dt><dd>Bosanski · English · <span lang="ar" dir="rtl">العربية</span></dd></div>
+              <div><dt>{card.talkTo}</dt><dd>{brand.contact.person} · <a href={`mailto:${brand.contact.email}`}>{brand.contact.email}</a></dd></div>
             </dl>
           </aside>
         )}

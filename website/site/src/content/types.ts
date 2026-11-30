@@ -146,7 +146,7 @@ export interface HomePage {
   };
   languages: { eyebrow: string; h2: string; text: string; langs: { code: string; name: string; note: string }[]; more: string; link: string };
   till: { eyebrow: string; h2: string; text: string; points: string[]; link: string };
-  fiscal: { eyebrow: string; h2: string; intro: string; facts: Point[]; reviewed: string; disclaimer: string; sourceLabel: string };
+  fiscal: { eyebrow: string; h2: string; intro: string; facts: Point[]; reviewed: string; disclaimer: string; sourceLabel: string; /** link to the law for this market; the FBiH law when absent */ sourceUrl?: string };
   faq: { h2: string; items: Faq[] };
   cta: { h2: string; text: string; primary: string; secondary: string };
 }
