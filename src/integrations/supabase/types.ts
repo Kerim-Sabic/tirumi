@@ -3571,6 +3571,180 @@ export type Database = {
           },
         ]
       }
+      session_cart_holds: {
+        Row: {
+          check_id: string
+          client_tag: string
+          created_at: string
+          kind: string
+          order_code: string | null
+          order_id: string | null
+          placed_by: string | null
+          venue_id: string
+        }
+        Insert: {
+          check_id: string
+          client_tag: string
+          created_at?: string
+          kind: string
+          order_code?: string | null
+          order_id?: string | null
+          placed_by?: string | null
+          venue_id?: string
+        }
+        Update: {
+          check_id?: string
+          client_tag?: string
+          created_at?: string
+          kind?: string
+          order_code?: string | null
+          order_id?: string | null
+          placed_by?: string | null
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_cart_holds_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: false
+            referencedRelation: "session_outcomes"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "session_cart_holds_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: false
+            referencedRelation: "table_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_cart_holds_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      session_cart_lines: {
+        Row: {
+          added_by_client: string | null
+          added_by_staff: string | null
+          check_id: string
+          client_line_id: string
+          client_tag: string | null
+          created_at: string
+          guest_label: string | null
+          id: string
+          line: Json
+          updated_at: string
+          venue_id: string
+        }
+        Insert: {
+          added_by_client?: string | null
+          added_by_staff?: string | null
+          check_id: string
+          client_line_id: string
+          client_tag?: string | null
+          created_at?: string
+          guest_label?: string | null
+          id?: string
+          line: Json
+          updated_at?: string
+          venue_id?: string
+        }
+        Update: {
+          added_by_client?: string | null
+          added_by_staff?: string | null
+          check_id?: string
+          client_line_id?: string
+          client_tag?: string | null
+          created_at?: string
+          guest_label?: string | null
+          id?: string
+          line?: Json
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_cart_lines_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: false
+            referencedRelation: "session_outcomes"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "session_cart_lines_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: false
+            referencedRelation: "table_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_cart_lines_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      session_cart_state: {
+        Row: {
+          check_id: string
+          last_order_code: string | null
+          last_order_id: string | null
+          last_placed_at: string | null
+          last_placed_by: string | null
+          rev: number
+          updated_at: string
+          venue_id: string
+        }
+        Insert: {
+          check_id: string
+          last_order_code?: string | null
+          last_order_id?: string | null
+          last_placed_at?: string | null
+          last_placed_by?: string | null
+          rev?: number
+          updated_at?: string
+          venue_id?: string
+        }
+        Update: {
+          check_id?: string
+          last_order_code?: string | null
+          last_order_id?: string | null
+          last_placed_at?: string | null
+          last_placed_by?: string | null
+          rev?: number
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_cart_state_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: true
+            referencedRelation: "session_outcomes"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "session_cart_state_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: true
+            referencedRelation: "table_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_cart_state_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       session_experiment_assignment: {
         Row: {
           arm: string
@@ -4287,6 +4461,7 @@ export type Database = {
           last_heartbeat_at: string
           last_served_at: string | null
           opened_at: string
+          opened_via: string
           staff_seen_at: string | null
           table_id: string
           token: string
@@ -4307,6 +4482,7 @@ export type Database = {
           last_heartbeat_at?: string
           last_served_at?: string | null
           opened_at?: string
+          opened_via?: string
           staff_seen_at?: string | null
           table_id: string
           token?: string
@@ -4327,6 +4503,7 @@ export type Database = {
           last_heartbeat_at?: string
           last_served_at?: string | null
           opened_at?: string
+          opened_via?: string
           staff_seen_at?: string | null
           table_id?: string
           token?: string
@@ -4995,6 +5172,14 @@ export type Database = {
         }
         Returns: Json
       }
+      another_round: {
+        Args: {
+          _check_id: string
+          _from_order_id?: string
+          _session_token?: string
+        }
+        Returns: Json
+      }
       app_impact_summary: { Args: { _days?: number }; Returns: Json }
       apply_adjustment: {
         Args: {
@@ -5025,6 +5210,7 @@ export type Database = {
           last_heartbeat_at: string
           last_served_at: string | null
           opened_at: string
+          opened_via: string
           staff_seen_at: string | null
           table_id: string
           token: string
@@ -5041,6 +5227,39 @@ export type Database = {
         Args: { _session_id: string }
         Returns: string
       }
+      b_cart_input: {
+        Args: {
+          _row: Database["public"]["Tables"]["session_cart_lines"]["Row"]
+        }
+        Returns: Json
+      }
+      b_cart_placed: {
+        Args: {
+          _by: string
+          _check_id: string
+          _client_line_ids: string[]
+          _except_tag?: string
+          _order: Database["public"]["Tables"]["orders"]["Row"]
+        }
+        Returns: number
+      }
+      b_cart_view: {
+        Args: { _check_id: string; _client_id?: string }
+        Returns: Json
+      }
+      b_client_tag: { Args: { _key: string }; Returns: string }
+      b_feature_on: {
+        Args: { _feature: string; _venue: string }
+        Returns: boolean
+      }
+      b_join_snapshot: {
+        Args: {
+          _client_id: string
+          _session: Database["public"]["Tables"]["table_sessions"]["Row"]
+        }
+        Returns: Json
+      }
+      b_order_lines: { Args: { _order_id: string }; Returns: Json }
       bandit_readiness: { Args: never; Returns: Json }
       basket_weight: {
         Args: { _at: string; _half_life_days?: number; _now?: string }
@@ -5659,6 +5878,48 @@ export type Database = {
       }
       guest_cancel_reservation: {
         Args: { _id: string; _token: string }
+        Returns: Json
+      }
+      guest_cart_get: {
+        Args: {
+          _ack_order?: string
+          _client_id?: string
+          _client_tag?: string
+          _session_id: string
+          _session_token: string
+        }
+        Returns: Json
+      }
+      guest_cart_place: {
+        Args: {
+          _client_id?: string
+          _client_order_id: string
+          _client_tag?: string
+          _guest_name?: string
+          _payment_method?: string
+          _session_id: string
+          _session_token: string
+        }
+        Returns: Json
+      }
+      guest_cart_remove_line: {
+        Args: {
+          _client_id?: string
+          _client_line_id: string
+          _client_tag?: string
+          _session_id: string
+          _session_token: string
+        }
+        Returns: Json
+      }
+      guest_cart_upsert_line: {
+        Args: {
+          _client_id?: string
+          _client_tag?: string
+          _line: Json
+          _session_id: string
+          _session_token: string
+        }
         Returns: Json
       }
       guest_check_venue_token: { Args: { _token: string }; Returns: Json }
@@ -6880,6 +7141,7 @@ export type Database = {
         }
         Returns: Json
       }
+      staff_cart_view: { Args: { _check_id: string }; Returns: Json }
       staff_close_all_tables: { Args: never; Returns: Json }
       staff_close_session: { Args: { _session_id: string }; Returns: Json }
       staff_decide_reservation: {
@@ -6887,9 +7149,22 @@ export type Database = {
         Returns: Json
       }
       staff_mark_session_seen: { Args: { _session_id: string }; Returns: Json }
+      staff_open_check: {
+        Args: { _covers?: number; _idempotency_key?: string; _table_id: string }
+        Returns: Json
+      }
       staff_open_tables: { Args: never; Returns: Json }
       staff_performance: {
         Args: { _from?: string; _to?: string }
+        Returns: Json
+      }
+      staff_place_order: {
+        Args: {
+          _check_id: string
+          _guest_label?: string
+          _idempotency_key: string
+          _items: Json
+        }
         Returns: Json
       }
       staff_push_claim: {
@@ -6903,6 +7178,7 @@ export type Database = {
         Returns: Json
       }
       staff_push_url: { Args: never; Returns: string }
+      staff_quick_keys: { Args: { _limit?: number }; Returns: Json }
       staff_release_held_order: { Args: { _order_id: string }; Returns: Json }
       staff_resolve_bill_request: {
         Args: { _close_session?: boolean; _request_id: string }
@@ -7017,6 +7293,7 @@ export type Database = {
           last_heartbeat_at: string
           last_served_at: string | null
           opened_at: string
+          opened_via: string
           staff_seen_at: string | null
           table_id: string
           token: string
