@@ -66,8 +66,8 @@ function valueOf(dict: string, key: string): string | null {
   }
   const ref = /^\d+\s+\d+\s+R/.exec(dict.slice(i));
   if (ref) return ref[0];
-  const tok = /^[^\s/<>\[\]()]+/.exec(dict.slice(i));
-  return tok ? tok[0] : dict[i] === '/' ? (/^\/[^\s/<>\[\]()]*/.exec(dict.slice(i))?.[0] ?? null) : null;
+  const tok = /^[^\s/<>[\]()]+/.exec(dict.slice(i));
+  return tok ? tok[0] : dict[i] === '/' ? (/^\/[^\s/<>[\]()]*/.exec(dict.slice(i))?.[0] ?? null) : null;
 }
 
 async function decodeStream(obj: PdfObject): Promise<Uint8Array | null> {
@@ -250,7 +250,7 @@ async function advanceOf(font: PdfObject, subtype: string, objects: Map<number, 
   }
   const first = Number(valueOf(font.dict, 'FirstChar') ?? 0);
   const list = resolve(valueOf(font.dict, 'Widths'));
-  const widths = list ? list.replace(/[\[\]]/g, ' ').trim().split(/\s+/).map(Number) : [];
+  const widths = list ? list.replace(/[[\]]/g, ' ').trim().split(/\s+/).map(Number) : [];
   return (code) => widths[code - first] ?? 500;
 }
 
@@ -435,14 +435,14 @@ function readContent(content: string, fonts: Map<string, FontMap>): Fragment[] {
     }
     if (ch === '/') {
       let k = i + 1;
-      while (k < n && !/[\s/<>\[\]()%]/.test(content[k])) k += 1;
+      while (k < n && !/[\s/<>[\]()%]/.test(content[k])) k += 1;
       stack.push({ name: content.slice(i + 1, k) });
       i = k;
       continue;
     }
     // A number or an operator.
     let k = i;
-    while (k < n && !/[\s/<>\[\]()%]/.test(content[k])) k += 1;
+    while (k < n && !/[\s/<>[\]()%]/.test(content[k])) k += 1;
     const tok = content.slice(i, k);
     i = k;
     if (tok === '' ) { i += 1; continue; }
@@ -481,8 +481,8 @@ function readContent(content: string, fonts: Map<string, FontMap>): Fragment[] {
       case 'cm': if (nums.length >= 6) {
         const [a, b, c, d, e, f] = nums.slice(-6);
         ctm = [a * ctm[0] + b * ctm[2], a * ctm[1] + b * ctm[3], c * ctm[0] + d * ctm[2], c * ctm[1] + d * ctm[3], e * ctm[0] + f * ctm[2] + ctm[4], e * ctm[1] + f * ctm[3] + ctm[5]];
-        break;
       }
+      break;
       default: break;
     }
     stack.length = 0;

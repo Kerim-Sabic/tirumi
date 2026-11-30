@@ -39,7 +39,7 @@ export function parseMoney(raw: string | number | null | undefined, options: { t
     if (raw < 0) return bad('negative');
     return { minor: Math.round(raw * 100), ok: true };
   }
-  let text = raw.replace(/ /g, ' ').trim();
+  let text = raw.replace(/\u00A0/g, ' ').trim();
   if (text === '') return bad('empty');
 
   const symbols = [...text.matchAll(CURRENCY)].map((m) => m[0].toUpperCase().replace(/\./g, ''));

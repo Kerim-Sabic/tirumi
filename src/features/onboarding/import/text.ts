@@ -41,7 +41,7 @@ export function splitPrice(line: string): Split | null {
   const hasCurrency = new RegExp(CURRENCY, 'i').test(price);
   const hasDecimal = /\d[.,]\d{1,2}(?!\d)/.test(price) || /[.,]\s*[-–—]|\d\s*[-–—]/.test(price);
   // A bare whole number ("Pizza 32") is a price only when something clearly separates it: a tab, two spaces, dots or a dash.
-  const separated = m[1].length >= 2 || /	/.test(m[1]);
+  const separated = m[1].length >= 2 || /\t/.test(m[1]);
   if (!hasCurrency && !hasDecimal && !separated) return null;
   return { name, price, sureOfPrice: hasCurrency || hasDecimal };
 }
@@ -103,7 +103,7 @@ export interface TextOptions {
 export function parseTextLines(input: readonly TextLine[], options: TextOptions): ParsedMenu | null {
   const lines: TextLine[] = [];
   for (const l of input) {
-    const t = l.text.replace(/[ \t]+/g, (m) => (m.includes('\t') ? '\t' : ' ')).trim();
+    const t = l.text.replace(/[\u00A0\t]+/g, (m) => (m.includes('\t') ? '\t' : ' ')).trim();
     if (t) lines.push({ ...l, text: t });
   }
   const split: TextLine[] = [];
