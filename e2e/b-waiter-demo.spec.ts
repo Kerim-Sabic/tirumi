@@ -24,6 +24,10 @@ test('the waiter opens table 13 from her phone: its rounds, the guests\' cart, a
   page.on('pageerror', (e) => errors.push(String(e)));
 
   await open(page, '/waiter');
+  // The demo's database worker writes to IndexedDB lazily; a full reload in the first seconds
+  // after seeding can cut that write off, and the next page then seeds again with new ids
+  // (see demo-smoke.spec.ts). This test reloads, so it lets the first write finish.
+  await page.waitForTimeout(5_000);
   await page.getByRole('button', { name: 'New order' }).click();
   await page.getByRole('button', { name: /^Table 13,/ }).click();
   await expect(page).toHaveURL(/\/waiter\/table\/[^/]+\/order$/);
