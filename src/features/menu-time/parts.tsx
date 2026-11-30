@@ -10,6 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { moneyKM } from '@/components/admin/admin-format';
 import { cn } from '@/lib/utils';
 import { groupDishes, namesList, type PickerDish, type StockTone } from './admin-model';
@@ -53,7 +54,7 @@ export const LangTag = ({ tag }: { tag: string }) => (
 );
 
 /** One text in English, Bosnian and Arabic, as the dish editor asks for a name. */
-export const ThreeLanguages = ({ legend, idPrefix, values, onChange, placeholders, errors, maxLength }: {
+export const ThreeLanguages = ({ legend, idPrefix, values, onChange, placeholders, errors, maxLength, multiline = false }: {
   legend: string;
   idPrefix: string;
   values: Record<LangKey, string>;
@@ -61,26 +62,44 @@ export const ThreeLanguages = ({ legend, idPrefix, values, onChange, placeholder
   placeholders: Record<LangKey, string>;
   errors?: Partial<Record<LangKey, string>>;
   maxLength?: number;
+  /** A longer text (a note of up to a few hundred characters) in a box that wraps, as the dish editor's description, not one line that hides it. */
+  multiline?: boolean;
 }) => (
   <fieldset>
     <legend className="text-[13px] font-sans font-medium text-foreground">{legend}</legend>
     <div className="mt-1.5 space-y-2">
       {LANGS.map((l) => (
         <div key={l.key}>
-          <div className="flex items-center gap-2">
+          <div className={cn('flex gap-2', multiline ? 'items-start' : 'items-center')}>
             <LangTag tag={l.tag} />
-            <Input
-              id={`${idPrefix}-${l.key}`}
-              aria-label={`${legend} in ${l.name}`}
-              aria-invalid={!!errors?.[l.key]}
-              aria-describedby={errors?.[l.key] ? `${idPrefix}-${l.key}-error` : undefined}
-              placeholder={placeholders[l.key]}
-              value={values[l.key]}
-              maxLength={maxLength}
-              onChange={(e) => onChange(l.key, e.target.value)}
-              dir={l.key === 'ar' ? 'rtl' : undefined}
-              className="h-11 text-base md:h-10 md:text-sm"
-            />
+            {multiline ? (
+              <Textarea
+                id={`${idPrefix}-${l.key}`}
+                aria-label={`${legend} in ${l.name}`}
+                aria-invalid={!!errors?.[l.key]}
+                aria-describedby={errors?.[l.key] ? `${idPrefix}-${l.key}-error` : undefined}
+                placeholder={placeholders[l.key]}
+                value={values[l.key]}
+                maxLength={maxLength}
+                rows={3}
+                onChange={(e) => onChange(l.key, e.target.value)}
+                dir={l.key === 'ar' ? 'rtl' : undefined}
+                className="min-w-0 flex-1 resize-y"
+              />
+            ) : (
+              <Input
+                id={`${idPrefix}-${l.key}`}
+                aria-label={`${legend} in ${l.name}`}
+                aria-invalid={!!errors?.[l.key]}
+                aria-describedby={errors?.[l.key] ? `${idPrefix}-${l.key}-error` : undefined}
+                placeholder={placeholders[l.key]}
+                value={values[l.key]}
+                maxLength={maxLength}
+                onChange={(e) => onChange(l.key, e.target.value)}
+                dir={l.key === 'ar' ? 'rtl' : undefined}
+                className="h-11 text-base md:h-10 md:text-sm"
+              />
+            )}
           </div>
           {errors?.[l.key] && (
             <p id={`${idPrefix}-${l.key}-error`} className="mt-1 ps-12 text-xs font-sans font-medium text-destructive">{errors[l.key]}</p>

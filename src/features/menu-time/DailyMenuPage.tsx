@@ -200,6 +200,7 @@ export default function DailyMenuPage() {
                 idPrefix="daily-note"
                 values={{ en: draft.note, bs: draft.note_bs, ar: draft.note_ar }}
                 maxLength={500}
+                multiline
                 onChange={(lang, value) => set(lang === 'en' ? 'note' : lang === 'bs' ? 'note_bs' : 'note_ar', value)}
                 placeholders={{
                   en: 'Soup, main and dessert, served all day.',
