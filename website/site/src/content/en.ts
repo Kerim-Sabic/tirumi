@@ -811,7 +811,7 @@ export const en: SiteCopy = {
           { who: 'tirumi', title: 'Marked as rung up', text: 'Staff mark the order; the daily report shows what is still missing.' },
         ],
         planned: 'New, test mode only: an open till API and fiscal connections. In the Federation of BiH the receipt always comes from your certified device.',
-        shot: { screen: 'admin-03-flag', alt: 'Daily report with a warning: 12 orders not yet marked fiscalized, ring them into the POS, then mark them under Orders.', caption: 'The daily report flags orders not yet marked' },
+        shot: { screen: 'admin-03-flag', alt: 'Daily report with a warning that some orders are not yet marked fiscalized: ring them into the POS, then mark them under Orders.', caption: 'The daily report flags orders not yet marked' },
       },
       pointsTitle: 'What tirumi does today',
       points: [

@@ -90,7 +90,7 @@ SHOTS = {
     "admin-04-menu-intelligence--m": ("admin-04-menu-intelligence", (280, 100, 850, 380), 1000),
     "admin-10-menu": ("admin-10-menu", None, 1600),
     "admin-10-menu--m": ("admin-10-menu", (280, 60, 860, 560), 1000),
-    "admin-12-reservations": ("admin-12-reservations", None, 1600),
+    "admin-12-reservations": ("admin-12-reservations", (0, 0, 1030, 644), 1600),  # without the booking-link column (it shows the demo's local address)
     "admin-12-reservations--m": ("admin-12-reservations", (280, 15, 870, 520), 1000),  # without the booking-link column (it shows the demo's local address)
     # crops of one panel
     "admin-11-cash": ("admin-11-orders", (288, 610, 1408, 889), 1600),  # two orders owing cash / terminal; no online payment, no refund

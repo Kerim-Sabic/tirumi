@@ -818,7 +818,7 @@ export const sr: SiteCopy = {
           { who: 'tirumi', title: 'Obeleženo kao otkucano', text: 'Osoblje obeleži narudžbinu; dnevni izveštaj pokaže šta još fali.' },
         ],
         planned: 'Novo, samo u test režimu: otvoreni API za kase i fiskalne veze. U Srbiji fiskalni račun uvek izdaje vaš ESIR, a ne tirumi.',
-        shot: { screen: 'admin-03-flag', alt: 'Dnevni izveštaj s upozorenjem: 12 narudžbina još nije obeleženo kao fiskalizovano; otkucajte ih na kasi, pa ih obeležite pod „Orders“.', caption: 'Dnevni izveštaj upozorava na narudžbine koje još nisu obeležene' },
+        shot: { screen: 'admin-03-flag', alt: 'Dnevni izveštaj s upozorenjem: neke narudžbine još nisu obeležene kao fiskalizovane; otkucajte ih na kasi, pa ih obeležite pod „Orders“.', caption: 'Dnevni izveštaj upozorava na narudžbine koje još nisu obeležene' },
       },
       pointsTitle: 'Šta tirumi radi danas',
       points: [

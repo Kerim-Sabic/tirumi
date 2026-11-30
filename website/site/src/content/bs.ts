@@ -816,7 +816,7 @@ export const bs: SiteCopy = {
           { who: 'tirumi', title: 'Označeno kao otkucano', text: 'Osoblje označi narudžbu; dnevni izvještaj pokaže šta još fali.' },
         ],
         planned: 'Novo, samo u testnom načinu: otvoren API za kase i fiskalne veze. U Federaciji BiH račun uvijek izdaje vaš certificirani uređaj.',
-        shot: { screen: 'admin-03-flag', alt: 'Dnevni izvještaj s upozorenjem: 12 narudžbi još nije označeno kao fiskalizirano; otkucajte ih na kasi, pa ih označite pod „Orders“.', caption: 'Dnevni izvještaj upozori na narudžbe koje još nisu označene' },
+        shot: { screen: 'admin-03-flag', alt: 'Dnevni izvještaj s upozorenjem: neke narudžbe još nisu označene kao fiskalizirane; otkucajte ih na kasi, pa ih označite pod „Orders“.', caption: 'Dnevni izvještaj upozori na narudžbe koje još nisu označene' },
       },
       pointsTitle: 'Šta tirumi radi danas',
       points: [

@@ -817,7 +817,7 @@ export const hr: SiteCopy = {
           { who: 'tirumi', title: 'Označeno kao otkucano', text: 'Osoblje označi narudžbu; dnevni izvještaj pokaže što još fali.' },
         ],
         planned: 'Novo, samo u testnom načinu: otvoreni API za blagajne i veze s fiskalnim sustavima. U Hrvatskoj račun uvijek izdaje vaša blagajna s fiskalnim uređajem i vašim certifikatom.',
-        shot: { screen: 'admin-03-flag', alt: 'Dnevni izvještaj s upozorenjem: 12 narudžbi još nije označeno kao fiskalizirano; otkucajte ih na blagajni, pa ih označite pod „Orders“.', caption: 'Dnevni izvještaj upozorava na narudžbe koje još nisu označene' },
+        shot: { screen: 'admin-03-flag', alt: 'Dnevni izvještaj s upozorenjem: neke narudžbe još nisu označene kao fiskalizirane; otkucajte ih na blagajni, pa ih označite pod „Orders“.', caption: 'Dnevni izvještaj upozorava na narudžbe koje još nisu označene' },
       },
       pointsTitle: 'Što tirumi radi danas',
       points: [
