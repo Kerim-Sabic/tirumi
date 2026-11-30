@@ -122,7 +122,8 @@ async function seedReservations(db: SqlDb, now: Date): Promise<void> {
     const asked = createdAt < now ? createdAt : plus(now, -minutes(rng.int(20, 300)));
     return {
       venue_id: VENUE, code: `R${rng.int(10000, 99999)}`, token: rng.token(64), guest_name: name,
-      guest_phone: `+3876${rng.int(1, 6)}${rng.int(100000, 999999)}`, party_size: party, reserved_for: iso(reservedFor),
+      // One digit short of a real mobile number, so it is nobody's (they show on screenshots).
+      guest_phone: `+3876${rng.int(1, 6)}${rng.int(10000, 99999)}`, party_size: party, reserved_for: iso(reservedFor),
       note: extra.note ?? null, locale: extra.locale ?? 'bs', status, reply: extra.reply ?? null,
       decided_at: status === 'pending' ? null : iso(plus(asked, minutes(rng.int(4, 40)))), decided_by: status === 'pending' ? null : MANAGER.id,
       cancelled_by: extra.cancelledBy ?? null, created_at: iso(asked), updated_at: iso(asked),
