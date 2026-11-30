@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<KasaOdgovor xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Odgovori>
+    <Odgovor>
+      <Naziv>current_datetime</Naziv>
+      <Vrijednost xsi:type="xsd:dateTime">2026-11-30T10:00:00</Vrijednost>
+    </Odgovor>
+    <Odgovor>
+      <Naziv>ibfm</Naziv>
+      <Vrijednost xsi:type="xsd:string">ZZ000001</Vrijednost>
+    </Odgovor>
+    <Odgovor>
+      <Naziv>first_BF</Naziv>
+      <Vrijednost xsi:type="xsd:unsignedInt">2000</Vrijednost>
+    </Odgovor>
+    <Odgovor>
+      <Naziv>last_BF</Naziv>
+      <Vrijednost xsi:type="xsd:unsignedInt">2040</Vrijednost>
+    </Odgovor>
+    <Odgovor>
+      <Naziv>first_RF</Naziv>
+      <Vrijednost xsi:type="xsd:unsignedInt">1</Vrijednost>
+    </Odgovor>
+    <Odgovor>
+      <Naziv>last_RF</Naziv>
+      <Vrijednost xsi:type="xsd:unsignedInt">17</Vrijednost>
+    </Odgovor>
+    <Odgovor>
+      <Naziv>cash</Naziv>
+      <Vrijednost xsi:type="xsd:double">0</Vrijednost>
+    </Odgovor>
+    <Odgovor>
+      <Naziv>check</Naziv>
+      <Vrijednost xsi:type="xsd:double">0</Vrijednost>
+    </Odgovor>
+    <Odgovor>
+      <Naziv>card</Naziv>
+      <Vrijednost xsi:type="xsd:double">0</Vrijednost>
+    </Odgovor>
+    <Odgovor>
+      <Naziv>transfer_order</Naziv>
+      <Vrijednost xsi:type="xsd:double">0</Vrijednost>
+    </Odgovor>
+    <Odgovor>
+      <Naziv>z_number</Naziv>
+      <Vrijednost xsi:type="xsd:unsignedShort">41</Vrijednost>
+    </Odgovor>
+    <Odgovor>
+      <Naziv>tax_a</Naziv>
+      <Vrijednost xsi:type="xsd:short">11111</Vrijednost>
+    </Odgovor>
+    <Odgovor>
+      <Naziv>tax_e</Naziv>
+      <Vrijednost xsi:type="xsd:short">1700</Vrijednost>
+    </Odgovor>
+    <Odgovor>
+      <Naziv>tax_j</Naziv>
+      <Vrijednost xsi:type="xsd:short">11111</Vrijednost>
+    </Odgovor>
+    <Odgovor>
+      <Naziv>tax_k</Naziv>
+      <Vrijednost xsi:type="xsd:short">0</Vrijednost>
+    </Odgovor>
+    <Odgovor>
+      <Naziv>tax_m</Naziv>
+      <Vrijednost xsi:type="xsd:short">11111</Vrijednost>
+    </Odgovor>
+    <Odgovor>
+      <Naziv>Gotovina</Naziv>
+      <Vrijednost xsi:type="xsd:double">0</Vrijednost>
+    </Odgovor>
+    <Odgovor>
+      <Naziv>Cek</Naziv>
+      <Vrijednost xsi:type="xsd:double">0</Vrijednost>
+    </Odgovor>
+    <Odgovor>
+      <Naziv>Kartica</Naziv>
+      <Vrijednost xsi:type="xsd:double">0</Vrijednost>
+    </Odgovor>
+    <Odgovor>
+      <Naziv>Virman</Naziv>
+      <Vrijednost xsi:type="xsd:double">0</Vrijednost>
+    </Odgovor>
+    <Odgovor>
+      <Naziv>lastBF</Naziv>
+      <Vrijednost xsi:type="xsd:unsignedInt">2040</Vrijednost>
+    </Odgovor>
+    <Odgovor>
+      <Naziv>lastRF</Naziv>
+      <Vrijednost xsi:type="xsd:unsignedInt">17</Vrijednost>
+    </Odgovor>
+    <Odgovor>
+      <Naziv>fw_version</Naziv>
+      <Vrijednost xsi:type="xsd:string">test-0.0.1</Vrijednost>
+    </Odgovor>
+    <Odgovor>
+      <Naziv>last_inspection_date</Naziv>
+      <Vrijednost xsi:type="xsd:dateTime">2026-01-15T09:00:00</Vrijednost>
+    </Odgovor>
+    <Odgovor>
+      <Naziv>last_transfer_date</Naziv>
+      <Vrijednost xsi:type="xsd:dateTime">2026-01-20T09:00:00</Vrijednost>
+    </Odgovor>
+  </Odgovori>
+  <VrstaOdgovora>OK</VrstaOdgovora>
+</KasaOdgovor>

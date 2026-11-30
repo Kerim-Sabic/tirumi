@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RacunZahtjev xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <BrojZahtjeva>101</BrojZahtjeva>
+  <VrstaZahtjeva>0</VrstaZahtjeva>
+  <NoviObjekat>
+    <Datum>0001-01-01T00:00:00</Datum>
+    <Kupac>
+      <IDbroj>4000000000000</IDbroj>
+      <Naziv>Test d.o.o.</Naziv>
+      <Adresa>Probna ulica 1</Adresa>
+      <PostanskiBroj>00000</PostanskiBroj>
+      <Grad>Testgrad</Grad>
+    </Kupac>
+    <StavkeRacuna>
+      <RacunStavka>
+        <artikal>
+          <Sifra>1</Sifra>
+          <Naziv>Probna kafa</Naziv>
+          <JM />
+          <Cijena>2.8</Cijena>
+          <Stopa>E</Stopa>
+        </artikal>
+        <Kolicina>3</Kolicina>
+        <Rabat>10</Rabat>
+      </RacunStavka>
+      <RacunStavka>
+        <artikal>
+          <Sifra>2</Sifra>
+          <Naziv>Probna voda</Naziv>
+          <JM>KO</JM>
+          <Cijena>1.2</Cijena>
+          <Stopa>E</Stopa>
+        </artikal>
+        <Kolicina>2</Kolicina>
+        <Rabat>0</Rabat>
+      </RacunStavka>
+      <RacunStavka>
+        <artikal>
+          <Sifra>3</Sifra>
+          <Naziv>Probni kolac</Naziv>
+          <JM />
+          <Cijena>4.1</Cijena>
+          <Stopa>E</Stopa>
+        </artikal>
+        <Kolicina>1</Kolicina>
+        <Rabat>7.5</Rabat>
+      </RacunStavka>
+    </StavkeRacuna>
+    <VrstePlacanja>
+      <VrstaPlacanja>
+        <Oznaka>Gotovina</Oznaka>
+        <Iznos>5</Iznos>
+      </VrstaPlacanja>
+      <VrstaPlacanja>
+        <Oznaka>Virman</Oznaka>
+        <Iznos>3</Iznos>
+      </VrstaPlacanja>
+      <VrstaPlacanja>
+        <Oznaka>Cek</Oznaka>
+        <Iznos>2</Iznos>
+      </VrstaPlacanja>
+      <VrstaPlacanja>
+        <Oznaka>Kartica</Oznaka>
+        <Iznos>0</Iznos>
+      </VrstaPlacanja>
+    </VrstePlacanja>
+    <BrojRacuna></BrojRacuna>
+    <Napomena>Hvala na posjeti.
+Operater: Probni Operater</Napomena>
+  </NoviObjekat>
+</RacunZahtjev>

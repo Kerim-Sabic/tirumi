@@ -16,6 +16,15 @@
  * gap between "recorded" and "will be reported"), and other frames (acks) are
  * `frame` records. A `sent` record clears either.
  *
+ * Two more things live here for the Tring adapter:
+ *  - `probe`: the device's counters, written BEFORE the receipt command is
+ *    sent, so a receipt whose outcome is unknown can be settled by counting
+ *    what the device did (status()), after a restart too;
+ *  - device commands (reports, cash, ...): `cmd_started` before the adapter is
+ *    called, `cmd_result` after (which doubles as the queued command_result
+ *    frame). A command that changes the device is NEVER run twice: one that
+ *    started without a result is reported `unknown` at the next start.
+ *
  * Every append is flushed to disk (fsync) before the call returns. A torn last
  * line, from a power cut in the middle of a write, is skipped on reading.
  *
@@ -25,11 +34,16 @@
  */
 import { mkdir, open, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { AgentFrame, EventEnvelope, FiscalJob, FiscalResultFrame } from '../../supabase/functions/connector-agent/protocol.ts';
-import type { FiscalResult } from '../../supabase/functions/_shared/fiscal/types.ts';
+import type {
+  AgentFrame, CommandResultFrame, DeviceCommandJob, EventEnvelope, FiscalJob, FiscalResultFrame,
+} from '../../supabase/functions/connector-agent/protocol.ts';
+import type { DeviceCommandResult, FiscalResult } from '../../supabase/functions/_shared/fiscal/types.ts';
 
 type FiscalRecord =
   | { t: 'started'; at: string; document_id: string; job: FiscalJob }
+  | { t: 'probe'; at: string; document_id: string; probe: Record<string, unknown> }
+  | { t: 'cmd_started'; at: string; command_id: string; job: DeviceCommandJob }
+  | { t: 'cmd_result'; at: string; seq: number; command_id: string; result: DeviceCommandResult }
   | { t: 'result'; at: string; seq: number; document_id: string; mode: 'issue' | 'status'; result: FiscalResult }
   | { t: 'frame'; at: string; seq: number; frame: AgentFrame }
   | { t: 'sent'; at: string; seq: number };
@@ -42,6 +56,14 @@ export interface DocumentState {
   started: boolean;
   /** The latest result recorded for the document (an 'unknown' stays open for status()). */
   result?: FiscalResult;
+  /** The device counters recorded before the receipt command was sent, when the adapter took them. */
+  probe?: Record<string, unknown>;
+}
+
+export interface CommandState {
+  started: boolean;
+  job?: DeviceCommandJob;
+  result?: DeviceCommandResult;
 }
 
 export interface PendingFrame {
@@ -74,6 +96,9 @@ const isFiscalRecord = (v: unknown): v is FiscalRecord => {
   const r = v as Record<string, unknown>;
   switch (r.t) {
     case 'started': return typeof r.document_id === 'string' && typeof r.job === 'object' && r.job !== null;
+    case 'probe': return typeof r.document_id === 'string' && typeof r.probe === 'object' && r.probe !== null;
+    case 'cmd_started': return typeof r.command_id === 'string' && typeof r.job === 'object' && r.job !== null;
+    case 'cmd_result': return typeof r.command_id === 'string' && typeof r.seq === 'number' && typeof r.result === 'object' && r.result !== null;
     case 'result': return typeof r.document_id === 'string' && typeof r.seq === 'number' && typeof r.result === 'object' && r.result !== null && (r.mode === 'issue' || r.mode === 'status');
     case 'frame': return typeof r.seq === 'number' && typeof r.frame === 'object' && r.frame !== null;
     case 'sent': return typeof r.seq === 'number';
@@ -99,6 +124,7 @@ export class Journal {
   private readonly now: () => Date;
   private seq = 1;
   private readonly docs = new Map<string, DocumentState>();
+  private readonly commands = new Map<string, CommandState>();
   /** Outbound frames not yet sent, in the order they were queued. Key: seq. */
   private readonly pendingBySeq = new Map<number, AgentFrame>();
   private readonly deliveryIds = new Set<string>();
@@ -131,6 +157,18 @@ export class Journal {
           this.docState(r.document_id).started = true;
           this.docState(r.document_id).job = r.job;
           break;
+        case 'probe':
+          this.docState(r.document_id).probe = r.probe;
+          break;
+        case 'cmd_started':
+          this.cmdState(r.command_id).started = true;
+          this.cmdState(r.command_id).job = r.job;
+          break;
+        case 'cmd_result':
+          this.cmdState(r.command_id).result = r.result;
+          this.pendingBySeq.set(r.seq, { type: 'command_result', command_id: r.command_id, result: r.result });
+          this.seq = Math.max(this.seq, r.seq + 1);
+          break;
         case 'result':
           this.docState(r.document_id).result = r.result;
           this.pendingBySeq.set(r.seq, { type: 'fiscal_result', document_id: r.document_id, mode: r.mode, result: r.result });
@@ -161,6 +199,15 @@ export class Journal {
     if (!s) {
       s = { started: false };
       this.docs.set(document_id, s);
+    }
+    return s;
+  }
+
+  private cmdState(command_id: string): CommandState {
+    let s = this.commands.get(command_id);
+    if (!s) {
+      s = { started: false };
+      this.commands.set(command_id, s);
     }
     return s;
   }
@@ -197,6 +244,13 @@ export class Journal {
     s.job = job;
   }
 
+  /** Record the device counters taken before the receipt command is sent. Resolves once they are on disk. */
+  async recordProbe(document_id: string, probe: Record<string, unknown>): Promise<void> {
+    const rec: FiscalRecord = { t: 'probe', at: this.now().toISOString(), document_id, probe };
+    await this.append(this.fiscalPath, JSON.stringify(rec) + '\n');
+    this.docState(document_id).probe = probe;
+  }
+
   /**
    * Record the outcome of an issue() or status() call. The record is also the
    * queued fiscal_result frame, which is returned.
@@ -209,6 +263,40 @@ export class Journal {
     const frame: FiscalResultFrame = { type: 'fiscal_result', document_id, mode, result };
     this.pendingBySeq.set(seq, frame);
     return frame;
+  }
+
+  // ------------------------------------------------------- device commands
+
+  commandState(command_id: string): CommandState | undefined {
+    const s = this.commands.get(command_id);
+    return s ? { ...s } : undefined;
+  }
+
+  /** Record that a device command is about to run. Resolves only once the record is on disk. */
+  async recordCommandStarted(job: DeviceCommandJob): Promise<void> {
+    const rec: FiscalRecord = { t: 'cmd_started', at: this.now().toISOString(), command_id: job.command_id, job };
+    await this.append(this.fiscalPath, JSON.stringify(rec) + '\n');
+    const s = this.cmdState(job.command_id);
+    s.started = true;
+    s.job = job;
+  }
+
+  /** Record a command's outcome; the record is also the queued command_result frame, which is returned. */
+  async recordCommandResult(command_id: string, result: DeviceCommandResult): Promise<CommandResultFrame> {
+    const seq = this.seq++;
+    const rec: FiscalRecord = { t: 'cmd_result', at: this.now().toISOString(), seq, command_id, result };
+    await this.append(this.fiscalPath, JSON.stringify(rec) + '\n');
+    this.cmdState(command_id).result = result;
+    const frame: CommandResultFrame = { type: 'command_result', command_id, result };
+    this.pendingBySeq.set(seq, frame);
+    return frame;
+  }
+
+  /** Commands that started and never got a result: the agent stopped while one ran. Reported `unknown`, never run again. */
+  unresolvedCommands(): DeviceCommandJob[] {
+    const out: DeviceCommandJob[] = [];
+    for (const s of this.commands.values()) if (s.started && s.result === undefined && s.job) out.push(s.job);
+    return out;
   }
 
   /** Documents that started but never got a result, as status jobs. Never as issue jobs. */
@@ -247,7 +335,7 @@ export class Journal {
 
   /** What the heartbeat reports: frames waiting plus documents whose outcome is not known. */
   depth(): number {
-    return this.pendingBySeq.size + this.unresolved().length;
+    return this.pendingBySeq.size + this.unresolved().length + this.unresolvedCommands().length;
   }
 
   // ------------------------------------------------------------- inbound

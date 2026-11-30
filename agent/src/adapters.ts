@@ -10,7 +10,7 @@
 import { createOfsAdapter } from '../../supabase/functions/_shared/fiscal/ba-srp-ofs.ts';
 import { createTringAdapter } from '../../supabase/functions/_shared/fiscal/ba-fbih-tring.ts';
 import { type AdapterDeps, type AdapterSettings, type FiscalAdapter, FiscalConfigError } from '../../supabase/functions/_shared/fiscal/types.ts';
-import type { FiscalJob } from '../../supabase/functions/connector-agent/protocol.ts';
+import type { AdapterJob, FiscalJob } from '../../supabase/functions/connector-agent/protocol.ts';
 
 /** Secrets held by the agent, never by the hub or the repo. */
 export interface AgentSecrets {
@@ -18,7 +18,7 @@ export interface AgentSecrets {
   tring_operator_password?: string;
 }
 
-export function settingsOf(job: FiscalJob): AdapterSettings {
+export function settingsOf(job: AdapterJob): AdapterSettings {
   return {
     adapter: job.adapter,
     jurisdiction: job.jurisdiction,
@@ -29,7 +29,7 @@ export function settingsOf(job: FiscalJob): AdapterSettings {
 }
 
 /** The adapter for a job, or a FiscalConfigError saying why this agent will not run it. */
-export function buildAdapter(job: FiscalJob, deps: AdapterDeps, secrets: AgentSecrets): FiscalAdapter {
+export function buildAdapter(job: AdapterJob | FiscalJob, deps: AdapterDeps, secrets: AgentSecrets): FiscalAdapter {
   const settings = settingsOf(job);
   switch (job.adapter) {
     case 'ba-srp-ofs':

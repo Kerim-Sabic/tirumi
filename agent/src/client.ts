@@ -10,6 +10,8 @@
  *  - `fiscal_jobs`: handed to the runner, one after the other. A job for a
  *    document that is already running is skipped here; the runner answers any
  *    repeat from the journal, never by issuing again.
+ *  - `device_commands`: handed to the runner the same way; each answers with a
+ *    command_result frame. A command that changes the device is never run twice.
  *  - Outbound frames (results, acks) live in the journal until the socket has
  *    taken them, so a drop loses nothing: they are flushed on reconnect.
  *  - On a drop or a refusal the client reconnects with exponential backoff and
@@ -19,7 +21,9 @@
  * The socket is injectable (SocketLike) so the client runs under tests with no
  * network. The default is Node's global WebSocket.
  */
-import { AGENT_PROTOCOL_VERSION, type AgentFrame, type EventEnvelope, type FiscalJob, type HelloFrame, parseHubFrame } from '../../supabase/functions/connector-agent/protocol.ts';
+import {
+  AGENT_PROTOCOL_VERSION, type AgentFrame, type DeviceCommandJob, type EventEnvelope, type FiscalJob, type HelloFrame, parseHubFrame,
+} from '../../supabase/functions/connector-agent/protocol.ts';
 import type { Journal } from './journal.ts';
 import type { Runner } from './runner.ts';
 
@@ -224,6 +228,9 @@ export class AgentClient {
       case 'fiscal_jobs':
         this.onJobs(frame.jobs);
         return;
+      case 'device_commands':
+        this.onCommands(frame.commands);
+        return;
       case 'error':
         this.log(`hub error ${frame.code}: ${frame.message}`);
         return;
@@ -246,6 +253,17 @@ export class AgentClient {
       await this.o.journal.enqueue({ type: 'ack', delivery_ids: kept.slice(i, i + MAX_ACKS_PER_FRAME) });
     }
     await this.flush();
+  }
+
+  private onCommands(commands: DeviceCommandJob[]): void {
+    for (const job of commands) {
+      if (!job || typeof job.command_id !== 'string' || !job.command || this.inflight.has(`c:${job.command_id}`)) continue;
+      this.inflight.add(`c:${job.command_id}`);
+      this.o.runner.runCommand(job)
+        .then(() => this.flush())
+        .catch((e) => this.log(`command ${job.command_id} failed to run: ${errorText(e)}`))
+        .finally(() => this.inflight.delete(`c:${job.command_id}`));
+    }
   }
 
   private onJobs(jobs: FiscalJob[]): void {

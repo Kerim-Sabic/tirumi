@@ -26,13 +26,17 @@
  * Postgres functions (written by workstream F's SQL; names and arguments are
  * the contract):
  *   connector_agent_hello(_token text)                                  -> {connector_id, venue_id}
- *   connector_agent_pull(_token text, _limit int)                       -> {deliveries:[{delivery_id, envelope}], fiscal_jobs: FiscalJob[]}
+ *   connector_agent_pull(_token text, _limit int)                       -> {deliveries:[{delivery_id, envelope}], fiscal_jobs: FiscalJob[], device_commands?: DeviceCommandJob[]}
  *   connector_agent_ack(_token text, _delivery_ids uuid[])              -> jsonb
  *   connector_agent_fiscal_result(_token text, _document_id uuid, _result jsonb, _mode text) -> jsonb
+ *   connector_agent_command_result(_token text, _command_id uuid, _result jsonb)   -> jsonb
+ *
+ * connector_agent_pull also returns `device_commands` (DeviceCommandJob[]):
+ * device commands that are not receipts (reports, cash, status read ...).
  */
 import {
-  AGENT_PROTOCOL_VERSION, CLOSE_PROTOCOL, CLOSE_UNAUTHORIZED, type AgentFrame, type DeliveriesFrame, type FiscalJob,
-  HELLO_TIMEOUT_MS, type HubFrame, parseAgentFrame,
+  AGENT_PROTOCOL_VERSION, CLOSE_PROTOCOL, CLOSE_UNAUTHORIZED, type AgentFrame, type DeliveriesFrame, type DeviceCommandJob,
+  type FiscalJob, HELLO_TIMEOUT_MS, type HubFrame, parseAgentFrame,
 } from './protocol.ts';
 
 export const DEFAULT_POLL_MS = 3_000;
@@ -93,7 +97,7 @@ export function createHubSession(deps: HubSessionDeps): HubSession {
   let helloTimer: ReturnType<typeof setTimeout> | undefined;
   let pollTimer: ReturnType<typeof setTimeout> | undefined;
   let pullFailing = false;
-  /** When each pending item was last pushed (key: d:<delivery_id>, j:<document_id>:<mode>). */
+  /** When each pending item was last pushed (key: d:<delivery_id>, j:<document_id>:<mode>, c:<command_id>). */
   const pushed = new Map<string, number>();
   /** Frames are handled strictly in order, so a hello finishes before the frames after it. */
   let chain: Promise<void> = Promise.resolve();
@@ -158,6 +162,7 @@ export function createHubSession(deps: HubSessionDeps): HubSession {
       if (state !== 'ready') return;
       const deliveries: DeliveriesFrame['items'] = isObj(out) && Array.isArray(out.deliveries) ? (out.deliveries as DeliveriesFrame['items']) : [];
       const jobs: FiscalJob[] = isObj(out) && Array.isArray(out.fiscal_jobs) ? (out.fiscal_jobs as FiscalJob[]) : [];
+      const commands: DeviceCommandJob[] = isObj(out) && Array.isArray(out.device_commands) ? (out.device_commands as DeviceCommandJob[]) : [];
       const nowMs = deps.now().getTime();
       const seen = new Set<string>();
       const due = (key: string): boolean => {
@@ -169,10 +174,12 @@ export function createHubSession(deps: HubSessionDeps): HubSession {
       };
       const freshDeliveries = deliveries.filter((d) => due(`d:${d.delivery_id}`));
       const freshJobs = jobs.filter((j) => due(`j:${j.document_id}:${j.mode}`));
+      const freshCommands = commands.filter((c) => due(`c:${c.command_id}`));
       // What is no longer pending (acked, resolved) needs no memory.
       for (const key of [...pushed.keys()]) if (!seen.has(key)) pushed.delete(key);
       if (freshDeliveries.length > 0) deps.send({ type: 'deliveries', items: freshDeliveries });
       if (freshJobs.length > 0) deps.send({ type: 'fiscal_jobs', jobs: freshJobs });
+      if (freshCommands.length > 0) deps.send({ type: 'device_commands', commands: freshCommands });
     } catch (e) {
       if (isAuthFailure(e)) {
         closeWith(CLOSE_UNAUTHORIZED, 'unauthorized');
@@ -208,6 +215,14 @@ export function createHubSession(deps: HubSessionDeps): HubSession {
         } catch (e) {
           if (isAuthFailure(e)) closeWith(CLOSE_UNAUTHORIZED, 'unauthorized');
           else sendError('result_failed', `the result for ${frame.document_id} was not recorded; the job will be pushed again`);
+        }
+        return;
+      case 'command_result':
+        try {
+          await deps.rpc('connector_agent_command_result', { _token: token, _command_id: frame.command_id, _result: frame.result });
+        } catch (e) {
+          if (isAuthFailure(e)) closeWith(CLOSE_UNAUTHORIZED, 'unauthorized');
+          else sendError('result_failed', `the result for command ${frame.command_id} was not recorded; it will be pushed again`);
         }
         return;
     }

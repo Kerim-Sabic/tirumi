@@ -15,7 +15,7 @@ import { buildAdapter } from '../../agent/src/adapters';
 import { AgentClient, type SocketEvent, type SocketLike, type Timers } from '../../agent/src/client';
 import { Journal } from '../../agent/src/journal';
 import { createRunner } from '../../agent/src/runner';
-import { createTringAdapter, parseKasaOdgovor, tringRequestNo } from '../functions/_shared/fiscal/ba-fbih-tring';
+import { createTringAdapter } from '../functions/_shared/fiscal/ba-fbih-tring';
 import { createOfsAdapter, OFS_LOOKUP_EMPTY } from '../functions/_shared/fiscal/ba-srp-ofs';
 import { sufRequestId } from '../functions/_shared/fiscal/suf-invoice';
 import {
@@ -268,15 +268,8 @@ describe('ba-srp-ofs adapter', () => {
 // ----------------------------------------------------------------- Tring
 
 const NS = 'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema"';
-/** KasaOdgovor as the manual shows it. */
-const kasa = (kind: 'OK' | 'Greska', answers: [string, string, string?][] = []) =>
-  `<?xml version="1.0" encoding="utf-8"?><KasaOdgovor ${NS}><Odgovori>${answers.map(([n, v, t = 'xsd:string']) =>
-    `<Odgovor><Naziv>${n}</Naziv><Vrijednost xsi:type="${t}">${v}</Vrijednost></Odgovor>`).join('')}</Odgovori><VrstaOdgovora>${kind}</VrstaOdgovora><BrojZahtjeva>0</BrojZahtjeva></KasaOdgovor>`;
 /** The manual's answer to Inicijalizacija (7.1): an unnamed answer with 200. */
 const INIT_OK = `<?xml version="1.0" encoding="utf-8"?><KasaOdgovor ${NS}><Odgovori><Odgovor><Naziv /><Vrijednost xsi:type="xsd:int">200</Vrijednost></Odgovor></Odgovori><VrstaOdgovora>OK</VrstaOdgovora></KasaOdgovor>`;
-const receiptOk = (n: string) => kasa('OK', [
-  ['OK', ''], ['BrojFiskalnogRacuna', n, 'xsd:long'], ['DatumFiskalnogRacuna', '9.1.11'], ['VrijemeFiskalnogRacuna', '13:20'], ['IznosFiskalnogRacuna', '0', 'xsd:int'],
-]);
 const xml = (body: string, status = 200) => new Response(body, { status, headers: { 'Content-Type': 'text/xml' } });
 
 const tringSettings = (over: Partial<AdapterSettings> = {}, config: Record<string, unknown> = {}): AdapterSettings => ({
@@ -287,15 +280,6 @@ const tringSettings = (over: Partial<AdapterSettings> = {}, config: Record<strin
   flag_enabled: true,
   ...over,
 });
-
-/** Tring.Fiscal.Server in emulator mode: answers Inicijalizacija and the receipt commands from `receipts`. */
-function emulator(receipts: (call: Call, init?: RequestInit) => Response | Promise<Response>) {
-  return mockFetch((call, init) => {
-    if (call.url.endsWith('/inicijalizacija')) return xml(INIT_OK);
-    if (call.url.endsWith('/test')) return xml('<Tring />');
-    return receipts(call, init);
-  });
-}
 
 describe('ba-fbih-tring adapter: locked until every condition holds', () => {
   const f = mockFetch(() => xml(INIT_OK)).fetch;
@@ -334,170 +318,7 @@ describe('ba-fbih-tring adapter: locked until every condition holds', () => {
   });
 });
 
-describe('ba-fbih-tring adapter against a mocked emulator', () => {
-  it('logs in once, sends StampatiFiskalniRacun as the manual shows it, and returns the parsed receipt number', async () => {
-    const em = emulator(() => xml(receiptOk('35')));
-    const adapter = createTringAdapter(tringSettings(), depsOf(em.fetch));
-
-    const res = await adapter.issue(request());
-
-    expect(res).toMatchObject({ status: 'issued', receipt_number: '35' });
-    expect((res as { payload: unknown }).payload).toMatchObject({ number: '35', date: '9.1.11', time: '13:20', request_no: tringRequestNo('payment-0001:receipt') });
-    expect(em.calls.map((c) => c.url)).toEqual(['http://localhost:8085/inicijalizacija', 'http://localhost:8085/stampatifiskalniracun']);
-    for (const c of em.calls) {
-      expect(c.method).toBe('POST');
-      expect(c.headers['Content-Type']).toBe('text/xml');
-    }
-    const init = em.calls[0].body as string;
-    expect(init).toContain('<Operator');
-    expect(init).toContain('<BrojOperatora>0</BrojOperatora><Lozinka>0</Lozinka>');
-    const body = em.calls[1].body as string;
-    expect(body.startsWith('<?xml version="1.0" encoding="utf-8"?><RacunZahtjev')).toBe(true);
-    expect(body).toContain('<VrstaZahtjeva>0</VrstaZahtjeva>');
-    expect(body).toContain('<StavkeRacuna><RacunStavka><artikal>');
-    expect(body).toContain('<Naziv>Kafa</Naziv>');
-    expect(body).toContain('<Cijena>2.50</Cijena><Stopa>E</Stopa>');
-    expect(body).toContain('<Kolicina>2</Kolicina><Rabat>0</Rabat>');
-    expect(body).toContain('<VrstePlacanja><VrstaPlacanja><Oznaka>Gotovina</Oznaka><Iznos>5.00</Iznos></VrstaPlacanja></VrstePlacanja>');
-    expect(body).toContain('<BrojRacuna>0</BrojRacuna>');
-    expect(body).not.toContain('<Kupac>');
-
-    // The second receipt does not log in again.
-    await adapter.issue(request({ idempotency_key: 'payment-0002:receipt' }));
-    expect(em.calls.map((c) => c.url.split('/').pop())).toEqual(['inicijalizacija', 'stampatifiskalniracun', 'stampatifiskalniracun']);
-  });
-
-  it('takes the operator password from the secrets argument, not from config', async () => {
-    const em = emulator(() => xml(receiptOk('1')));
-    const pw = generated();
-    await createTringAdapter(tringSettings({}, { operator: 2 }), depsOf(em.fetch), { operator_password: pw }).issue(request());
-    expect(em.calls[0].body).toContain(`<BrojOperatora>2</BrojOperatora><Lozinka>${pw}</Lozinka>`);
-  });
-
-  it('maps payments, tax groups, a buyer and a percentage discount', async () => {
-    const em = emulator(() => xml(receiptOk('40')));
-    const adapter = createTringAdapter(tringSettings({}, { tax_groups: { '1700': 'E', '0': 'K', '500': 'M' } }), depsOf(em.fetch));
-    await adapter.issue(request({
-      buyer_tax_id: '1234567890123',
-      lines: [
-        { name: 'Cevapi', quantity: 1.5, unit_price_minor: 1000, tax_rate_bp: 1700, discount_minor: 150 },
-        { name: 'Knjiga', quantity: 1, unit_price_minor: 1000, tax_rate_bp: 0, discount_minor: 0 },
-      ],
-      payments: [{ method: 'pos_terminal', amount_minor: 1500 }, { method: 'cash', amount_minor: 850 }],
-    }));
-    const body = em.calls[1].body as string;
-    expect(body).toContain('<Kupac><IDbroj>1234567890123</IDbroj></Kupac>');
-    expect(body).toContain('<Kolicina>1.5</Kolicina><Rabat>10.00</Rabat>'); // 150 off 1500 is exactly 10 %
-    expect(body).toContain('<Stopa>K</Stopa>');
-    expect(body).toContain('<Oznaka>Kartica</Oznaka><Iznos>15.00</Iznos>');
-    expect(body).toContain('<Oznaka>Gotovina</Oznaka><Iznos>8.50</Iznos>');
-  });
-
-  it('escapes names for XML and cuts them to the device length', async () => {
-    const em = emulator(() => xml(receiptOk('41')));
-    await createTringAdapter(tringSettings(), depsOf(em.fetch)).issue(request({
-      lines: [{ name: 'Čaj <&> "limun" i jos mnogo dugacak naziv artikla', quantity: 1, unit_price_minor: 300, tax_rate_bp: 1700, discount_minor: 0 }],
-      payments: [{ method: 'cash', amount_minor: 300 }],
-    }));
-    const body = em.calls[1].body as string;
-    expect(body).toContain('<Naziv>Čaj &lt;&amp;&gt; &quot;limun&quot; i jos mnogo duga</Naziv>'); // the first 32 characters
-    expect(body).not.toContain('<&>');
-  });
-
-  it('a refund is StampatiReklamiraniRacun with the original number and no payments', async () => {
-    const em = emulator(() => xml(receiptOk('5')));
-    const res = await createTringAdapter(tringSettings(), depsOf(em.fetch)).issue(request({ kind: 'refund', refund_of_receipt: '35' }));
-    expect(res).toMatchObject({ status: 'issued', receipt_number: '5' });
-    expect(em.calls[1].url).toBe('http://localhost:8085/stampatireklamiraniracun');
-    const body = em.calls[1].body as string;
-    expect(body).toContain('<VrstaZahtjeva>2</VrstaZahtjeva>');
-    expect(body).toContain('<VrstePlacanja />');
-    expect(body).toContain('<BrojRacuna>35</BrojRacuna>');
-  });
-
-  it('refuses what cannot be sent faithfully, before anything is sent', async () => {
-    const em = emulator(() => xml(receiptOk('1')));
-    const adapter = createTringAdapter(tringSettings(), depsOf(em.fetch));
-    const line = { name: 'Kafa', quantity: 1, unit_price_minor: 333, tax_rate_bp: 1700, discount_minor: 0 };
-    const cases: [string, FiscalReceiptRequest][] = [
-      ['unknown rate', request({ lines: [{ ...line, tax_rate_bp: 777 }], payments: [{ method: 'cash', amount_minor: 333 }] })],
-      ['refund without original', request({ kind: 'refund', lines: [line], payments: [{ method: 'cash', amount_minor: 333 }] })],
-      ['payments differ from lines', request({ lines: [line], payments: [{ method: 'cash', amount_minor: 300 }] })],
-      ['voucher has no Tring type', request({ lines: [line], payments: [{ method: 'voucher', amount_minor: 333 }] })],
-      // 0.01 off 10000.00 is 0.0001 %, below Tring's 0.01 % step: the device would print the full price.
-      ['discount not exact as a percent', request({ lines: [{ ...line, unit_price_minor: 1_000_000, discount_minor: 1 }], payments: [{ method: 'cash', amount_minor: 999_999 }] })],
-      ['no lines', request({ lines: [], payments: [] })],
-    ];
-    for (const [label, req] of cases) {
-      const res = await adapter.issue(req);
-      expect(res, label).toMatchObject({ status: 'failed', retryable: false });
-    }
-    expect(em.calls).toHaveLength(0);
-  });
-
-  it('error answers: no paper is failed not retryable, a down printer link is failed retryable', async () => {
-    for (const [code, name, retryable] of [[616, 'Nema papira !', false], [503, 'Nema_papira', false], [527, 'Problem_sa_terminalom_nema_odgovora', false],
-      [529, 'Elektronski_zurnal_je_pun', false], [514, 'Prekoracenje_u_dnevnom_totalu', false], [412, 'Napravi_dnevni_izvjestaj', false],
-      [400, 'Veza_sa_printerom_u_prekidu', true]] as const) {
-      const em = emulator(() => xml(kasa('Greska', [[name, String(code), 'xsd:int']])));
-      const res = await createTringAdapter(tringSettings(), depsOf(em.fetch)).issue(request());
-      expect(res, String(code)).toMatchObject({ status: 'failed', retryable });
-      expect((res as { error: string }).error).toContain(String(code));
-    }
-  });
-
-  it('an error the device cannot explain is unknown, and so is OK without a receipt number', async () => {
-    for (const answer of [kasa('Greska', [['Nepoznata_Greska', '507', 'xsd:int']]), kasa('Greska'), kasa('OK', [['OK', '']])]) {
-      const em = emulator(() => xml(answer));
-      expect((await createTringAdapter(tringSettings(), depsOf(em.fetch)).issue(request())).status).toBe('unknown');
-    }
-  });
-
-  it('operator not logged in (401) logs in again and sends once more', async () => {
-    let attempts = 0;
-    const em = emulator(() => xml(++attempts === 1 ? kasa('Greska', [['Operator_nije_logiran', '401', 'xsd:int']]) : receiptOk('50')));
-    const res = await createTringAdapter(tringSettings(), depsOf(em.fetch)).issue(request());
-    expect(res).toMatchObject({ status: 'issued', receipt_number: '50' });
-    expect(em.calls.map((c) => c.url.split('/').pop())).toEqual(['inicijalizacija', 'stampatifiskalniracun', 'inicijalizacija', 'stampatifiskalniracun']);
-  });
-
-  it('a timeout after the receipt was sent is unknown; a refused connection is failed and retryable', async () => {
-    const slow = emulator((_c, init) => hangUntilAborted(init));
-    expect((await createTringAdapter(tringSettings(), depsOf(slow.fetch, 20)).issue(request())).status).toBe('unknown');
-
-    const down = mockFetch(() => refused());
-    expect(await createTringAdapter(tringSettings(), depsOf(down.fetch)).issue(request())).toMatchObject({ status: 'failed', retryable: true });
-  });
-
-  it('a 5xx from the server is unknown', async () => {
-    const em = emulator(() => new Response('boom', { status: 500 }));
-    expect((await createTringAdapter(tringSettings(), depsOf(em.fetch)).issue(request())).status).toBe('unknown');
-  });
-
-  it('status() has no lookup: it is unknown and points staff to the device journal', async () => {
-    const em = emulator(() => xml(receiptOk('1')));
-    const res = await createTringAdapter(tringSettings(), depsOf(em.fetch)).status('payment-0001:receipt');
-    expect(res.status).toBe('unknown');
-    expect((res as { error: string }).error).toContain('device journal');
-    expect(em.calls).toHaveLength(0);
-  });
-
-  it('health: GET /test', async () => {
-    const em = emulator(() => xml(receiptOk('1')));
-    expect(await createTringAdapter(tringSettings(), depsOf(em.fetch)).health()).toMatchObject({ ok: true });
-    expect(em.calls[0]).toMatchObject({ method: 'GET', url: 'http://localhost:8085/test' });
-
-    const down = mockFetch(() => refused());
-    expect((await createTringAdapter(tringSettings(), depsOf(down.fetch)).health()).ok).toBe(false);
-  });
-
-  it('reads the manual\'s own answers', () => {
-    expect(parseKasaOdgovor(INIT_OK)).toMatchObject({ kind: 'OK', answers: [{ name: '', value: '200' }] });
-    const err = parseKasaOdgovor(kasa('Greska', [['Nedefiniran_Artikal', '510', 'xsd:int'], ['Kolicina_cijena_0_Displej_u_kvaru_Placanje_0', '512', 'xsd:int']]));
-    expect(err).toMatchObject({ kind: 'Greska', answers: [{ name: 'Nedefiniran_Artikal', value: '510' }, { value: '512' }] });
-    expect(parseKasaOdgovor('<html>nope</html>')).toBeNull();
-  });
-});
+// The adapter's behaviour against a scripted Tring.Fiscal.Server (every gap G1 to G23) is in i2-tring-adapter.test.ts.
 
 describe('the agent builds the adapter a job names', () => {
   const deps = depsOf(mockFetch(() => json({})).fetch);

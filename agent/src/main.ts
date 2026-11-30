@@ -109,6 +109,10 @@ async function main(): Promise<void> {
   const recovered = await runner.recoverUnresolved();
   if (recovered.length > 0) log(`recovery: ${recovered.length} unfinished fiscal document(s) checked with status()`);
 
+  // A device command that started and never finished is reported unknown, never run again.
+  const recoveredCommands = await runner.recoverCommands();
+  if (recoveredCommands.length > 0) log(`recovery: ${recoveredCommands.length} unfinished device command(s) reported unknown`);
+
   const client = new AgentClient({ hubUrl: config.hub_url, token, agentVersion: AGENT_VERSION, journal, runner, log });
   client.start();
   log(`agent ${AGENT_VERSION} started, journal ${config.journal_dir}`);

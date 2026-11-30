@@ -17,10 +17,17 @@
  * with status() instead. An outcome it cannot confirm is reported as
  * `unknown`, and only status() may resolve it.
  *
+ * Device commands (reports, cash, duplicates, text, a status read, article
+ * sync; types.ts DeviceCommand) travel as `device_commands` from the hub and
+ * `command_result` from the agent. A command that changes the device runs at
+ * most once: the agent writes `cmd_started` to its journal before it calls the
+ * adapter, and a command it already started is answered `unknown`, never run
+ * again. Read-only commands (device_info, articles_read) may be repeated.
+ *
  * This file is imported by the hub (Deno) and by the agent (Node), so it holds
  * types and pure helpers only.
  */
-import type { FiscalAdapterId, FiscalJurisdiction, FiscalReceiptRequest, FiscalResult } from '../_shared/fiscal/types.ts';
+import type { DeviceCommand, DeviceCommandResult, FiscalAdapterId, FiscalJurisdiction, FiscalReceiptRequest, FiscalResult } from '../_shared/fiscal/types.ts';
 
 export const AGENT_PROTOCOL_VERSION = 1;
 /** Close codes the hub uses. */
@@ -53,21 +60,38 @@ export interface FiscalJob {
   request: FiscalReceiptRequest;
 }
 
+/** One device command for the venue's fiscal device (not a receipt). */
+export interface DeviceCommandJob {
+  command_id: string;
+  connector_id: string;
+  adapter: FiscalAdapterId;
+  jurisdiction: FiscalJurisdiction;
+  config: Record<string, unknown>;
+  flag_enabled: boolean;
+  legal_opinion_ref: string | null;
+  command: DeviceCommand;
+}
+
+/** What an adapter needs from a job to be built: shared by receipt jobs and device commands. */
+export type AdapterJob = Pick<FiscalJob, 'adapter' | 'jurisdiction' | 'config' | 'flag_enabled' | 'legal_opinion_ref'>;
+
 // ---------------------------------------------------------------- agent -> hub
 
 export interface HelloFrame { type: 'hello'; token: string; agent_version: string; protocol: number }
 export interface AckFrame { type: 'ack'; delivery_ids: string[] }
 export interface FiscalResultFrame { type: 'fiscal_result'; document_id: string; mode: 'issue' | 'status'; result: FiscalResult }
+export interface CommandResultFrame { type: 'command_result'; command_id: string; result: DeviceCommandResult }
 export interface HeartbeatFrame { type: 'heartbeat'; queue_depth: number }
-export type AgentFrame = HelloFrame | AckFrame | FiscalResultFrame | HeartbeatFrame;
+export type AgentFrame = HelloFrame | AckFrame | FiscalResultFrame | CommandResultFrame | HeartbeatFrame;
 
 // ---------------------------------------------------------------- hub -> agent
 
 export interface WelcomeFrame { type: 'welcome'; connector_id: string; venue_id: string; server_time: string; protocol: number }
 export interface DeliveriesFrame { type: 'deliveries'; items: { delivery_id: string; envelope: EventEnvelope }[] }
 export interface FiscalJobsFrame { type: 'fiscal_jobs'; jobs: FiscalJob[] }
+export interface DeviceCommandsFrame { type: 'device_commands'; commands: DeviceCommandJob[] }
 export interface ErrorFrame { type: 'error'; code: string; message: string }
-export type HubFrame = WelcomeFrame | DeliveriesFrame | FiscalJobsFrame | ErrorFrame;
+export type HubFrame = WelcomeFrame | DeliveriesFrame | FiscalJobsFrame | DeviceCommandsFrame | ErrorFrame;
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -99,6 +123,15 @@ export function parseAgentFrame(raw: string): AgentFrame | null {
       }
       return null;
     }
+    case 'command_result': {
+      const r = v.result;
+      if (typeof v.command_id !== 'string' || !isObj(r)) return null;
+      const result = r as unknown as DeviceCommandResult;
+      if (r.status === 'ok' && (r.data === undefined || isObj(r.data))) return { type: 'command_result', command_id: v.command_id, result };
+      if (r.status === 'failed' && typeof r.retryable === 'boolean' && typeof r.error === 'string') return { type: 'command_result', command_id: v.command_id, result };
+      if (r.status === 'unknown' && typeof r.error === 'string') return { type: 'command_result', command_id: v.command_id, result };
+      return null;
+    }
     case 'heartbeat':
       return { type: 'heartbeat', queue_depth: Math.max(0, Number(v.queue_depth) || 0) };
     default:
@@ -118,6 +151,8 @@ export function parseHubFrame(raw: string): HubFrame | null {
       return Array.isArray(v.items) ? (v as unknown as DeliveriesFrame) : null;
     case 'fiscal_jobs':
       return Array.isArray(v.jobs) ? (v as unknown as FiscalJobsFrame) : null;
+    case 'device_commands':
+      return Array.isArray(v.commands) ? (v as unknown as DeviceCommandsFrame) : null;
     case 'error':
       return { type: 'error', code: String(v.code ?? 'error'), message: String(v.message ?? '') };
     default:
