@@ -1,0 +1,35 @@
+---
+/** Guide body blocks: paragraph, list, numbered steps, table, note. */
+import type { Block } from '../../content/types';
+import RichText from './RichText.astro';
+interface Props { blocks: Block[] }
+const { blocks } = Astro.props;
+---
+{blocks.map((b) => (
+  'p' in b ? <p><RichText text={b.p} /></p>
+  : 'list' in b ? <ul class="g-list">{b.list.map((x) => <li><RichText text={x} /></li>)}</ul>
+  : 'steps' in b ? <ol class="g-steps">{b.steps.map((x) => <li><RichText text={x} /></li>)}</ol>
+  : 'table' in b ? (
+    <div class="g-table" role="region" aria-label={b.table.caption} tabindex="0">
+      <table>
+        <caption>{b.table.caption}</caption>
+        <thead><tr>{b.table.head.map((h) => <th scope="col">{h}</th>)}</tr></thead>
+        <tbody>{b.table.rows.map((r) => <tr>{r.map((c, i) => (i === 0 ? <th scope="row"><RichText text={c} /></th> : <td><RichText text={c} /></td>))}</tr>)}</tbody>
+      </table>
+      {b.table.note && <p class="g-note small"><RichText text={b.table.note} /></p>}
+    </div>
+  )
+  : <p class="g-callout"><RichText text={b.note} /></p>
+))}
+<style>
+  .g-list, .g-steps { margin: 0 0 16px; padding-left: 1.3em; display: grid; gap: 8px; color: var(--slate); }
+  .g-steps li::marker { font-weight: 800; color: var(--tomato-deep); }
+  .g-table { overflow-x: auto; margin: 8px 0 22px; border-radius: 18px; box-shadow: var(--shadow-sm); background: var(--cream); }
+  .g-table table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 0.95rem; }
+  .g-table caption { text-align: left; font-weight: 800; padding: 16px 18px 6px; }
+  .g-table th, .g-table td { text-align: left; vertical-align: top; padding: 10px 18px; border-top: 1px solid var(--line); }
+  .g-table thead th { border-top: 0; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .g-table tbody th { font-weight: 700; }
+  .g-note { padding: 4px 18px 16px; color: var(--muted); }
+  .g-callout { background: var(--oat-light); border-radius: 18px; padding: 16px 20px; color: var(--ink) !important; }
+</style>

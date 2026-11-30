@@ -1,0 +1,111 @@
+---
+/** tirumi vs one competitor: facts only, each linked and dated, and where the competitor wins (SEO plan 4.8). */
+import Base from '../layouts/Base.astro';
+import Faq from '../components/Faq.astro';
+import CtaBand from '../components/CtaBand.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import RichText from './parts/RichText.astro';
+import Sources from './parts/Sources.astro';
+import { copy } from '../content';
+import { more, pageInfo } from '../content/more';
+import { competitorRouteIds, path, trail, url, type CompetitorRouteId, type Lang } from '../routes';
+import { graph, webPage, breadcrumbs, faqPage } from '../lib/schema';
+import { formatDate } from '../lib/rich';
+
+interface Props { id: CompetitorRouteId; lang: Lang }
+const { id, lang } = Astro.props;
+const t = copy(lang);
+const m = more(lang);
+const c = m.compare[id];
+const pageUrl = url(id, lang);
+const crumbs = trail(id, lang).map((r) => ({ id: r, name: r === 'home' ? t.ui.breadcrumbHome : pageInfo(r, lang).name }));
+const jsonld = graph([
+  { ...webPage(pageUrl, c.meta.title, c.meta.description, lang), dateModified: c.checked },
+  breadcrumbs(crumbs, lang),
+  faqPage(c.faq, pageUrl, lang),
+]);
+const checked = m.ui.compare.checked.replace('{date}', formatDate(c.checked, m.ui.months, m.ui.dateFormat));
+const others = competitorRouteIds.filter((x) => x !== id);
+---
+<Base id={id} lang={lang} title={c.meta.title} description={c.meta.description} jsonld={jsonld}>
+  <section class="intro">
+    <div class="wrap">
+      <Breadcrumbs items={crumbs} lang={lang} />
+      <span class="chip">{c.eyebrow}</span>
+      <h1>{c.h1}</h1>
+      <p class="lede">{c.lede}</p>
+      <p class="checked small muted"><time datetime={c.checked}>{checked}</time></p>
+    </div>
+  </section>
+
+  <section class="section--tight" aria-labelledby="short-title">
+    <div class="wrap">
+      <div class="short card">
+        <h2 id="short-title">{c.short.h2}</h2>
+        <ul>{c.short.points.map((p) => <li><RichText text={p} /></li>)}</ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section--tight" aria-label={c.table.caption}>
+    <div class="wrap">
+      <div class="cmp" role="region" aria-label={c.table.caption} tabindex="0">
+        <table>
+          <caption>{c.table.caption}</caption>
+          <thead><tr><th scope="col">{m.ui.compare.criterion}</th><th scope="col">tirumi</th><th scope="col">{c.competitor}</th></tr></thead>
+          <tbody>
+            {c.table.rows.map((r) => (
+              <tr><th scope="row">{r.label}</th><td><RichText text={r.us} /></td><td><RichText text={r.them} /></td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section--tight" aria-label={c.theyWin.h2}>
+    <div class="wrap two">
+      <div class="card card--flat">
+        <h2>{c.theyWin.h2}</h2>
+        <ul>{c.theyWin.points.map((p) => <li><RichText text={p} /></li>)}</ul>
+      </div>
+      <div class="card card--flat">
+        <h2>{c.weDiffer.h2}</h2>
+        <ul>{c.weDiffer.points.map((p) => <li><RichText text={p} /></li>)}</ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section--tight" aria-labelledby="choose-title">
+    <div class="wrap prose">
+      <h2 id="choose-title">{c.choose.h2}</h2>
+      {c.choose.paras.map((p) => <p><RichText text={p} /></p>)}
+      <Sources items={c.sources} title={m.ui.compare.sources} readLabel={m.ui.guide.read} months={m.ui.months} dateFormat={m.ui.dateFormat} />
+      <p class="more small">
+        <a href={path('compare', lang)}>{m.ui.compare.all}</a>
+        {others.map((o) => <>{' · '}<a href={path(o, lang)}>{m.compare[o].name}</a></>)}
+      </p>
+    </div>
+  </section>
+
+  <Faq items={c.faq} title={c.faqTitle} />
+  <CtaBand lang={lang} title={t.home.cta.h2} text={t.home.cta.text} primary={t.ui.bookDemo} secondary={t.ui.tryDemo} />
+</Base>
+<style>
+  .intro { padding: clamp(24px, 4vw, 48px) 0 0; }
+  h1 { font-size: clamp(2.3rem, 1.4rem + 3.4vw, 4.4rem); margin: 18px 0 20px; max-width: 16em; }
+  .checked { margin-top: 14px; }
+  .short { max-width: 900px; }
+  .short h2, .two h2 { font-size: clamp(1.4rem, 1.2rem + 0.8vw, 1.8rem); margin-bottom: 14px; }
+  .short ul, .two ul { padding-left: 1.2em; display: grid; gap: 8px; color: var(--slate); }
+  .cmp { overflow-x: auto; border-radius: 24px; background: var(--cream); box-shadow: var(--shadow-sm); }
+  .cmp table { border-collapse: collapse; width: 100%; min-width: 640px; }
+  .cmp caption { text-align: left; font-weight: 800; font-size: 1.1rem; padding: 20px 22px 8px; }
+  .cmp th, .cmp td { text-align: left; vertical-align: top; padding: 12px 22px; border-top: 1px solid var(--line); }
+  .cmp thead th { border-top: 0; font-size: 0.82rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+  .cmp tbody th { width: 24%; font-weight: 700; }
+  .cmp td { color: var(--slate); width: 38%; }
+  .two { display: grid; gap: 20px; }
+  @media (min-width: 900px) { .two { grid-template-columns: 1fr 1fr; } }
+  .more { margin-top: 28px; }
+</style>

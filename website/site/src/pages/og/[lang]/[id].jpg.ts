@@ -7,6 +7,7 @@ import { Resvg } from '@resvg/resvg-js';
 import sharp from 'sharp';
 import { brand } from '../../../brand';
 import { copy } from '../../../content';
+import { pageInfo } from '../../../content/more';
 import { allPages, routes, serviceIds, type Lang, type RouteId, type ServiceId } from '../../../routes';
 
 const root = process.cwd();
@@ -22,13 +23,13 @@ export function getStaticPaths() {
 
 function heading(id: RouteId, lang: Lang): { eyebrow: string; title: string } {
   const t = copy(lang);
-  if (id === 'home') return { eyebrow: brand.tagline[lang as 'en' | 'bs'] ?? brand.tagline.en, title: t.home.hero.h1.join('') };
+  if (id === 'home') return { eyebrow: brand.tagline[lang] ?? brand.tagline.en, title: t.home.hero.h1.join('') };
   if ((serviceIds as readonly string[]).includes(id)) {
     const s = t.services[id as ServiceId];
     return { eyebrow: s.eyebrow, title: s.h1 };
   }
-  const page = (t as unknown as Record<string, { name: string; h1: string }>)[id];
-  return { eyebrow: page.name, title: page.h1 };
+  const page = pageInfo(id, lang);
+  return { eyebrow: page.eyebrow === page.h1 ? page.name : page.eyebrow, title: page.h1 };
 }
 
 const h = (type: string, style: Record<string, unknown>, children?: unknown) => ({ type, props: { style, children } });

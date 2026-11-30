@@ -1,0 +1,99 @@
+---
+/** Guides hub for one language: guides written in this language, then guides in neighbouring languages. */
+import Base from '../layouts/Base.astro';
+import CtaBand from '../components/CtaBand.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import { copy } from '../content';
+import { guide, guidesIn, more } from '../content/more';
+import { languages, path, routes, url, liveLangs, type GuideId, type Lang } from '../routes';
+import { graph, webPage, breadcrumbs, itemList } from '../lib/schema';
+import { formatDate } from '../lib/rich';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = copy(lang);
+const m = more(lang);
+const h = m.guidesHub;
+const pageUrl = url('guides', lang);
+const crumbs = [{ name: t.ui.breadcrumbHome, id: 'home' as const }, { name: h.name, id: 'guides' as const }];
+const own = guidesIn(lang);
+// Guides in other languages that have no version in this one (Bosnian, Croatian and Serbian readers read each other).
+const otherLangs = liveLangs.filter((l) => l !== lang);
+const others: { id: GuideId; lang: Lang }[] = [];
+for (const l of otherLangs) for (const g of guidesIn(l)) if (!own.includes(g) && !others.some((o) => o.id === g)) others.push({ id: g, lang: l });
+const card = (id: GuideId, l: Lang) => {
+  const g = guide(id, l);
+  return { href: path(id, l), name: g.h1, line: g.cardLine, legal: g.kind === 'legal' && !routes[id].index, date: formatDate(g.reviewed, m.ui.months, m.ui.dateFormat), l };
+};
+const jsonld = graph([
+  { ...webPage(pageUrl, h.meta.title, h.meta.description, lang), '@type': 'CollectionPage' },
+  breadcrumbs(crumbs, lang),
+  itemList(pageUrl, [...own.map((g) => ({ name: guide(g, lang).h1, url: url(g, lang) })), ...others.map((o) => ({ name: guide(o.id, o.lang).h1, url: url(o.id, o.lang) }))]),
+]);
+---
+<Base id="guides" lang={lang} title={h.meta.title} description={h.meta.description} jsonld={jsonld}>
+  <section class="intro">
+    <div class="wrap">
+      <Breadcrumbs items={crumbs} lang={lang} />
+      <span class="chip">{h.eyebrow}</span>
+      <h1>{h.h1}</h1>
+      <p class="lede">{h.lede}</p>
+    </div>
+  </section>
+
+  {own.length > 0 && (
+    <section class="section--tight" aria-label={h.name}>
+      <div class="wrap">
+        <ul class="grid grid--2 guides">
+          {own.map((g) => card(g, lang)).map((c) => (
+            <li>
+              <a class="card g-card" href={c.href}>
+                <strong>{c.name}</strong>
+                <span>{c.line}</span>
+                <span class="meta small">{m.ui.guide.reviewed} {c.date}{c.legal && <> · {m.ui.guide.pendingReview}</>}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+
+  {others.length > 0 && (
+    <section class="section--tight" aria-labelledby="other-title">
+      <div class="wrap">
+        <h2 id="other-title" class="sec-title">{h.otherTitle}</h2>
+        <ul class="grid grid--2 guides">
+          {others.map((o) => card(o.id, o.lang)).map((c) => (
+            <li lang={languages[c.l].htmlLang}>
+              <a class="card card--flat g-card" href={c.href} hreflang={languages[c.l].hreflang}>
+                <strong>{c.name}</strong>
+                <span>{c.line}</span>
+                <span class="meta small" lang={languages[lang].htmlLang}>{m.ui.guide.inLanguage.replace('{lang}', languages[c.l].label)}{c.legal && <> · {m.ui.guide.pendingReview}</>}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+
+  <section class="section--tight">
+    <div class="wrap">
+      <p class="legal small muted">{h.legalNote}</p>
+    </div>
+  </section>
+
+  <CtaBand lang={lang} title={t.home.cta.h2} text={t.home.cta.text} primary={t.ui.bookDemo} secondary={t.ui.tryDemo} />
+</Base>
+<style>
+  .intro { padding: clamp(24px, 4vw, 48px) 0 0; }
+  h1 { font-size: clamp(2.3rem, 1.4rem + 3.4vw, 4.4rem); margin: 18px 0 20px; max-width: 14em; }
+  .sec-title { margin-bottom: 24px; font-size: clamp(1.5rem, 1.2rem + 1vw, 2.1rem); }
+  .guides { list-style: none; padding: 0; margin: 0; }
+  .g-card { display: grid; gap: 10px; text-decoration: none; height: 100%; }
+  .g-card strong { font-size: 1.15rem; line-height: 1.3; }
+  .g-card span { color: var(--slate); }
+  .g-card .meta { color: var(--muted); }
+  .legal { max-width: 52em; }
+</style>

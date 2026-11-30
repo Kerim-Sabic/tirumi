@@ -2,7 +2,7 @@
  * The shape of all page copy. One file per language (en.ts, bs.ts, later hr.ts, sr.ts)
  * implements SiteCopy, so a missing string is a type error, not a blank on the page.
  */
-import type { RouteId, ServiceId } from '../routes';
+import type { CompetitorRouteId, RouteId, ServiceId, VenueId } from '../routes';
 import type { CategoryId, CheckId, ErrorCode, Status } from '../grader/contract';
 
 /** Demo screens in src/assets/screens (Casa Demo, a fictional restaurant, sample data). */
@@ -376,3 +376,176 @@ export interface SiteCopy {
 }
 
 export type { RouteId };
+
+// ---------------------------------------------------------------------------------------
+// New page groups (2026-11-29, branch web/content-v2): venue types, comparisons, guides.
+// Their copy lives in src/content/more/<lang>.ts and src/content/guides/*.ts, outside SiteCopy,
+// so a language can be built page group by page group.
+// Inline links in any `Rich` string: [label](https://example.com) or [label](/bs/path/).
+// ---------------------------------------------------------------------------------------
+
+/** Plain text that may contain [label](url) links. */
+export type Rich = string;
+
+export interface Source {
+  title: string;
+  url: string;
+  publisher?: string;
+  /** the source's own date, if it shows one (free text or ISO) */
+  date?: string;
+  /** the day we read it (ISO yyyy-mm-dd) */
+  read: string;
+}
+
+/** Strings the new templates need (and two that the existing templates hard-code; see README). */
+export interface MoreUi {
+  /** headings for the new page groups in footer and hubs */
+  groups: { venues: string; compare: string; guides: string };
+  /** aria-label of the main navigation (Header.astro hard-codes it today) */
+  navMainLabel: string;
+  /** the name card on the About page (Prose.astro hard-codes it today) */
+  aboutCard: { ti: string; mi: string; builtIn: string; menuLanguages: string; talkTo: string };
+  months: string[];
+  /** "{d}", "{month}", "{m}", "{y}" */
+  dateFormat: string;
+  guide: {
+    by: string;
+    published: string;
+    reviewed: string;
+    summary: string;
+    contents: string;
+    sources: string;
+    /** "read {date}" */
+    read: string;
+    notLegalAdvice: string;
+    /** shown on legal guides that wait for a lawyer (noindex) */
+    pendingReview: string;
+    /** label for a guide written in another language, "{lang}" */
+    inLanguage: string;
+  };
+  compare: {
+    criterion: string;
+    /** "{date}": when the competitor's pages were read */
+    checked: string;
+    sources: string;
+    all: string;
+    open: string;
+  };
+  venue: { services: string };
+}
+
+export interface VenuePage {
+  meta: Meta;
+  name: string;
+  /** one line for cards in the footer and hubs */
+  cardLine: string;
+  eyebrow: string;
+  h1: string;
+  lede: string;
+  /** a staff-side screen (no guest-menu screens: their dish photos are being replaced) */
+  shot: Shot;
+  night: { h2: string; intro: string; steps: { when: string; title: string; text: string }[] };
+  setup: { h2: string; intro: string; items: Point[]; note: string };
+  fits: { h2: string; points: Point[] };
+  limitsTitle: string;
+  limits: string[];
+  services: ServiceId[];
+  faqTitle: string;
+  faq: Faq[];
+  cta: { h2: string; text: string };
+}
+
+export interface CompareRow {
+  label: string;
+  us: Rich;
+  them: Rich;
+}
+
+export interface ComparePage {
+  meta: Meta;
+  /** e.g. "tirumi vs QODY" */
+  name: string;
+  competitor: string;
+  cardLine: string;
+  eyebrow: string;
+  h1: string;
+  lede: string;
+  /** ISO date the competitor's pages were read */
+  checked: string;
+  short: { h2: string; points: Rich[] };
+  table: { caption: string; rows: CompareRow[] };
+  theyWin: { h2: string; points: Rich[] };
+  weDiffer: { h2: string; points: Rich[] };
+  choose: { h2: string; paras: Rich[] };
+  sources: Source[];
+  faqTitle: string;
+  faq: Faq[];
+}
+
+export interface CompareHub {
+  meta: Meta;
+  name: string;
+  eyebrow: string;
+  h1: string;
+  lede: string;
+  checked: string;
+  table: { caption: string; cols: string[]; rows: { name: string; route?: CompetitorRouteId; cells: Rich[] }[] };
+  method: { h2: string; paras: Rich[] };
+  others: { h2: string; paras: Rich[] };
+  sources: Source[];
+  faqTitle: string;
+  faq: Faq[];
+}
+
+export interface GuidesHub {
+  meta: Meta;
+  name: string;
+  eyebrow: string;
+  h1: string;
+  lede: string;
+  /** heading for guides in other languages */
+  otherTitle: string;
+  legalNote: string;
+}
+
+export type Block =
+  | { p: Rich }
+  | { list: Rich[] }
+  | { steps: Rich[] }
+  | { table: { caption: string; head: string[]; rows: Rich[][]; note?: Rich } }
+  | { note: Rich };
+
+export interface GuideSection {
+  /** anchor id, ASCII */
+  id: string;
+  h2: string;
+  body: Block[];
+}
+
+export interface GuidePage {
+  meta: Meta;
+  /** short name for breadcrumbs and cards */
+  name: string;
+  cardLine: string;
+  eyebrow: string;
+  h1: string;
+  lede: string;
+  /** legal = TechArticle, "not legal advice" box, noindex until a lawyer reviews it */
+  kind: 'legal' | 'buyer';
+  /** ISO dates */
+  published: string;
+  reviewed: string;
+  summary: Rich[];
+  sections: GuideSection[];
+  faqTitle?: string;
+  faq?: Faq[];
+  sources: Source[];
+}
+
+export interface MoreCopy {
+  ui: MoreUi;
+  venues: Record<VenueId, VenuePage>;
+  compareHub: CompareHub;
+  compare: Record<CompetitorRouteId, ComparePage>;
+  guidesHub: GuidesHub;
+}

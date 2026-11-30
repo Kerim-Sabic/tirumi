@@ -1,7 +1,7 @@
 /** JSON-LD builders. Everything comes from brand.ts, routes.ts and the visible copy. */
 import { brand } from '../brand';
 import { languages, liveLangs, url, type Lang, type RouteId } from '../routes';
-import type { Faq } from '../content/types';
+import type { Faq, Source } from '../content/types';
 
 const ORG_ID = `${brand.site}/#organization`;
 const SITE_ID = `${brand.site}/#website`;
@@ -22,9 +22,9 @@ export function organization(lang: Lang) {
       contactType: 'sales',
       email: brand.contact.email,
       telephone: brand.contact.phone.replace(/\s+/g, ''),
-      availableLanguage: ['en', 'bs'],
+      availableLanguage: liveLangs.map((l) => languages[l].hreflang),
     },
-    foundingLocation: { '@type': 'Place', name: brand.builtIn[lang as 'en' | 'bs'] ?? brand.builtIn.en },
+    foundingLocation: { '@type': 'Place', name: brand.builtIn[lang] ?? brand.builtIn.en },
     ...(brand.sameAs.length ? { sameAs: brand.sameAs } : {}),
   };
 }
@@ -37,7 +37,7 @@ export function website(lang: Lang) {
     url: `${brand.site}/`,
     inLanguage: liveLangs.map((l) => languages[l].hreflang),
     publisher: { '@id': ORG_ID },
-    description: brand.tagline[lang as 'en' | 'bs'] ?? brand.tagline.en,
+    description: brand.tagline[lang] ?? brand.tagline.en,
   };
 }
 
@@ -96,4 +96,42 @@ export function webPage(pageUrl: string, name: string, description: string, lang
 
 export function graph(nodes: object[]) {
   return { '@context': 'https://schema.org', '@graph': nodes };
+}
+
+/** A guide: TechArticle for legal guides, Article otherwise. Author, dates and language match the visible page. */
+export function article(opts: {
+  kind: 'legal' | 'buyer';
+  pageUrl: string;
+  headline: string;
+  description: string;
+  lang: Lang;
+  published: string;
+  modified: string;
+  sources: Source[];
+  about?: string[];
+}) {
+  return {
+    '@type': opts.kind === 'legal' ? 'TechArticle' : 'Article',
+    '@id': `${opts.pageUrl}#article`,
+    headline: opts.headline,
+    description: opts.description,
+    inLanguage: languages[opts.lang].hreflang,
+    datePublished: opts.published,
+    dateModified: opts.modified,
+    author: { '@type': 'Person', name: brand.author.name, jobTitle: brand.author.jobTitle[opts.lang], worksFor: { '@id': ORG_ID } },
+    publisher: { '@id': ORG_ID },
+    mainEntityOfPage: { '@id': `${opts.pageUrl}#webpage` },
+    isPartOf: { '@id': SITE_ID },
+    citation: opts.sources.map((s) => ({ '@type': 'CreativeWork', name: s.title, url: s.url })),
+    ...(opts.about?.length ? { about: opts.about.map((a) => ({ '@type': 'Thing', name: a })) } : {}),
+  };
+}
+
+/** A list of links (hubs). */
+export function itemList(pageUrl: string, items: { name: string; url: string }[]) {
+  return {
+    '@type': 'ItemList',
+    '@id': `${pageUrl}#list`,
+    itemListElement: items.map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it.name, url: it.url })),
+  };
 }

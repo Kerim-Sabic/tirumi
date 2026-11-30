@@ -1,0 +1,99 @@
+---
+/** Comparison hub for one language: a dated table of the products owners compare, and how we compare. */
+import Base from '../layouts/Base.astro';
+import Faq from '../components/Faq.astro';
+import CtaBand from '../components/CtaBand.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import RichText from './parts/RichText.astro';
+import Sources from './parts/Sources.astro';
+import { copy } from '../content';
+import { more } from '../content/more';
+import { competitorRouteIds, path, url, type Lang } from '../routes';
+import { graph, webPage, breadcrumbs, faqPage, itemList } from '../lib/schema';
+import { formatDate } from '../lib/rich';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = copy(lang);
+const m = more(lang);
+const h = m.compareHub;
+const pageUrl = url('compare', lang);
+const crumbs = [{ name: t.ui.breadcrumbHome, id: 'home' as const }, { name: h.name, id: 'compare' as const }];
+const jsonld = graph([
+  { ...webPage(pageUrl, h.meta.title, h.meta.description, lang), '@type': 'CollectionPage', dateModified: h.checked },
+  breadcrumbs(crumbs, lang),
+  itemList(pageUrl, competitorRouteIds.map((c) => ({ name: m.compare[c].name, url: url(c, lang) }))),
+  faqPage(h.faq, pageUrl, lang),
+]);
+const checked = m.ui.compare.checked.replace('{date}', formatDate(h.checked, m.ui.months, m.ui.dateFormat));
+---
+<Base id="compare" lang={lang} title={h.meta.title} description={h.meta.description} jsonld={jsonld}>
+  <section class="intro">
+    <div class="wrap">
+      <Breadcrumbs items={crumbs} lang={lang} />
+      <span class="chip">{h.eyebrow}</span>
+      <h1>{h.h1}</h1>
+      <p class="lede">{h.lede}</p>
+      <p class="checked small muted"><time datetime={h.checked}>{checked}</time></p>
+    </div>
+  </section>
+
+  <section class="section--tight" aria-label={h.table.caption}>
+    <div class="wrap">
+      <div class="cmp" role="region" aria-label={h.table.caption} tabindex="0">
+        <table>
+          <caption>{h.table.caption}</caption>
+          <thead><tr>{h.table.cols.map((col) => <th scope="col">{col}</th>)}</tr></thead>
+          <tbody>
+            {h.table.rows.map((r) => (
+              <tr>
+                <th scope="row">{r.route ? <a href={path(r.route, lang)}>{r.name}</a> : r.name}</th>
+                {r.cells.map((cell) => <td><RichText text={cell} /></td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section--tight" aria-labelledby="vs-title">
+    <div class="wrap">
+      <h2 id="vs-title" class="sec-title">{m.ui.groups.compare}</h2>
+      <ul class="grid grid--2 vs">
+        {competitorRouteIds.map((c) => (
+          <li><a class="card vs-card" href={path(c, lang)}><strong>{m.compare[c].name}</strong><span>{m.compare[c].cardLine}</span><span class="link-arrow">{m.ui.compare.open}</span></a></li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section--tight">
+    <div class="wrap prose">
+      <h2>{h.method.h2}</h2>
+      {h.method.paras.map((p) => <p><RichText text={p} /></p>)}
+      <h2>{h.others.h2}</h2>
+      {h.others.paras.map((p) => <p><RichText text={p} /></p>)}
+      <Sources items={h.sources} title={m.ui.compare.sources} readLabel={m.ui.guide.read} months={m.ui.months} dateFormat={m.ui.dateFormat} />
+    </div>
+  </section>
+
+  <Faq items={h.faq} title={h.faqTitle} />
+  <CtaBand lang={lang} title={t.home.cta.h2} text={t.home.cta.text} primary={t.ui.bookDemo} secondary={t.ui.tryDemo} />
+</Base>
+<style>
+  .intro { padding: clamp(24px, 4vw, 48px) 0 0; }
+  h1 { font-size: clamp(2.3rem, 1.4rem + 3.4vw, 4.4rem); margin: 18px 0 20px; max-width: 16em; }
+  .checked { margin-top: 14px; }
+  .sec-title { margin-bottom: 24px; }
+  .cmp { overflow-x: auto; border-radius: 24px; background: var(--cream); box-shadow: var(--shadow-sm); }
+  .cmp table { border-collapse: collapse; width: 100%; min-width: 860px; font-size: 0.94rem; }
+  .cmp caption { text-align: left; font-weight: 800; font-size: 1.1rem; padding: 20px 20px 8px; }
+  .cmp th, .cmp td { text-align: left; vertical-align: top; padding: 12px 16px; border-top: 1px solid var(--line); }
+  .cmp thead th { border-top: 0; font-size: 0.78rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+  .cmp td { color: var(--slate); }
+  .vs { list-style: none; padding: 0; margin: 0; }
+  .vs-card { display: grid; gap: 8px; text-decoration: none; height: 100%; }
+  .vs-card span { color: var(--slate); }
+  .vs-card .link-arrow { color: var(--tomato-deep); }
+</style>

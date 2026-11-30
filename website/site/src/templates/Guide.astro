@@ -1,0 +1,106 @@
+---
+/**
+ * A guide: named author, published and last-reviewed dates, sources with links.
+ * Legal guides carry a "not legal advice" box and stay noindex until a lawyer has reviewed them
+ * (routes.ts index: false; website/site/README.md).
+ */
+import Base from '../layouts/Base.astro';
+import Faq from '../components/Faq.astro';
+import CtaBand from '../components/CtaBand.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import RichText from './parts/RichText.astro';
+import Blocks from './parts/Blocks.astro';
+import Sources from './parts/Sources.astro';
+import { brand } from '../brand';
+import { copy } from '../content';
+import { guide, more, pageInfo } from '../content/more';
+import { routes, trail, url, type GuideId, type Lang } from '../routes';
+import { graph, webPage, breadcrumbs, faqPage, article } from '../lib/schema';
+import { formatDate, plain } from '../lib/rich';
+
+interface Props { id: GuideId; lang: Lang }
+const { id, lang } = Astro.props;
+const t = copy(lang);
+const m = more(lang);
+const g = guide(id, lang);
+const pageUrl = url(id, lang);
+const crumbs = trail(id, lang).map((r) => ({ id: r, name: r === 'home' ? t.ui.breadcrumbHome : pageInfo(r, lang).name }));
+const pending = g.kind === 'legal' && !routes[id].index;
+const nodes: object[] = [
+  webPage(pageUrl, g.meta.title, g.meta.description, lang),
+  breadcrumbs(crumbs, lang),
+  article({ kind: g.kind, pageUrl, headline: g.h1, description: g.meta.description, lang, published: g.published, modified: g.reviewed, sources: g.sources }),
+];
+if (g.faq?.length) nodes.push(faqPage(g.faq.map((f) => ({ q: f.q, a: plain(f.a) })), pageUrl, lang));
+const jsonld = graph(nodes);
+const fmt = (d: string) => formatDate(d, m.ui.months, m.ui.dateFormat);
+---
+<Base id={id} lang={lang} title={g.meta.title} description={g.meta.description} jsonld={jsonld}>
+  <article>
+    <header class="intro">
+      <div class="wrap">
+        <Breadcrumbs items={crumbs} lang={lang} />
+        <span class="chip">{g.eyebrow}</span>
+        <h1>{g.h1}</h1>
+        <p class="lede">{g.lede}</p>
+        <p class="byline small">
+          <span>{m.ui.guide.by} <strong>{brand.author.name}</strong></span>
+          <span>{m.ui.guide.published} <time datetime={g.published}>{fmt(g.published)}</time></span>
+          <span>{m.ui.guide.reviewed} <time datetime={g.reviewed}>{fmt(g.reviewed)}</time></span>
+        </p>
+        {g.kind === 'legal' && (
+          <p class="legal-box" role="note">
+            <strong>{m.ui.guide.notLegalAdvice}</strong>
+            {pending && <span> {m.ui.guide.pendingReview}</span>}
+          </p>
+        )}
+      </div>
+    </header>
+
+    <div class="wrap body">
+      <aside class="toc" aria-label={m.ui.guide.contents}>
+        <p class="toc-title">{m.ui.guide.contents}</p>
+        <ol>
+          {g.sections.map((s) => <li><a href={`#${s.id}`}>{s.h2}</a></li>)}
+          {g.faq?.length ? <li><a href="#faq">{g.faqTitle}</a></li> : null}
+          <li><a href="#sources">{m.ui.guide.sources}</a></li>
+        </ol>
+      </aside>
+      <div class="main prose">
+        <section class="summary card" aria-labelledby="summary-title">
+          <h2 id="summary-title">{m.ui.guide.summary}</h2>
+          <ul>{g.summary.map((p) => <li><RichText text={p} /></li>)}</ul>
+        </section>
+        {g.sections.map((s) => (
+          <section id={s.id} aria-labelledby={`${s.id}-h`}>
+            <h2 id={`${s.id}-h`}>{s.h2}</h2>
+            <Blocks blocks={s.body} />
+          </section>
+        ))}
+      </div>
+    </div>
+    {g.faq?.length ? <Faq items={g.faq.map((f) => ({ q: f.q, a: plain(f.a) }))} title={g.faqTitle ?? ''} /> : null}
+    <div class="wrap">
+      <Sources items={g.sources} title={m.ui.guide.sources} readLabel={m.ui.guide.read} months={m.ui.months} dateFormat={m.ui.dateFormat} />
+    </div>
+  </article>
+  <CtaBand lang={lang} title={t.home.cta.h2} text={t.home.cta.text} primary={t.ui.bookDemo} secondary={t.ui.tryDemo} />
+</Base>
+<style>
+  .intro { padding: clamp(24px, 4vw, 48px) 0 clamp(24px, 4vw, 40px); }
+  h1 { font-size: clamp(2.1rem, 1.3rem + 3vw, 3.8rem); margin: 18px 0 20px; max-width: 18em; }
+  .byline { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); margin-top: 18px; }
+  .byline strong { color: var(--ink); }
+  .legal-box { margin-top: 20px; max-width: 46em; background: var(--butter); color: #3d3420; border-radius: 18px; padding: 14px 20px; font-size: 0.95rem; }
+  .body { display: grid; gap: 32px; }
+  @media (min-width: 1040px) { .body { grid-template-columns: 240px 1fr; gap: 56px; align-items: start; } .toc { position: sticky; top: 120px; } }
+  .toc-title { font-weight: 800; font-size: 0.82rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+  .toc ol { padding-left: 1.2em; display: grid; gap: 6px; font-size: 0.92rem; }
+  .toc a { text-decoration: none; color: var(--slate); }
+  .toc a:hover { text-decoration: underline; color: var(--ink); }
+  .main { max-width: 760px; }
+  .main section { scroll-margin-top: 110px; }
+  .summary { margin-bottom: 12px; }
+  .summary h2 { margin-top: 0 !important; }
+  .summary ul { padding-left: 1.2em; display: grid; gap: 8px; color: var(--slate); }
+</style>

@@ -1,0 +1,137 @@
+---
+/** Venue-type page (café and bar, restaurant, hotels and tourist places): one workflow, one set-up. */
+import Base from '../layouts/Base.astro';
+import Screen from '../components/Screen.astro';
+import Faq from '../components/Faq.astro';
+import CtaBand from '../components/CtaBand.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import { copy } from '../content';
+import { more, pageInfo } from '../content/more';
+import { path, trail, url, venueIds, type Lang, type VenueId } from '../routes';
+import { graph, webPage, breadcrumbs, faqPage } from '../lib/schema';
+import { isPhone } from '../lib/screens';
+
+interface Props { id: VenueId; lang: Lang }
+const { id, lang } = Astro.props;
+const t = copy(lang);
+const m = more(lang);
+const v = m.venues[id];
+const pageUrl = url(id, lang);
+const crumbs = trail(id, lang).map((r) => ({ id: r, name: r === 'home' ? t.ui.breadcrumbHome : pageInfo(r, lang).name }));
+const jsonld = graph([webPage(pageUrl, v.meta.title, v.meta.description, lang), breadcrumbs(crumbs, lang), faqPage(v.faq, pageUrl, lang)]);
+const phone = isPhone(v.shot.screen);
+const others = venueIds.filter((x) => x !== id);
+---
+<Base id={id} lang={lang} title={v.meta.title} description={v.meta.description} jsonld={jsonld}>
+  <section class="intro">
+    <div class="wrap">
+      <Breadcrumbs items={crumbs} lang={lang} />
+      <div class="intro-grid" data-phone={phone ? 'y' : 'n'}>
+        <div>
+          <span class="chip">{v.eyebrow}</span>
+          <h1>{v.h1}</h1>
+          <p class="lede">{v.lede}</p>
+          <div class="btns">
+            <a class="btn btn--primary" href={path('contact', lang)}>{t.ui.bookDemo}</a>
+            <a class="btn btn--soft" href={path('demo', lang)}>{t.ui.tryDemo}</a>
+          </div>
+        </div>
+        <Screen shot={v.shot} lang={lang} eager sizes={phone ? '(min-width: 720px) 300px, 74vw' : '(min-width: 1240px) 640px, 92vw'} />
+      </div>
+    </div>
+  </section>
+
+  <section class="section night" aria-labelledby="night-title">
+    <div class="wrap">
+      <div class="head">
+        <h2 id="night-title">{v.night.h2}</h2>
+        <p class="lede">{v.night.intro}</p>
+      </div>
+      <ol class="timeline">
+        {v.night.steps.map((s) => (
+          <li class="card">
+            <span class="when">{s.when}</span>
+            <h3>{s.title}</h3>
+            <p>{s.text}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section--tight setup" aria-labelledby="setup-title">
+    <div class="wrap">
+      <div class="head">
+        <h2 id="setup-title">{v.setup.h2}</h2>
+        <p class="lede">{v.setup.intro}</p>
+      </div>
+      <ul class="grid grid--3 setup-list">
+        {v.setup.items.map((it) => (
+          <li class="card card--flat"><h3>{it.title}</h3><p>{it.text}</p></li>
+        ))}
+      </ul>
+      <p class="note small muted">{v.setup.note}</p>
+    </div>
+  </section>
+
+  <section class="section--tight fits" aria-labelledby="fits-title">
+    <div class="wrap">
+      <h2 id="fits-title" class="sec-title">{v.fits.h2}</h2>
+      <div class="grid grid--3">
+        {v.fits.points.map((p) => <div class="card"><h3>{p.title}</h3><p>{p.text}</p></div>)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section--tight limits" aria-labelledby="limits-title">
+    <div class="wrap">
+      <div class="limits-box">
+        <h2 id="limits-title">{v.limitsTitle}</h2>
+        <ul>{v.limits.map((l) => <li>{l}</li>)}</ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section--tight links" aria-labelledby="svc-title">
+    <div class="wrap">
+      <h2 id="svc-title" class="sec-title">{m.ui.venue.services}</h2>
+      <ul class="grid grid--3 svc">
+        {v.services.map((s) => (
+          <li><a class="card svc-card" href={path(s, lang)}><strong>{t.services[s].name}</strong><span>{t.services[s].cardLine}</span></a></li>
+        ))}
+      </ul>
+      <p class="also small">
+        {others.map((o, i) => (
+          <>{i > 0 && ' · '}<a href={path(o, lang)}>{m.venues[o].name}</a></>
+        ))}
+        {' · '}<a href={path('compare', lang)}>{m.compareHub.name}</a>
+      </p>
+    </div>
+  </section>
+
+  <Faq items={v.faq} title={v.faqTitle} />
+  <CtaBand lang={lang} title={v.cta.h2} text={v.cta.text} primary={t.ui.bookDemo} secondary={t.ui.tryDemo} />
+</Base>
+<style>
+  .intro { padding: clamp(24px, 4vw, 48px) 0 0; }
+  .intro-grid { display: grid; gap: 36px; align-items: center; }
+  @media (min-width: 980px) { .intro-grid { grid-template-columns: 1.1fr 1fr; gap: 56px; } .intro-grid[data-phone='y'] { grid-template-columns: 1.4fr 0.8fr; } }
+  h1 { font-size: clamp(2.3rem, 1.4rem + 3.4vw, 4.4rem); margin: 18px 0 20px; }
+  .lede { margin-bottom: 28px; }
+  .timeline { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
+  @media (min-width: 860px) { .timeline { grid-template-columns: repeat(2, 1fr); } }
+  .timeline li { display: grid; gap: 8px; }
+  .when { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tomato-deep); }
+  .timeline p, .setup-list p, .fits p { color: var(--slate); }
+  .setup-list { list-style: none; padding: 0; margin: 0; }
+  .setup-list li, .fits .card { display: grid; gap: 8px; }
+  .note { margin-top: 18px; max-width: 52em; }
+  .sec-title { margin-bottom: 28px; }
+  .limits-box { background: var(--cream); border-radius: 28px; padding: clamp(24px, 4vw, 40px); box-shadow: var(--shadow-sm); max-width: 900px; }
+  .limits-box h2 { font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); margin-bottom: 14px; }
+  .limits-box ul { padding-left: 1.2em; display: grid; gap: 8px; color: var(--slate); }
+  .svc { list-style: none; padding: 0; margin: 0; }
+  .svc-card { display: grid; gap: 6px; text-decoration: none; height: 100%; }
+  .svc-card span { color: var(--slate); font-size: 0.95rem; }
+  .also { margin-top: 22px; }
+</style>

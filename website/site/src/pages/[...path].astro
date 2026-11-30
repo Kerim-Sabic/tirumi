@@ -7,7 +7,12 @@ import Contact from '../templates/Contact.astro';
 import Prose from '../templates/Prose.astro';
 import Thanks from '../templates/Thanks.astro';
 import Tool from '../templates/Tool.astro';
-import { allPages, path, routes, type Lang, type RouteId, type ServiceId } from '../routes';
+import Venue from '../templates/Venue.astro';
+import CompareHub from '../templates/CompareHub.astro';
+import Compare from '../templates/Compare.astro';
+import Guides from '../templates/Guides.astro';
+import Guide from '../templates/Guide.astro';
+import { allPages, path, routes, type CompetitorRouteId, type GuideId, type Lang, type RouteId, type ServiceId, type VenueId } from '../routes';
 
 export function getStaticPaths() {
   return allPages().map(({ id, lang }) => {
@@ -27,3 +32,8 @@ const tpl = routes[id].template;
 {(tpl === 'about' || tpl === 'legal') && <Prose id={id as 'about' | 'privacy' | 'imprint'} lang={lang} />}
 {tpl === 'thanks' && <Thanks lang={lang} />}
 {tpl === 'tool' && <Tool lang={lang} />}
+{tpl === 'venue' && <Venue id={id as VenueId} lang={lang} />}
+{tpl === 'compare-hub' && <CompareHub lang={lang} />}
+{tpl === 'compare' && <Compare id={id as CompetitorRouteId} lang={lang} />}
+{tpl === 'guides' && <Guides lang={lang} />}
+{tpl === 'guide' && <Guide id={id as GuideId} lang={lang} />}

@@ -1,0 +1,27 @@
+---
+/** A numbered source list: title (linked), publisher, the source's own date, and the day it was read. */
+import type { Source } from '../../content/types';
+import { formatDate } from '../../lib/rich';
+interface Props { items: Source[]; title: string; readLabel: string; months: string[]; dateFormat: string; id?: string }
+const { items, title, readLabel, months, dateFormat, id = 'sources' } = Astro.props;
+---
+<section class="sources" id={id} aria-labelledby={`${id}-title`}>
+  <h2 id={`${id}-title`}>{title}</h2>
+  <ol>
+    {items.map((s) => (
+      <li>
+        <a href={s.url} rel="noopener">{s.title}</a>
+        {s.publisher && <span>, {s.publisher}</span>}
+        {s.date && <span>, {s.date}</span>}
+        <span class="read"> ({readLabel.replace('{date}', formatDate(s.read, months, dateFormat))})</span>
+      </li>
+    ))}
+  </ol>
+</section>
+<style>
+  .sources { margin-top: 48px; max-width: 860px; }
+  .sources h2 { font-size: clamp(1.4rem, 1.2rem + 0.8vw, 1.8rem); margin-bottom: 14px; }
+  .sources ol { padding-left: 1.4em; display: grid; gap: 8px; color: var(--slate); font-size: 0.95rem; }
+  .sources a { overflow-wrap: anywhere; font-weight: 600; color: var(--ink); }
+  .read { color: var(--muted); }
+</style>

@@ -1,0 +1,8 @@
+---
+/** Renders a copy string with [label](url) links. External links open in place, with rel noopener. */
+import { segments } from '../../lib/rich';
+interface Props { text: string }
+const { text } = Astro.props;
+const segs = segments(text);
+---
+{segs.map((s) => (s.href ? (s.href.startsWith('/') ? <a href={s.href}>{s.text}</a> : <a href={s.href} rel="noopener">{s.text}</a>) : s.text))}
