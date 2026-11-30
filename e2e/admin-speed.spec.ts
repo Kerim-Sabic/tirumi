@@ -108,6 +108,9 @@ const areas = (page: Page) => page.getByRole('navigation', { name: 'Admin quick 
 const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Admin menu' });
 const tabs = (page: Page) => page.getByTestId('admin-area-tabs');
 const search = (page: Page) => page.getByRole('dialog', { name: 'Search the admin' });
+/** The area's tabs start with these, in this order. Feature pages may follow: the core map is what the owner agreed. */
+const expectFirstTabs = (page: Page, core: string[]) =>
+  expect.poll(async () => (await tabs(page).getByRole('link').allTextContents()).map((t) => t.trim()).slice(0, core.length)).toEqual(core);
 
 test.describe('admin on a phone', () => {
   test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 390, height: 844 }); });
@@ -123,7 +126,8 @@ test.describe('admin on a phone', () => {
     await expect(page).toHaveURL(/\/admin\/menu$/);
     await expect(areas(page).getByRole('link', { name: 'Menu' })).toHaveAttribute('aria-current', 'location');
     // The area's pages are the chips under the top bar; the one open is marked.
-    await expect(tabs(page).getByRole('link')).toHaveText(['Dishes', 'Promotions', 'Menu intelligence']);
+    // The core pages come first; phase-1 features add their own after them (src/features/*/nav.ts).
+    await expectFirstTabs(page, ['Dishes', 'Promotions', 'Menu intelligence']);
     await expect(tabs(page).getByRole('link', { name: 'Dishes' })).toHaveAttribute('aria-current', 'page');
 
     await areas(page).getByRole('link', { name: 'Reports' }).click();
@@ -220,7 +224,7 @@ test.describe('admin on a laptop', () => {
     await expect(page.getByRole('group', { name: 'Restaurant', exact: true })).toBeVisible();
     await expect(sidebar(page).getByRole('link')).toHaveText(['Home', 'Service', 'Menu', 'Reports', 'Setup']);
     await expect(sidebar(page).getByRole('link', { name: 'Service' })).toHaveAttribute('aria-current', 'location');
-    await expect(tabs(page).getByRole('link')).toHaveText(['Orders', 'Reservations', 'Tonight’s waiters']);
+    await expectFirstTabs(page, ['Orders', 'Reservations', 'Tonight’s waiters']);
     await expect(tabs(page).getByRole('link', { name: 'Orders' })).toHaveAttribute('aria-current', 'page');
 
     // Everything in the sidebar is on screen at 1366×768: nothing to scroll to, in it or in its middle.
