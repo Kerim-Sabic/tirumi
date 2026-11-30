@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { backoffSeconds, MAX_ATTEMPTS, runDispatch, type ClaimedDelivery, type ClaimedFiscalJob } from '../../../supabase/functions/connector-dispatch/dispatch.ts';
 import { hmacSha256Hex, signPayload, verifySignature } from '../../../supabase/functions/connector-dispatch/signature.ts';
 import { handleApi, mapError } from '../../../supabase/functions/connector-api/router.ts';
+import { TARGET_REFUSED } from '../../../supabase/functions/connector-dispatch/target.ts';
 
 const SECRET = 'whsec-test-' + 'a1b2c3'.repeat(8);
 
@@ -173,5 +174,46 @@ describe('a sold-out round answers 409 with the dish ids (never retried)', () =>
   it('a refusal without a readable DETAIL still says sold out, with no ids', () => {
     const r = mapError({ code: 'P0002', message: 'Unavailable: Soup', details: null });
     return r.json().then((body: { error: { item_ids: string[] } }) => expect(body.error.item_ids).toEqual([]));
+  });
+});
+
+describe('a webhook to a refused address is not sent and not retried', () => {
+  const refusedCase = async (url: string) => {
+    const db = fakeDb({ deliveries: [delivery({ url })] });
+    let network = 0;
+    const fetch = (async () => { network++; return new Response(null, { status: 204 }); }) as unknown as typeof globalThis.fetch;
+    const s = await runDispatch({ rpc: db.rpc, fetch, now: () => new Date(), readSecret: async () => SECRET });
+    return { db, network, s };
+  };
+
+  it('localhost, a private IP and a plain http address: no request, the refusal RPC (dead at once), counted as failed', async () => {
+    for (const url of ['http://localhost:8787/hook', 'https://10.0.0.5/hook', 'http://till.example/hook']) {
+      const { db, network, s } = await refusedCase(url);
+      expect(network, url).toBe(0);
+      expect(s.failed, url).toBe(1);
+      const refuse = db.calls.filter((c) => c.fn === 'connector_delivery_refuse');
+      expect(refuse.map((c) => c.args), url).toEqual([{ _delivery_id: 'd1', _error: TARGET_REFUSED }]);
+      // Not the retrying result call: a refusal is never retried.
+      expect(db.calls.filter((c) => c.fn === 'connector_delivery_result'), url).toEqual([]);
+    }
+  });
+
+  it('the secret is not even read for a refused address', async () => {
+    const db = fakeDb({ deliveries: [delivery({ url: 'https://127.0.0.1/hook' })] });
+    let reads = 0;
+    await runDispatch({ rpc: db.rpc, fetch: (async () => new Response(null)) as unknown as typeof globalThis.fetch,
+      now: () => new Date(), readSecret: async () => { reads++; return SECRET; } });
+    expect(reads).toBe(0);
+  });
+
+  it('with allowLocalTargets (CONNECTOR_ALLOW_LOCAL=1) the same address is sent and recorded as a normal result', async () => {
+    const db = fakeDb({ deliveries: [delivery({ url: 'http://localhost:8787/hook' })] });
+    let network = 0;
+    const fetch = (async () => { network++; return new Response(null, { status: 204 }); }) as unknown as typeof globalThis.fetch;
+    const s = await runDispatch({ rpc: db.rpc, fetch, now: () => new Date(), readSecret: async () => SECRET, allowLocalTargets: true });
+    expect(network).toBe(1);
+    expect(s.delivered).toBe(1);
+    expect(db.calls.filter((c) => c.fn === 'connector_delivery_refuse')).toEqual([]);
+    expect(db.calls.filter((c) => c.fn === 'connector_delivery_result')).toHaveLength(1);
   });
 });

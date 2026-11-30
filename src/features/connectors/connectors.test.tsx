@@ -70,7 +70,8 @@ describe('model', () => {
 
   it('webhook addresses: https or a developer machine', () => {
     expect(webhookUrlProblem('https://till.example/x')).toBeNull();
-    expect(webhookUrlProblem('http://localhost:8787/hook')).toBeNull();
+    expect(webhookUrlProblem('http://localhost:8787/hook')).toMatch(/https/);
+    expect(webhookUrlProblem('https://10.0.0.5/hook')).toBeNull(); // the dispatcher refuses it at delivery
     expect(webhookUrlProblem('http://till.example/x')).toMatch(/https/);
     expect(webhookUrlProblem('')).toMatch(/address/);
   });

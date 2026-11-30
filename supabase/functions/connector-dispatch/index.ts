@@ -27,6 +27,8 @@ Deno.serve(async (req) => {
       fetch,
       now: () => new Date(),
       readSecret: async (ref) => (await rpc("connector_read_secret", { _secret_ref: ref })) as string | null,
+      // Local and private webhook addresses only for development: CONNECTOR_ALLOW_LOCAL=1 (never in production).
+      allowLocalTargets: Deno.env.get("CONNECTOR_ALLOW_LOCAL") === "1",
       log: (msg, extra) => console.log(JSON.stringify({ msg, ...extra })),
     });
     return Response.json(summary);

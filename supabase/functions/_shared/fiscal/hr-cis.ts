@@ -20,6 +20,20 @@
  * Signing uses the restaurant's own certificate (FINA or another qualified
  * provider); its private key comes from Vault (or the venue agent), never
  * from the repository or the connector config.
+ *
+ * Verification of the wire details (read-only, 2026-11-30):
+ *  - Primary: the v2.7 specification PDF, linked from Porezna's notice
+ *    https://porezna-uprava.gov.hr/hr/obavijest-obveznicima-fiskalizacije-u-krajnjoj-potrosnji-tehnicka-unapredjenja-u-sustavu-fiskalizacije-u-krajnjoj-potrosnji/8769
+ *    ("Tehnička specifikacija za korisnike", file "Fiskalizacija - Tehnicka specifikacija za
+ *    korisnike_v2.7 (21.07.2026.).pdf", text extracted with pdftotext). Confirmed there: the namespace,
+ *    the RacunZahtjev / RacunOdgovor / Greske / Greska element names (2.1, 9.3, 9.5), the ZKI
+ *    (chapter 12: MD5 of the RSA-SHA256 signature), the XML signature URIs and the Reference URI
+ *    (chapter 7), SOAP 1.1 document-literal over UTF-8 (3.3), the test URL (6.1), EchoRequest (2.4).
+ *  - NOT in the specification: the SOAPAction strings. They follow a third-party copy of Porezna's
+ *    WSDL (https://codeberg.org/alchemydoo/fiskal-hr, testdata/ws/wsdl/FiskalizacijaService.wsdl,
+ *    read 2026-11-30; the repository calls it a demo WSDL updated 2026-01-08, so it predates v2.7).
+ *    Porezna's own WSDL/XSD package for v2.7 was not reachable from the pages we could read. Until it
+ *    is checked, the SOAPAction values stay UNVERIFIED against the primary source.
  */
 import { md5Hex } from './md5.ts';
 import {
@@ -30,9 +44,11 @@ import {
 export const CIS_TEST_URL = 'https://cistest.apis-it.hr:8449/FiskalizacijaServiceTest';
 export const CIS_NS = 'http://www.apis-it.hr/fin/2012/types/f73';
 /**
- * SOAPAction values: not printed in the specification text we read; these
- * follow the service's WSDL as we remember it. Confirm against the WSDL of the
- * CIS test kit before the first test-environment run.
+ * SOAPAction values (UNVERIFIED against Porezna's own WSDL): the specification
+ * does not print them. They match a third-party copy of the WSDL
+ * (codeberg.org/alchemydoo/fiskal-hr, testdata/ws/wsdl/FiskalizacijaService.wsdl,
+ * read 2026-11-30): <soap:operation soapAction=".../FiskalizacijaService/racuni"> and ".../echo".
+ * Confirm against the WSDL in Porezna's technical package before any test-environment run.
  */
 const SOAP_ACTION = 'http://e-porezna.porezna-uprava.hr/fiskalizacija/2012/services/FiskalizacijaService';
 const DSIG_NS = 'http://www.w3.org/2000/09/xmldsig#';

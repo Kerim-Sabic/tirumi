@@ -5426,6 +5426,10 @@ export type Database = {
         Returns: Json
       }
       connector_config_has_secret: { Args: { _config: Json }; Returns: boolean }
+      connector_delivery_refuse: {
+        Args: { _delivery_id: string; _error: string }
+        Returns: Json
+      }
       connector_delivery_result: {
         Args: {
           _delivery_id: string

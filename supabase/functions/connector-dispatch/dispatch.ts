@@ -18,6 +18,7 @@ import {
   type AdapterDeps, type FiscalAdapterId, FiscalConfigError, type FiscalJurisdiction, type FiscalReceiptRequest, type FiscalResult,
 } from '../_shared/fiscal/types.ts';
 import { SIGNATURE_HEADER, signPayload } from './signature.ts';
+import { TARGET_REFUSED, webhookTargetProblem } from './target.ts';
 
 export type Rpc = (fn: string, args: Record<string, unknown>) => Promise<unknown>;
 
@@ -51,6 +52,11 @@ export interface DispatchDeps {
   readSecret: (ref: string) => Promise<string | null>;
   /** Per-call timeout for webhooks and fiscal calls (ms). */
   timeoutMs?: number;
+  /**
+   * Allow http:// and local or private webhook addresses. Development and tests only: index.ts sets it from
+   * CONNECTOR_ALLOW_LOCAL=1. Production refuses such addresses (target.ts).
+   */
+  allowLocalTargets?: boolean;
   /** How many webhook POSTs run at once. */
   concurrency?: number;
   log?: (msg: string, extra?: Record<string, unknown>) => void;
@@ -76,7 +82,11 @@ async function pool<T>(items: T[], n: number, fn: (t: T) => Promise<void>): Prom
   await Promise.all(workers);
 }
 
-export async function deliverWebhook(deps: DispatchDeps, d: ClaimedDelivery): Promise<{ ok: boolean; status?: number; error?: string }> {
+export async function deliverWebhook(deps: DispatchDeps, d: ClaimedDelivery):
+  Promise<{ ok: boolean; status?: number; error?: string; refused?: boolean }> {
+  // Refused before any secret is read or any request is made. A refusal is not retried (see runDispatch).
+  const refusal = webhookTargetProblem(d.url, deps.allowLocalTargets === true);
+  if (refusal) return { ok: false, error: refusal, refused: true };
   const secret = d.secret_ref ? await deps.readSecret(d.secret_ref) : null;
   if (!secret) return { ok: false, error: 'The webhook has no signing secret in Vault' };
   const body = JSON.stringify(d.envelope);
@@ -147,6 +157,11 @@ export async function runDispatch(deps: DispatchDeps, opts: { limit?: number; le
   await pool(claim.deliveries ?? [], deps.concurrency ?? 8, async (d) => {
     const r = await deliverWebhook(deps, d);
     if (r.ok) summary.delivered++; else summary.failed++;
+    if (r.refused) {
+      // Not a delivery problem: the address itself is refused. It goes to dead letters at once, with the reason.
+      await deps.rpc('connector_delivery_refuse', { _delivery_id: d.delivery_id, _error: r.error ?? TARGET_REFUSED });
+      return;
+    }
     await deps.rpc('connector_delivery_result', { _delivery_id: d.delivery_id, _ok: r.ok, _error: r.error ?? null, _http_status: r.status ?? null });
   });
 

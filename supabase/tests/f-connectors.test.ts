@@ -145,7 +145,7 @@ describe('contracts', () => {
   });
 
   it('the dispatcher, the API and the agent hub are server-only; admin and staff calls need a sign-in', async () => {
-    const serverOnly = ['connector_dispatch_claim(integer, integer)', 'connector_delivery_result(uuid, boolean, text, integer)',
+    const serverOnly = ['connector_dispatch_claim(integer, integer)', 'connector_delivery_result(uuid, boolean, text, integer)', 'connector_delivery_refuse(uuid, text)',
       'fiscal_record_result(uuid, jsonb, text)', 'connector_post_order(text, text, jsonb, text)',
       'connector_get_check(text, text)', 'connector_open_check(text, integer, integer, text)',
       'connector_menu_sync(text, jsonb, text)', 'connector_fiscal_confirmed(text, uuid, text, text)',
@@ -698,5 +698,56 @@ describe('sold-out dishes on the open POS API (D\'s stock refusal)', () => {
       [token, JSON.stringify([{ menu_item_id: BURGER, quantity: 1 }, { menu_item_id: COLA, quantity: 1 }]), k]);
     expect(ok.total_minor).toBe(2200);
     expect((await one<{ r: number }>(`SELECT remaining r FROM public.menu_item_stock WHERE menu_item_id = $1`, [BURGER])).r).toBe(0);
+  });
+});
+
+describe('webhook addresses in the database (follow-up)', () => {
+  const setLocal = (on: boolean) =>
+    db.exec(`SELECT set_config('tirumi.allow_local_webhooks', '${on ? 'on' : ''}', false)`);
+  const saveUrl = (url: string) =>
+    as(MANAGER, `SELECT public.admin_save_connector($1::jsonb, $2) AS r`,
+      [JSON.stringify({ kind: 'webhook', name: 'Till', config: { url } }), key()]);
+
+  it('https:// is required; http to localhost or 127.0.0.1 only when tirumi.allow_local_webhooks is on', async () => {
+    expect(await fails(MANAGER, `SELECT public.admin_save_connector($1::jsonb, $2)`,
+      [JSON.stringify({ kind: 'webhook', name: 'T', config: { url: 'http://localhost:8787/hook' } }), key()])).toContain('https://');
+    expect(await fails(MANAGER, `SELECT public.admin_save_connector($1::jsonb, $2)`,
+      [JSON.stringify({ kind: 'webhook', name: 'T', config: { url: 'http://127.0.0.1:9/hook' } }), key()])).toContain('https://');
+    await setLocal(true);
+    try {
+      expect((await saveUrl('http://localhost:8787/hook')).connector.config).toMatchObject({ url: 'http://localhost:8787/hook' });
+      expect((await saveUrl('http://127.0.0.1:9/hook')).connector.config).toMatchObject({ url: 'http://127.0.0.1:9/hook' });
+      // The setting opens only these two hosts over http.
+      expect(await fails(MANAGER, `SELECT public.admin_save_connector($1::jsonb, $2)`,
+        [JSON.stringify({ kind: 'webhook', name: 'T', config: { url: 'http://till.example/hook' } }), key()])).toContain('https://');
+      expect(await fails(MANAGER, `SELECT public.admin_save_connector($1::jsonb, $2)`,
+        [JSON.stringify({ kind: 'webhook', name: 'T', config: { url: 'http://localhost.example/hook' } }), key()])).toContain('https://');
+      expect(await fails(MANAGER, `SELECT public.admin_save_connector($1::jsonb, $2)`,
+        [JSON.stringify({ kind: 'webhook', name: 'T', config: { url: 'http://127.0.0.1.example/hook' } }), key()])).toContain('https://');
+    } finally {
+      await setLocal(false);
+    }
+    // Off again: the same local address is refused.
+    expect(await fails(MANAGER, `SELECT public.admin_save_connector($1::jsonb, $2)`,
+      [JSON.stringify({ kind: 'webhook', name: 'T', config: { url: 'http://localhost:8787/hook' } }), key()])).toContain('https://');
+  });
+
+  it('a refused delivery goes to dead letters at once, with the reason, is not retried, and a second refusal replays', async () => {
+    await flag('connector.pos_api');
+    await saveConnector({ kind: 'webhook', name: 'Cloud till', enabled: true, config: { url: 'https://till.example/hooks' } });
+    await order([{ menu_item_id: BURGER, quantity: 1 }]);
+    const d = (await claim()).deliveries[0];
+    expect(d).toBeTruthy();
+    const reason = 'The webhook address is not a public https address';
+    const r = await as<{ status: string }>(null, `SELECT public.connector_delivery_refuse($1, $2) AS r`, [d.delivery_id, reason]);
+    expect(r.status).toBe('dead');
+    expect((await one<{ e: string }>(`SELECT last_error e FROM public.connector_deliveries WHERE id = $1`, [d.delivery_id])).e).toBe(reason);
+    expect((await claim()).deliveries).toHaveLength(0);
+    const dead = await audits('connector.dead_letter');
+    expect(dead).toHaveLength(1);
+    expect(dead[0].after_state).toMatchObject({ refused: true, delivery_id: d.delivery_id });
+    const again = await as<{ replayed: boolean }>(null, `SELECT public.connector_delivery_refuse($1, 'something else') AS r`, [d.delivery_id]);
+    expect(again.replayed).toBe(true);
+    expect((await one<{ e: string }>(`SELECT last_error e FROM public.connector_deliveries WHERE id = $1`, [d.delivery_id])).e).toBe(reason);
   });
 });

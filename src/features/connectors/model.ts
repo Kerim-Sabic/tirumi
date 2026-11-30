@@ -64,11 +64,13 @@ export function attentionCount(o: ConnectorsOverview | undefined | null): number
   return o.dead_letters.length + o.fiscal_attention.length;
 }
 
-/** The webhook address the database accepts (https, or a developer's own machine). */
+/**
+ * The webhook address the database accepts: https only. A local http address works only in development, when the
+ * database switch tirumi.allow_local_webhooks is on; the dispatcher refuses private and local targets anyway.
+ */
 export function webhookUrlProblem(url: string): string | null {
   const u = url.trim();
   if (!u) return 'Type the address the till gave you.';
-  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(u)) return null;
   if (!/^https:\/\/[^/\s]+/.test(u)) return 'The address must start with https://';
   try {
     new URL(u);
