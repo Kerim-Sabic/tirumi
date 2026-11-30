@@ -381,11 +381,14 @@ const GuestDetailSheet = ({ guestId, onClose }: { guestId: string | null; onClos
   return (
     <Sheet open={!!guestId} onOpenChange={(o) => { if (!o) onClose(); }}>
       <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-xl [&>button.absolute]:hidden">
-        <SheetClose asChild>
-          <Button variant="ghost" size="icon" className="absolute end-2 top-[calc(0.5rem+env(safe-area-inset-top))] z-10 h-11 w-11 sm:top-3" aria-label="Close">
-            <X className="h-5 w-5" />
-          </Button>
-        </SheetClose>
+        {/* The sheet's own close is 16 px; this one is a thumb's size. */}
+        <div className="absolute end-2 top-[calc(0.5rem+env(safe-area-inset-top))] z-10 sm:top-3">
+          <SheetClose asChild>
+            <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Close">
+              <X className="h-5 w-5" />
+            </Button>
+          </SheetClose>
+        </div>
         {q.isLoading || !guestId ? (
           <div className="space-y-4 p-5 pt-6" aria-busy="true">
             <SheetTitle className="sr-only">Loading the guest</SheetTitle>

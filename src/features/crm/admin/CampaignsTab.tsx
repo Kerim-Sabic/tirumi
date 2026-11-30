@@ -143,7 +143,7 @@ const AutomationCard = ({ meta, campaigns, channels, onWords }: {
   return (
     <AdminCard className="flex h-full flex-col">
       <AdminCardHeader title={meta.title} description={meta.when} />
-      <AdminCardContent className="mt-auto space-y-3">
+      <AdminCardContent className="space-y-3">
         {meta.type === 'review_ask' && <ReviewAskNote />}
         {channels.length === 0 ? (
           <p className="text-[13px] font-sans text-muted-foreground">No message channel is switched on for this restaurant.</p>
@@ -258,7 +258,7 @@ const PreviewCounts = ({ segment, channel }: { segment: Segment | null; channel:
           <div key={label} className="rounded-xl bg-muted/60 px-3 py-2.5">
             <p className="text-[11px] font-sans font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
             <p className={cn('mt-0.5 font-sans text-lg font-semibold tabular-nums', tone)}>
-              {!seg ? '—' : q.isLoading ? <Skeleton className="mt-1 h-5 w-10" /> : q.error ? '?' : (n ?? 0).toLocaleString('en-GB')}
+              {!seg ? '—' : q.isLoading ? <span className="mt-1 inline-block h-5 w-10 animate-pulse rounded-md bg-muted" aria-label="Counting" /> : q.error ? '?' : (n ?? 0).toLocaleString('en-GB')}
             </p>
           </div>
         ))}

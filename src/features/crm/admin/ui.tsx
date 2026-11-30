@@ -32,7 +32,7 @@ export const Pill = ({ tone = 'muted', children, className, title }: { tone?: Pi
 
 /** One chip per channel the guest has a current answer on: ticked in green, not ticked struck through. */
 export const ConsentChips = ({ consents, channels }: { consents: Partial<Record<ConsentChannel, boolean>>; channels?: readonly ConsentChannel[] }) => {
-  const list = (channels ?? (Object.keys(consents) as ConsentChannel[])).filter((c) => consents[c] !== undefined);
+  const list = (channels ?? (['whatsapp', 'email', 'viber', 'sms'] as ConsentChannel[])).filter((c) => consents[c] !== undefined && consents[c] !== null);
   if (!list.length) return <Pill>No offers consent</Pill>;
   return (
     <>
