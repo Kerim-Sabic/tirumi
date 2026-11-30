@@ -51,3 +51,22 @@ verify_jwt = false
 # calls (status, set up, test) are checked for that restaurant's admin inside.
 [functions.reservation-messages]
 verify_jwt = false
+
+# connector-api (the open POS API, docs/connectors/pos-api.md) is called by a
+# till's server with `Authorization: Bearer <connector token>`, not a Supabase
+# JWT. The token is checked in the database on every call (connector_by_token:
+# a sha256 of it is stored, never the token); without one the function answers 401.
+[functions.connector-api]
+verify_jwt = false
+
+# connector-agent is the WebSocket a venue agent dials out to. The upgrade
+# request carries no Supabase JWT; the agent's own token comes in its first
+# `hello` frame and is checked by connector_agent_hello() before anything else.
+[functions.connector-agent]
+verify_jwt = false
+
+# connector-dispatch (the outbox dispatcher) is for the service role only:
+# pg_cron calls it with the service key, which the gateway verifies as a JWT
+# and the function compares again itself.
+[functions.connector-dispatch]
+verify_jwt = true
