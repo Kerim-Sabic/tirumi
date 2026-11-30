@@ -430,6 +430,16 @@ describe('stamps (must-pass: capped per day, reversed on refund)', () => {
     expect(await stamps(j.guest_id)).toBe(2);
   });
 
+  it('the old waiter button (record_table_payment) emits payment.recorded and stamps the card too', async () => {
+    const j = await member(S1);
+    const orderId = await order(S2, [{ menu_item_id: BURGER, quantity: 1 }]);
+    await sys(`SELECT public.crm_guest_state($1, $2, $3) AS r`, [S2, TOKENS[S2], j.guest_token]);
+    await as(WAITER, `SELECT public.record_table_payment($1, 'cash', NULL) AS r`, [orderId]);
+    expect(await processEvents()).toBeGreaterThan(0);
+    expect(await stamps(j.guest_id)).toBe(2); // 1 earned + 1 head start
+    expect(await scalar(`SELECT stamp_status AS v FROM public.crm_visits WHERE check_id = $1`, [S2])).toBe('earned');
+  });
+
   it('at most daily_cap stamps per guest per business day', async () => {
     const j = await member(S1);
     for (const s of [S2, S3]) {
