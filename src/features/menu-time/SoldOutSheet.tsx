@@ -63,6 +63,12 @@ export function SoldOutSheet({ open, onOpenChange, tracked, actions }: SoldOutSh
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className="flex w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-1.5rem)] max-w-xl flex-col gap-0 overflow-hidden p-0 sm:w-full sm:max-w-2xl"
+        // Not the search box, which comes first: on a phone or tablet that raises the keyboard over the list
+        // before the cook has asked to search. Focus stays inside the sheet; Tab reaches the search box first.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          (event.currentTarget as HTMLElement | null)?.focus();
+        }}
       >
         {/* Mounted only while open: the board is fetched on open and the sheet listens only while it is on screen. */}
         {open && <SoldOutBody tracked={tracked} actions={actions} />}
