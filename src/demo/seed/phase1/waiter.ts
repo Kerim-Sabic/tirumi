@@ -97,7 +97,7 @@ export async function seedWaiter(db: SqlDb, now: Date): Promise<void> {
     const cart: [phone: (typeof PHONES)[number], line: Record<string, unknown>][] = [
       [PHONES[0], { client_line_id: lineId(1), menu_item_id: ITEM.cheesecake, quantity: 1 }],
       [PHONES[0], { client_line_id: lineId(2), menu_item_id: ITEM.espresso, quantity: 2 }],
-      [PHONES[1], { client_line_id: lineId(3), menu_item_id: ITEM.lavaCake, quantity: 1 }],
+      [PHONES[1], { client_line_id: lineId(3), menu_item_id: ITEM.cremeBrulee, quantity: 1 }],
       [PHONES[1], { client_line_id: lineId(4), menu_item_id: ITEM.flatWhite, quantity: 1, modifiers: [{ option_id: DEMO_MODIFIER_IDS.milkOat }] }],
     ];
     if (token) {

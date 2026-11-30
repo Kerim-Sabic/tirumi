@@ -14,6 +14,7 @@ import { ACCOUNTS, RESTAURANT, tableQrToken } from '../../brand';
 import { createDemoSchema } from '../../testing/node-database';
 import { seedRestaurant } from '../restaurant';
 import { asRestore } from '../util';
+import { seedMenuTime } from './menu-time';
 import { seedModifiers } from './modifiers';
 import { DEMO_WAITER_TABLE, seedWaiter } from './waiter';
 
@@ -37,6 +38,8 @@ beforeAll(async () => {
   db = await createDemoSchema();
   await asRestore(db, () => seedRestaurant(db, now));
   await seedModifiers(db, now);
+  // As the demo runs them (phase1/index.ts): D's dayparts, daily menu and stock are there first.
+  await seedMenuTime(db, now);
   await seedWaiter(db, now);
   backend = new DemoBackend(db);
 }, 240_000);
