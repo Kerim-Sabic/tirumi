@@ -17,7 +17,7 @@ export default function LowStockCard(_props: SlotProps['admin.dashboard.cards'])
   const more = data.low_count - shown.length;
   const parts = [data.low_count > 0 && `${data.low_count} running low`, data.negative > 0 && `${data.negative} below zero`].filter(Boolean);
   return (
-    <AdminCard>
+    <AdminCard className="mb-6">
       <AdminCardHeader icon={Warehouse} tone="accent" title="Stock needs a look" description={parts.join(' · ')}
         action={<Button asChild size="sm" variant="outline" className="min-h-[44px]"><Link to="/admin/inventory">Open inventory</Link></Button>} />
       {shown.length > 0 && (
