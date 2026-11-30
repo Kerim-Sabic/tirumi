@@ -377,6 +377,14 @@ export const BLOCK_REASON: Record<string, string> = {
   no_identifier: 'No number or address',
   sandbox: 'Sandbox: not sent',
   feature_off: 'Channel switched off',
+  crm_off: 'The guest list is switched off',
+  channel_off: 'Channel switched off',
+  no_contact: 'No number or address',
+  unverified: 'Number not confirmed',
+  no_guest: 'Guest erased',
+  erased: 'Guest erased',
+  cancelled: 'Campaign cancelled',
+  no_unsubscribe_link: 'No unsubscribe link in the words',
 };
 
 /** A blocked reason as a sentence; unknown codes become readable words. */

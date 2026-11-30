@@ -56,7 +56,10 @@ const Row = ({ left, right, sub }: { left: ReactNode; right?: ReactNode; sub?: R
 );
 
 const STAMP_KIND: Record<string, string> = { earned: 'Earned', manual: 'By hand', reversed: 'Reversed (refund)', redeemed: 'Reward redeemed', head_start: 'Head start' };
-const STAMP_STATUS: Record<string, string> = { earned: 'stamp earned', below_minimum: 'below the minimum', capped: 'daily limit reached', reversed: 'reversed', none: 'no stamp', not_member: 'not a member yet' };
+const STAMP_STATUS: Record<string, string> = {
+  earned: 'Stamp earned', below_minimum: 'Below the minimum order: no stamp', capped: 'Daily stamp limit reached', reversed: 'Stamp reversed (refund)',
+  none: 'No stamp', no_programme: 'No stamp card running', not_member: 'Not a member yet',
+};
 const SEND_STATUS: Record<string, string> = { queued: 'Waiting', sent: 'Sent', delivered: 'Delivered', read: 'Read', failed: 'Failed', blocked: 'Blocked', holdout: 'Held out', sandbox: 'Sandbox' };
 
 function downloadJson(name: string, data: unknown) {
@@ -138,17 +141,17 @@ const StampDialog = ({ open, onOpenChange, guestId, current }: { open: boolean; 
       <DialogContent className="max-w-md">
         <DialogHeader className="text-start">
           <DialogTitle className="font-serif">Add or remove stamps</DialogTitle>
-          <DialogDescription>Only an admin can. Every change by hand is in the staff report with your name and the reason.</DialogDescription>
+          <DialogDescription>Only an admin can, 1 to 10 at a time. Every change by hand is in the staff report with your name and the reason.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div>
             <p className="text-[13px] font-sans font-medium text-foreground" id="crm-stamp-n-label">Stamps</p>
             <div className="mt-1.5 flex items-center gap-2" role="group" aria-labelledby="crm-stamp-n-label">
-              <Button type="button" variant="outline" size="icon" className="h-11 w-11" aria-label="One fewer" disabled={n <= (current > 0 ? -Math.min(current, 20) : 1)} onClick={() => setN((v) => (v - 1 === 0 ? -1 : v - 1))}>
+              <Button type="button" variant="outline" size="icon" className="h-11 w-11" aria-label="One fewer" disabled={n <= (current > 0 ? -Math.min(current, 10) : 1)} onClick={() => setN((v) => (v - 1 === 0 ? -1 : v - 1))}>
                 <Minus className="h-4 w-4" />
               </Button>
               <span className="min-w-[4.5rem] text-center font-sans text-lg font-semibold tabular-nums" aria-live="polite">{n > 0 ? `+${n}` : `−${Math.abs(n)}`}</span>
-              <Button type="button" variant="outline" size="icon" className="h-11 w-11" aria-label="One more" disabled={n >= 20} onClick={() => setN((v) => (v + 1 === 0 ? 1 : v + 1))}>
+              <Button type="button" variant="outline" size="icon" className="h-11 w-11" aria-label="One more" disabled={n >= 10} onClick={() => setN((v) => (v + 1 === 0 ? 1 : v + 1))}>
                 <Plus className="h-4 w-4" />
               </Button>
             </div>
