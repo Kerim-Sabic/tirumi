@@ -153,17 +153,19 @@ For tills and fiscal devices on the restaurant's own network. The agent is a sma
 | tirumi → agent | `deliveries {items: [{delivery_id, envelope}]}` | Events (same envelope as webhooks). |
 | agent → tirumi | `ack {delivery_ids}` | Received and stored. Unacknowledged events are sent again after 60 s; after 12 sends they become dead letters. |
 | tirumi → agent | `fiscal_jobs {jobs: [{document_id, adapter, mode: 'issue'\|'status', request, …}]}` | A receipt to issue (at most once per document) or a status to check. |
-| agent → tirumi | `fiscal_result {document_id, mode, result}` | `issued` (with `receipt_number`), `failed` (with `retryable`) or `unknown`. |
+| agent → tirumi | `fiscal_result {document_id, mode, result}` | `issued` (with `receipt_number`), `failed` (with `retryable`, and a `category` saying what a person must do) or `unknown`. |
+| tirumi → agent | `device_commands {commands: [{command_id, adapter, command: {kind, …}, …}]}` | Device commands that are not receipts: `device_info` (status read), `report` (X, Z, periodic), `cash` (in, out), `duplicate`, `text`, `cancel`, `articles_read`, `articles_write`. A command that changes the device is handed out once and runs at most once. |
+| agent → tirumi | `command_result {command_id, result}` | `ok` (with `data`), `failed` (with `retryable`, `category`) or `unknown`. |
 | agent → tirumi | `heartbeat {queue_depth}` | Every 30 s. |
 
-Malformed frames get an `error` frame; three close the socket with `4400`. The agent keeps a journal on disk: it writes `started` before calling a fiscal device and `result` after, so after a crash it checks status instead of issuing again.
+Malformed frames get an `error` frame; three close the socket with `4400`. The agent keeps a journal on disk: it writes `started` before calling a fiscal device and `result` after, so after a crash it checks status instead of issuing again. For a Tring receipt it also writes `probe` (the device's own counters) before the receipt command is sent, so an unknown outcome is settled by counting what the device did. A device command is written as `cmd_started` before it runs and `cmd_result` after; one that started without a result is reported `unknown` at the next start and is never run again (`device_info` and `articles_read` change nothing and may be asked again).
 
 ## 6. Fiscal receipts
 
 | Jurisdiction (`restaurant_settings.fiscal_jurisdiction`) | Adapter | Runs | Phase 1 |
 |---|---|---|---|
 | Federation of BiH (`ba-fbih`) | `manual`: staff ring the sale into the certified fiscal device and type its number; or the till reports it (`fiscal.confirmed`) | — | live (no tirumi receipt) |
-| Federation of BiH | `ba-fbih-tring`: Tring.Fiscal.Server XML over HTTP on the restaurant's PC | agent | **locked**: for Tring's emulator mode only (`Emulator = True`); cannot be switched on without a Porezna uprava opinion reference on file; never fiscalises real payments |
+| Federation of BiH | `ba-fbih-tring`: Tring.Fiscal.Server XML over HTTP on the restaurant's PC ([details and what is unverified](tring-fiscal.md)) | agent | **locked**: for Tring's emulator mode only (`Emulator = True`); cannot be switched on without a Porezna uprava opinion reference on file; never fiscalises real payments; makes no request by itself unless its settings say `auto_request` |
 | Brčko District (`ba-brcko`) | `manual` | — | live (no tirumi receipt) |
 | Republika Srpska (`ba-srp`) | `ba-srp-ofs`: an approved ESIR + L-PFR device such as OFS P5, local API `127.0.0.1:3566` | agent | not run against a device yet; for the test environment only, locked flag |
 | Croatia (`hr`) | `hr-cis`: Porezna uprava's CIS, signed with the restaurant's own certificate (spec v2.7: RSA-SHA256, TLS ≥ 1.2) | cloud | not run against CIS yet; for the CIS test service only, locked flag |

@@ -714,6 +714,37 @@ describe('G13 per-command time and G14 a health check that never prints', () => 
     expect(dev.calls.every((c) => c.method === 'GET' || c.path === 'ostaleinformacije')).toBe(true);
   });
 
+  it('the status read goes out with an empty body (Tring\'s request example for this command is an empty file in both server packages)', async () => {
+    for (const gen of ['3.4', '3.5'] as const) {
+      const dev = device({ gen });
+      await make(dev).command!({ kind: 'device_info' });
+      const reads = sent(dev, 'ostaleinformacije');
+      expect(reads).toHaveLength(1);
+      expect(reads[0]).toMatchObject({ method: 'POST', body: '' });
+    }
+  });
+
+  it('a server that does not take the empty body is asked once more with an empty <Zahtjev>; a read never prints, so this is safe', async () => {
+    const refusals = { '3.4': ['Neispravna_komanda', '508'], '3.5': ['Citanje', 'ERROR_FISCAL_INVALID_ARGUMENT'] } as const;
+    for (const gen of ['3.4', '3.5'] as const) {
+      const dev = device({ gen });
+      dev.d.script.set('ostaleinformacije', [{ answer: kasa('Greska', [[...refusals[gen]]]) }]);
+      const r = await make(dev).command!({ kind: 'device_info' });
+      expect(r, gen).toMatchObject({ status: 'ok', data: { identity_ok: true } });
+      const reads = sent(dev, 'ostaleinformacije');
+      expect(reads.map((c) => c.body), gen).toEqual(['', `<?xml version="1.0" encoding="utf-8"?><Zahtjev ${NS}><Parametri /></Zahtjev>`]);
+      expect(dev.paths().filter((p) => p.startsWith('stampati')), gen).toEqual([]);
+    }
+  });
+
+  it('an error that is not "bad request" (a wrong device, paper) is final on the first answer: no second ask', async () => {
+    const dev = device({ gen: '3.4' });
+    dev.d.script.set('ostaleinformacije', [{ answer: kasa('Greska', [['Nema_papira', '503']]) }]);
+    const r = await make(dev).command!({ kind: 'device_info' });
+    expect(r.status).not.toBe('ok');
+    expect(sent(dev, 'ostaleinformacije')).toHaveLength(1);
+  });
+
   it('health is not ok when the server is down, the device does not answer, or it is the wrong device', async () => {
     const down = (async () => Promise.reject(new TypeError('fetch failed: connect ECONNREFUSED'))) as typeof fetch;
     expect((await createTringAdapter(tringSettings(), depsOf(down)).health()).ok).toBe(false);

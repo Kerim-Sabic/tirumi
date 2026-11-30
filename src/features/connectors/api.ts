@@ -32,7 +32,30 @@ export interface ConnectorSummary {
   created_at: string;
   /** For automatic fiscal adapters: whether tirumi has switched the locked flag on. */
   flag_enabled: boolean | null;
+  /** For a fiscal device on a venue agent: whether it is blocked, and what the last status read found. */
+  fiscal_state?: FiscalDeviceState | null;
   deliveries: { pending: number; delivered: number; dead: number; last_delivered_at: string | null };
+}
+
+/** Why the fiscal device takes no more requests (supabase/migrations/20261220000100_fiscal_adapter.sql, fiscal_device_state). */
+export interface FiscalDeviceState {
+  blocked?: boolean;
+  category?: 'paper' | 'z_required' | 'servicer' | 'link' | 'identity';
+  reason?: string;
+  since?: string;
+  last_ok_at?: string;
+  last_info_at?: string;
+  last_info?: { ibfm?: string; last_bf?: number; last_rf?: number; z_number?: number; daily_reports?: number; generation?: string } | null;
+}
+
+export interface FiscalCommandRow {
+  id: string;
+  kind: string;
+  status: 'requested' | 'done' | 'failed' | 'unknown';
+  error: string | null;
+  category: string | null;
+  requested_at: string;
+  completed_at: string | null;
 }
 
 export interface DeadLetter {
@@ -48,6 +71,8 @@ export interface DeadLetter {
 export interface FiscalAttention {
   id: string;
   payment_id: string | null;
+  /** A receipt for a whole settled check (several payments). */
+  check_id?: string | null;
   adapter: FiscalAdapterId;
   kind: 'receipt' | 'refund' | 'copy';
   status: 'unknown' | 'failed';
@@ -62,6 +87,7 @@ export interface ConnectorsOverview {
   connectors: ConnectorSummary[];
   dead_letters: DeadLetter[];
   fiscal_attention: FiscalAttention[];
+  fiscal_commands?: FiscalCommandRow[];
 }
 
 export interface SavedConnector {
@@ -102,6 +128,11 @@ export function useConnectorActions(venueId: string | null) {
       await call('admin_resolve_fiscal_document', {
         _document_id: documentId, _outcome: outcome, _receipt_number: receiptNumber, _reason: reason, _idempotency_key: key,
       });
+      await refresh();
+    },
+    /** Ask the venue agent to read the fiscal device's status (it never prints); a pass clears a block. */
+    async readDeviceStatus(key = newIdempotencyKey()) {
+      await call('fiscal_command_request', { _command: { kind: 'device_info' }, _idempotency_key: key });
       await refresh();
     },
     /**

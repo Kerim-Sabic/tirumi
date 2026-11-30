@@ -1664,6 +1664,155 @@ export type Database = {
           },
         ]
       }
+      fiscal_article_counters: {
+        Row: {
+          last_code: number
+          venue_id: string
+        }
+        Insert: {
+          last_code: number
+          venue_id: string
+        }
+        Update: {
+          last_code?: number
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fiscal_article_counters_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: true
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fiscal_articles: {
+        Row: {
+          code: number
+          created_at: string
+          menu_item_id: string | null
+          name: string
+          tax_label: string | null
+          tax_rate_bp: number
+          unit: string | null
+          unit_price_minor: number
+          variant_key: string
+          venue_id: string
+        }
+        Insert: {
+          code: number
+          created_at?: string
+          menu_item_id?: string | null
+          name: string
+          tax_label?: string | null
+          tax_rate_bp: number
+          unit?: string | null
+          unit_price_minor: number
+          variant_key?: string
+          venue_id?: string
+        }
+        Update: {
+          code?: number
+          created_at?: string
+          menu_item_id?: string | null
+          name?: string
+          tax_label?: string | null
+          tax_rate_bp?: number
+          unit?: string | null
+          unit_price_minor?: number
+          variant_key?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fiscal_articles_menu_item_id_fkey"
+            columns: ["menu_item_id"]
+            isOneToOne: false
+            referencedRelation: "menu_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fiscal_articles_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fiscal_commands: {
+        Row: {
+          attempts: number
+          category: string | null
+          command: Json
+          completed_at: string | null
+          connector_id: string | null
+          dispatched_at: string | null
+          error: string | null
+          id: string
+          idempotency_key: string
+          kind: string
+          lease_until: string | null
+          requested_at: string
+          requested_by: string | null
+          result: Json | null
+          status: string
+          venue_id: string
+        }
+        Insert: {
+          attempts?: number
+          category?: string | null
+          command: Json
+          completed_at?: string | null
+          connector_id?: string | null
+          dispatched_at?: string | null
+          error?: string | null
+          id?: string
+          idempotency_key: string
+          kind: string
+          lease_until?: string | null
+          requested_at?: string
+          requested_by?: string | null
+          result?: Json | null
+          status?: string
+          venue_id?: string
+        }
+        Update: {
+          attempts?: number
+          category?: string | null
+          command?: Json
+          completed_at?: string | null
+          connector_id?: string | null
+          dispatched_at?: string | null
+          error?: string | null
+          id?: string
+          idempotency_key?: string
+          kind?: string
+          lease_until?: string | null
+          requested_at?: string
+          requested_by?: string | null
+          result?: Json | null
+          status?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fiscal_commands_connector_id_fkey"
+            columns: ["connector_id"]
+            isOneToOne: false
+            referencedRelation: "connectors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fiscal_commands_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fiscal_counters: {
         Row: {
           connector_id: string
@@ -1700,10 +1849,111 @@ export type Database = {
           },
         ]
       }
+      fiscal_device_state: {
+        Row: {
+          blocked: boolean
+          category: string | null
+          connector_id: string
+          last_info: Json | null
+          last_info_at: string | null
+          last_ok_at: string | null
+          reason: string | null
+          since: string | null
+          updated_at: string
+          venue_id: string
+          z_marker: string | null
+        }
+        Insert: {
+          blocked?: boolean
+          category?: string | null
+          connector_id: string
+          last_info?: Json | null
+          last_info_at?: string | null
+          last_ok_at?: string | null
+          reason?: string | null
+          since?: string | null
+          updated_at?: string
+          venue_id?: string
+          z_marker?: string | null
+        }
+        Update: {
+          blocked?: boolean
+          category?: string | null
+          connector_id?: string
+          last_info?: Json | null
+          last_info_at?: string | null
+          last_ok_at?: string | null
+          reason?: string | null
+          since?: string | null
+          updated_at?: string
+          venue_id?: string
+          z_marker?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fiscal_device_state_connector_id_fkey"
+            columns: ["connector_id"]
+            isOneToOne: true
+            referencedRelation: "connectors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fiscal_device_state_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fiscal_document_payments: {
+        Row: {
+          active: boolean
+          document_id: string
+          payment_id: string
+          venue_id: string
+        }
+        Insert: {
+          active?: boolean
+          document_id: string
+          payment_id: string
+          venue_id?: string
+        }
+        Update: {
+          active?: boolean
+          document_id?: string
+          payment_id?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fiscal_document_payments_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "fiscal_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fiscal_document_payments_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fiscal_document_payments_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fiscal_documents: {
         Row: {
           adapter: string
           attempts: number
+          check_id: string | null
           completed_at: string | null
           connector_id: string | null
           created_by: string | null
@@ -1733,6 +1983,7 @@ export type Database = {
         Insert: {
           adapter: string
           attempts?: number
+          check_id?: string | null
           completed_at?: string | null
           connector_id?: string | null
           created_by?: string | null
@@ -1762,6 +2013,7 @@ export type Database = {
         Update: {
           adapter?: string
           attempts?: number
+          check_id?: string | null
           completed_at?: string | null
           connector_id?: string | null
           created_by?: string | null
@@ -1789,6 +2041,20 @@ export type Database = {
           venue_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "fiscal_documents_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: false
+            referencedRelation: "session_outcomes"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "fiscal_documents_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: false
+            referencedRelation: "table_sessions"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "fiscal_documents_connector_id_fkey"
             columns: ["connector_id"]
@@ -6655,6 +6921,10 @@ export type Database = {
         Args: { _delivery_ids: string[]; _token: string }
         Returns: Json
       }
+      connector_agent_command_result: {
+        Args: { _command_id: string; _result: Json; _token: string }
+        Returns: Json
+      }
       connector_agent_fiscal_result: {
         Args: {
           _document_id: string
@@ -7407,18 +7677,54 @@ export type Database = {
         Args: { _adapter: string }
         Returns: boolean
       }
+      fiscal_article_code: {
+        Args: {
+          _menu_item: string
+          _modifiers: Json
+          _name: string
+          _tax_label: string
+          _tax_rate_bp: number
+          _unit?: string
+          _unit_price_minor: number
+          _venue: string
+        }
+        Returns: number
+      }
       fiscal_auto_request: {
         Args: { _event: Database["public"]["Tables"]["domain_events"]["Row"] }
         Returns: undefined
       }
+      fiscal_blocked_reason: { Args: { _connector: string }; Returns: string }
+      fiscal_blocking_category: {
+        Args: { _category: string }
+        Returns: boolean
+      }
+      fiscal_build_check_request: {
+        Args: { _check_id: string; _with_codes?: boolean }
+        Returns: Json
+      }
       fiscal_build_request: {
-        Args: { _kind: string; _payment_id: string }
+        Args: { _kind: string; _payment_id: string; _with_codes?: boolean }
+        Returns: Json
+      }
+      fiscal_claim_commands: {
+        Args: { _agent: string; _lease_seconds: number; _limit: number }
         Returns: Json
       }
       fiscal_claim_jobs: {
         Args: { _agent: string; _lease_seconds: number; _limit: number }
         Returns: Json
       }
+      fiscal_command_permission: {
+        Args: { _command: Json; _kind: string }
+        Returns: string
+      }
+      fiscal_command_problem: { Args: { _command: Json }; Returns: string }
+      fiscal_command_request: {
+        Args: { _command: Json; _idempotency_key: string }
+        Returns: Json
+      }
+      fiscal_device_status: { Args: never; Returns: Json }
       fiscal_emit: {
         Args: {
           _doc: Database["public"]["Tables"]["fiscal_documents"]["Row"]
@@ -7426,11 +7732,12 @@ export type Database = {
         }
         Returns: undefined
       }
-      fiscal_mark_unknown: {
-        Args: { _doc_id: string; _error: string }
+      fiscal_issued_document: {
+        Args: { _payment_id: string }
         Returns: {
           adapter: string
           attempts: number
+          check_id: string | null
           completed_at: string | null
           connector_id: string | null
           created_by: string | null
@@ -7463,6 +7770,53 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      fiscal_line_name: {
+        Args: { _modifiers: Json; _name: string }
+        Returns: string
+      }
+      fiscal_mark_unknown: {
+        Args: { _doc_id: string; _error: string }
+        Returns: {
+          adapter: string
+          attempts: number
+          check_id: string | null
+          completed_at: string | null
+          connector_id: string | null
+          created_by: string | null
+          dispatched_at: string | null
+          environment: string
+          error: string | null
+          id: string
+          idempotency_key: string
+          kind: string
+          lease_until: string | null
+          next_attempt_at: string
+          next_check_at: string | null
+          order_id: string | null
+          payment_id: string | null
+          receipt_number: string | null
+          receipt_payload: Json | null
+          request: Json
+          requested_at: string
+          resolved_by: string | null
+          response: Json | null
+          retryable: boolean | null
+          sequence_no: number | null
+          status: string
+          status_checks: number
+          venue_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "fiscal_documents"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      fiscal_record_command_result: {
+        Args: { _command_id: string; _result: Json }
+        Returns: Json
       }
       fiscal_record_manual: {
         Args: {
@@ -7476,16 +7830,20 @@ export type Database = {
         Args: { _fiscal_document_id: string; _mode?: string; _result: Json }
         Returns: Json
       }
-      fiscal_request_internal: {
+      fiscal_request_check: {
+        Args: { _check_id: string; _idempotency_key: string }
+        Returns: Json
+      }
+      fiscal_request_check_internal: {
         Args: {
+          _check_id: string
           _connector: Database["public"]["Tables"]["connectors"]["Row"]
           _key: string
-          _kind: string
-          _payment_id: string
         }
         Returns: {
           adapter: string
           attempts: number
+          check_id: string | null
           completed_at: string | null
           connector_id: string | null
           created_by: string | null
@@ -7519,6 +7877,54 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      fiscal_request_internal: {
+        Args: {
+          _connector: Database["public"]["Tables"]["connectors"]["Row"]
+          _key: string
+          _kind: string
+          _payment_id: string
+        }
+        Returns: {
+          adapter: string
+          attempts: number
+          check_id: string | null
+          completed_at: string | null
+          connector_id: string | null
+          created_by: string | null
+          dispatched_at: string | null
+          environment: string
+          error: string | null
+          id: string
+          idempotency_key: string
+          kind: string
+          lease_until: string | null
+          next_attempt_at: string
+          next_check_at: string | null
+          order_id: string | null
+          payment_id: string | null
+          receipt_number: string | null
+          receipt_payload: Json | null
+          request: Json
+          requested_at: string
+          resolved_by: string | null
+          response: Json | null
+          retryable: boolean | null
+          sequence_no: number | null
+          status: string
+          status_checks: number
+          venue_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "fiscal_documents"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      fiscal_request_refund: {
+        Args: { _idempotency_key: string; _payment_id: string }
+        Returns: Json
+      }
       fiscal_retry_payment: {
         Args: { _idempotency_key: string; _payment_id: string }
         Returns: Json
@@ -7527,6 +7933,12 @@ export type Database = {
         Args: { _doc: Database["public"]["Tables"]["fiscal_documents"]["Row"] }
         Returns: undefined
       }
+      fiscal_state_block: {
+        Args: { _category: string; _connector: string; _reason: string }
+        Returns: undefined
+      }
+      fiscal_state_clear: { Args: { _connector: string }; Returns: undefined }
+      fiscal_variant_key: { Args: { _modifiers: Json }; Returns: string }
       fiscal_venue_jurisdiction: { Args: { _venue: string }; Returns: string }
       fiscal_write_manual: {
         Args: {
@@ -7540,6 +7952,7 @@ export type Database = {
         Returns: {
           adapter: string
           attempts: number
+          check_id: string | null
           completed_at: string | null
           connector_id: string | null
           created_by: string | null

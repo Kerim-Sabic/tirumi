@@ -498,16 +498,23 @@ export function createTringAdapter(settings: AdapterSettings, deps: AdapterDeps,
     const candidates = opts.paths.info ? [opts.paths.info] : INFO_PATHS;
     let last: Exchange | null = null;
     for (const path of candidates) {
-      const r = await exchange(path, `${XML_HEAD}<Zahtjev ${XML_NS}><Parametri /></Zahtjev>`);
-      last = r;
-      if (r.t === 'answer') {
-        if (r.a.kind === 'Greska') {
-          const c = classifyTringError(r.a, gen);
-          return { ok: false, result: failed(`The device's status read was refused: ${c.text}. ${CATEGORY_HINT[c.category]}`, c.retryable, c.category) };
+      // Tring's own example request for this command (oi.xml, in the 3.4.522 and the 3.5.172 packages) is an empty file, so the body is
+      // empty first; if the server does not take that, the same read with an empty <Zahtjev> (the form its report reads use). A read
+      // never prints, so asking twice is safe.
+      for (const body of ['', `${XML_HEAD}<Zahtjev ${XML_NS}><Parametri /></Zahtjev>`]) {
+        const r = await exchange(path, body);
+        last = r;
+        if (r.t === 'answer') {
+          if (r.a.kind === 'Greska') {
+            const c = classifyTringError(r.a, gen);
+            if (body === '' && c.category === 'data') continue; // the body was not understood: try the XML form
+            return { ok: false, result: failed(`The device's status read was refused: ${c.text}. ${CATEGORY_HINT[c.category]}`, c.retryable, c.category) };
+          }
+          return { ok: true, info: parseInfo(r.a) };
         }
-        return { ok: true, info: parseInfo(r.a) };
+        if (r.t === 'not_sent' || r.t === 'no_answer') break;
       }
-      if (r.t === 'not_sent' || r.t === 'no_answer') break;
+      if (last?.t === 'not_sent' || last?.t === 'no_answer') break;
     }
     if (last?.t === 'not_sent') return { ok: false, result: failed(`Tring.Fiscal.Server not reached; nothing was sent: ${last.error}`, true, 'link') };
     if (last?.t === 'no_answer') return { ok: false, result: failed(`The device's status read got no answer (${last.error})`, true, 'link') };

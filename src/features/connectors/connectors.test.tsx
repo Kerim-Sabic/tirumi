@@ -4,14 +4,14 @@
  * _shared/fiscal/types.ts) stay the pinned contract (src/contracts/fiscal.ts).
  */
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, Outlet } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as Contract from '@/contracts/fiscal';
 import type * as Shared from '../../../supabase/functions/_shared/fiscal/types.ts';
 import { ADAPTERS_FOR as SHARED_ADAPTERS_FOR } from '../../../supabase/functions/_shared/fiscal/registry.ts';
 import type { ConnectorsOverview, ConnectorSummary } from './api';
-import { attentionCount, connectorHealth, fiscalExplainer, relativeTime, webhookUrlProblem } from './model';
+import { attentionCount, BLOCKED_TITLE, blockedDevices, connectorHealth, fiscalExplainer, relativeTime, webhookUrlProblem } from './model';
 
 const overview: ConnectorsOverview = {
   jurisdiction: 'ba-fbih',
@@ -28,10 +28,13 @@ const overview: ConnectorsOverview = {
   fiscal_attention: [],
 };
 
+let current: ConnectorsOverview = overview;
+const readDeviceStatus = vi.fn(async () => undefined);
+
 vi.mock('./api', async (orig) => ({
   ...(await orig<typeof import('./api')>()),
-  useConnectorsOverview: () => ({ data: overview, isLoading: false, error: null }),
-  useConnectorActions: () => ({ save: vi.fn(), retryDelivery: vi.fn(), resolveFiscal: vi.fn(), setPosApi: vi.fn() }),
+  useConnectorsOverview: () => ({ data: current, isLoading: false, error: null }),
+  useConnectorActions: () => ({ save: vi.fn(), retryDelivery: vi.fn(), resolveFiscal: vi.fn(), setPosApi: vi.fn(), readDeviceStatus }),
 }));
 
 describe('the edge runtime keeps the pinned fiscal contract', () => {
@@ -76,6 +79,18 @@ describe('model', () => {
     expect(webhookUrlProblem('')).toMatch(/address/);
   });
 
+  it('a blocked fiscal device needs a person too: it is counted, listed and makes its connection "attention"', () => {
+    const blocked: ConnectorsOverview = { ...overview, connectors: [overview.connectors[0], { ...overview.connectors[1], adapter: 'ba-fbih-tring', flag_enabled: true,
+      fiscal_state: { blocked: true, category: 'paper', reason: 'Tring error Nema_papira (503)', since: '2026-12-04T18:50:00Z' } }] };
+    expect(blockedDevices(blocked).map((c) => c.id)).toEqual(['f1']);
+    expect(attentionCount(blocked)).toBe(2);
+    expect(connectorHealth(blocked.connectors[1], now)).toBe('attention');
+    // A device that is switched off, or one that is not blocked, is not.
+    expect(blockedDevices({ ...blocked, connectors: [{ ...blocked.connectors[1], enabled: false }] })).toEqual([]);
+    expect(blockedDevices({ ...blocked, connectors: [{ ...blocked.connectors[1], fiscal_state: { blocked: false } }] })).toEqual([]);
+    expect(BLOCKED_TITLE.paper).toContain('out of paper');
+  });
+
   it('counts what needs a person; relative times', () => {
     expect(attentionCount(overview)).toBe(1);
     expect(attentionCount(null)).toBe(0);
@@ -104,5 +119,34 @@ describe('ConnectionsPage', () => {
     expect(screen.getByRole('button', { name: 'Send again' })).toBeInTheDocument();
     expect(screen.getByText(/does not issue fiscal receipts/)).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: /Open POS API/ })).toBeChecked();
+  });
+});
+
+describe('ConnectionsPage with a blocked fiscal device', () => {
+  it('says why in a line staff can act on, and the button asks the agent to read the device (it never prints)', async () => {
+    current = { ...overview, connectors: [overview.connectors[0], { ...overview.connectors[1], adapter: 'ba-fbih-tring', flag_enabled: true,
+      fiscal_state: { blocked: true, category: 'paper', reason: 'Tring error Nema_papira (503). The fiscal printer is out of paper', since: '2026-12-04T18:50:00Z' } }] };
+    try {
+      const { default: ConnectionsPage } = await import('./ConnectionsPage');
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <MemoryRouter initialEntries={['/admin/connections']}>
+            <Routes>
+              <Route path="/admin" element={<Outlet context={{ venueName: 'Zelena Bašta', venueSlug: 'zelena-basta', owner: false }} />}>
+                <Route path="connections" element={<ConnectionsPage />} />
+              </Route>
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+      const alert = screen.getByRole('alert');
+      expect(alert).toHaveTextContent('The fiscal printer is out of paper or cannot print');
+      expect(alert).toHaveTextContent('Nema_papira (503)');
+      expect(alert).toHaveTextContent(/not asked of the device until it passes a status check/);
+      fireEvent.click(screen.getByRole('button', { name: 'Read the device status' }));
+      await waitFor(() => expect(readDeviceStatus).toHaveBeenCalledTimes(1));
+    } finally {
+      current = overview;
+    }
   });
 });

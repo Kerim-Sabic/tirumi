@@ -103,4 +103,28 @@ test.describe('Admin -> Connections', () => {
     await page.getByRole('link', { name: 'Open connections' }).click();
     await expect(page).toHaveURL(/\/admin\/connections$/);
   });
+
+  test('a blocked fiscal device is explained, and "Read the device status" asks the agent (nothing is printed)', async ({ page }) => {
+    const calls: { fn: string; body: Record<string, unknown> }[] = [];
+    const blocked = overview({
+      jurisdiction: 'ba-fbih', fiscal_attention: [], dead_letters: [],
+      connectors: [{ id: 'f9', kind: 'fiscal', adapter: 'ba-fbih-tring', name: 'Tring rehearsal', enabled: true, config: { emulator: true }, agent_id: 'a1',
+        event_types: [], has_secret: false, has_token: false, last_seen_at: null, created_at: '2026-12-01T10:00:00Z', flag_enabled: true,
+        fiscal_state: { blocked: true, category: 'paper', reason: 'Tring error Nema_papira (503). The fiscal printer is out of paper', since: '2026-12-04T18:50:00Z' },
+        deliveries: { pending: 0, delivered: 0, dead: 0, last_delivered_at: null } }],
+    });
+    await page.route('**/rest/v1/rpc/admin_connectors_overview', (route) => json(route, blocked));
+    await page.route('**/rest/v1/rpc/fiscal_command_request', (route) => {
+      calls.push({ fn: 'fiscal_command_request', body: route.request().postDataJSON() ?? {} });
+      return json(route, { command_id: 'k1', status: 'requested' });
+    });
+    await page.goto('/admin/connections');
+    const alert = page.getByRole('alert');
+    await expect(alert).toContainText('The fiscal printer is out of paper or cannot print');
+    await expect(alert).toContainText('Nema_papira (503)');
+    await alert.getByRole('button', { name: 'Read the device status' }).click();
+    await expect.poll(() => calls.length).toBe(1);
+    expect(calls[0].body).toMatchObject({ _command: { kind: 'device_info' } });
+    expect(String(calls[0].body._idempotency_key)).toMatch(/^[0-9a-f-]{36}$/);
+  });
 });

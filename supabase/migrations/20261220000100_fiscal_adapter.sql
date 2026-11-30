@@ -207,6 +207,13 @@ CREATE FUNCTION public.guard_fiscal_article() RETURNS trigger
     SET search_path TO 'public'
     AS $$
 BEGIN
+  -- Deleting a dish sets menu_item_id to NULL (the foreign key's own action): the code stays, nothing else changes.
+  IF TG_OP = 'UPDATE' AND OLD.menu_item_id IS NOT NULL AND NEW.menu_item_id IS NULL AND NEW.code = OLD.code AND NEW.venue_id = OLD.venue_id
+     AND NEW.variant_key = OLD.variant_key AND NEW.name = OLD.name AND NEW.tax_rate_bp = OLD.tax_rate_bp
+     AND NEW.unit_price_minor = OLD.unit_price_minor AND COALESCE(NEW.tax_label, '') = COALESCE(OLD.tax_label, '')
+     AND COALESCE(NEW.unit, '') = COALESCE(OLD.unit, '') THEN
+    RETURN NEW;
+  END IF;
   IF COALESCE(current_setting('tirumi.fiscal_ctx', true), '') <> 'on' THEN
     RAISE EXCEPTION 'Fiscal article codes are assigned by the fiscal functions only' USING ERRCODE = 'insufficient_privilege';
   END IF;

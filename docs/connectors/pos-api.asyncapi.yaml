@@ -29,6 +29,8 @@ channels:
       welcome: { $ref: '#/components/messages/welcome' }
       deliveries: { $ref: '#/components/messages/deliveries' }
       fiscalJobs: { $ref: '#/components/messages/fiscalJobs' }
+      deviceCommands: { $ref: '#/components/messages/deviceCommands' }
+      commandResult: { $ref: '#/components/messages/commandResult' }
       error: { $ref: '#/components/messages/error' }
 
 operations:
@@ -39,6 +41,7 @@ operations:
       - $ref: '#/channels/agent/messages/hello'
       - $ref: '#/channels/agent/messages/ack'
       - $ref: '#/channels/agent/messages/fiscalResult'
+      - $ref: '#/channels/agent/messages/commandResult'
       - $ref: '#/channels/agent/messages/heartbeat'
   agentReceives:
     action: receive
@@ -47,6 +50,7 @@ operations:
       - $ref: '#/channels/agent/messages/welcome'
       - $ref: '#/channels/agent/messages/deliveries'
       - $ref: '#/channels/agent/messages/fiscalJobs'
+      - $ref: '#/channels/agent/messages/deviceCommands'
       - $ref: '#/channels/agent/messages/error'
 
 components:
@@ -111,6 +115,26 @@ components:
           document_id: { type: string, format: uuid }
           mode: { type: string, enum: [issue, status] }
           result: { $ref: '#/components/schemas/FiscalResult' }
+    deviceCommands:
+      summary: >
+        Device commands that are not receipts (a status read, X/Z/periodic reports, cash in/out, duplicates, text, cancel,
+        article read/write). A command that changes the device is handed out once and runs at most once.
+      payload:
+        type: object
+        required: [type, commands]
+        properties:
+          type: { const: device_commands }
+          commands:
+            type: array
+            items: { $ref: '#/components/schemas/DeviceCommandJob' }
+    commandResult:
+      payload:
+        type: object
+        required: [type, command_id, result]
+        properties:
+          type: { const: command_result }
+          command_id: { type: string, format: uuid }
+          result: { $ref: '#/components/schemas/DeviceCommandResult' }
     heartbeat:
       summary: Every 30 seconds.
       payload:
@@ -155,6 +179,79 @@ components:
         flag_enabled: { type: boolean }
         legal_opinion_ref: { type: [string, 'null'] }
         request: { $ref: '#/components/schemas/FiscalReceiptRequest' }
+    DeviceCommandJob:
+      type: object
+      required: [command_id, connector_id, adapter, jurisdiction, config, flag_enabled, command]
+      properties:
+        command_id: { type: string, format: uuid }
+        connector_id: { type: string, format: uuid }
+        adapter: { type: string, enum: [manual, hr-cis, rs-esir-service, ba-srp-ofs, ba-fbih-tring] }
+        jurisdiction: { type: string, enum: [ba-fbih, ba-srp, ba-brcko, hr, rs, none] }
+        config: { type: object, description: Never holds a secret }
+        flag_enabled: { type: boolean }
+        legal_opinion_ref: { type: [string, 'null'] }
+        command:
+          oneOf:
+            - { type: object, required: [kind], properties: { kind: { const: device_info } }, description: A status read; never prints; may be repeated }
+            - type: object
+              required: [kind, report]
+              properties:
+                kind: { const: report }
+                report: { type: string, enum: [x, z, periodic] }
+                from: { type: string, description: 'YYYY-MM-DD, periodic only' }
+                to: { type: string, description: 'YYYY-MM-DD, periodic only' }
+            - type: object
+              required: [kind, direction, method, amount_minor]
+              properties:
+                kind: { const: cash }
+                direction: { type: string, enum: [in, out] }
+                method: { type: string, enum: [cash, pos_terminal, card_online, bank_transfer, voucher] }
+                amount_minor: { type: integer, minimum: 1 }
+            - type: object
+              required: [kind, document]
+              properties:
+                kind: { const: duplicate }
+                document: { type: string, enum: [receipt, refund, daily, x, periodic] }
+                number: { type: string, description: 'Digits; 3.4 devices copy only the last document' }
+            - { type: object, required: [kind, text], properties: { kind: { const: text }, text: { type: string, maxLength: 500 } } }
+            - { type: object, required: [kind], properties: { kind: { const: cancel } }, description: Abort a receipt left open on the device }
+            - type: object
+              required: [kind, from, to]
+              properties:
+                kind: { const: articles_read }
+                from: { type: integer }
+                to: { type: integer }
+                expected: { type: array, items: { $ref: '#/components/schemas/DeviceArticle' } }
+            - type: object
+              required: [kind, items]
+              properties:
+                kind: { const: articles_write }
+                items: { type: array, maxItems: 500, items: { $ref: '#/components/schemas/DeviceArticle' } }
+    DeviceArticle:
+      type: object
+      required: [code, name, price_minor, tax_group]
+      properties:
+        code: { type: string, pattern: '^[0-9]{1,50}$' }
+        name: { type: string }
+        unit: { type: string, maxLength: 2 }
+        price_minor: { type: integer }
+        tax_group: { type: string, pattern: '^[A-Z]$' }
+        plu: { type: integer }
+    DeviceCommandResult:
+      oneOf:
+        - type: object
+          required: [status]
+          properties: { status: { const: ok }, data: { type: object } }
+        - type: object
+          required: [status, retryable, error]
+          properties:
+            status: { const: failed }
+            retryable: { type: boolean }
+            error: { type: string }
+            category: { type: string, enum: [paper, z_required, servicer, link, data, login, cash, identity, other] }
+        - type: object
+          required: [status, error]
+          properties: { status: { const: unknown }, error: { type: string } }
     FiscalReceiptRequest:
       type: object
       required: [idempotency_key, venue_id, payment_id, kind, currency, issued_at, cashier_label, lines, payments]
@@ -181,6 +278,22 @@ components:
               tax_label: { type: string }
               discount_minor: { type: integer }
               gtin: { type: string }
+              article_code: { type: string, description: 'The venue''s stable code for this dish and variant (digits, never reused)' }
+              unit: { type: string, maxLength: 2 }
+              order_item_id: { type: string, format: uuid }
+        check_id: { type: string, format: uuid, description: A receipt for a whole settled check }
+        payment_ids: { type: array, items: { type: string, format: uuid }, description: The payments a check-level receipt covers }
+        buyer:
+          type: object
+          required: [tax_id]
+          properties:
+            tax_id: { type: string, description: 13 digits }
+            vat_id: { type: string }
+            name: { type: string }
+            address: { type: string }
+            postal_code: { type: string }
+            city: { type: string }
+        note: { type: string }
         payments:
           type: array
           items:
@@ -206,6 +319,7 @@ components:
             status: { const: failed }
             retryable: { type: boolean, description: true only when nothing reached the fiscal system }
             error: { type: string }
+            category: { type: string, enum: [paper, z_required, servicer, link, data, login, cash, identity, other], description: 'What a person must do; paper, z_required, servicer, link and identity block the device until a status check passes' }
         - type: object
           required: [status, error]
           properties:

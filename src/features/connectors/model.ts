@@ -39,11 +39,20 @@ export function fiscalExplainer(j: FiscalJurisdiction): string {
   }
 }
 
+/** What a blocked fiscal device needs, in a line staff can act on. */
+export const BLOCKED_TITLE: Record<string, string> = {
+  paper: 'The fiscal printer is out of paper or cannot print',
+  z_required: 'The fiscal device needs its daily report (Z)',
+  servicer: 'The fiscal device has a fault only the servicer can fix',
+  link: 'The fiscal device cannot be reached',
+  identity: 'This is not the fiscal device this connection was set up for',
+};
+
 export type Health = 'ok' | 'attention' | 'off';
 
 export function connectorHealth(c: ConnectorSummary, now: Date): Health {
   if (!c.enabled) return 'off';
-  if (c.deliveries.dead > 0) return 'attention';
+  if (c.deliveries.dead > 0 || c.fiscal_state?.blocked === true) return 'attention';
   if (c.kind === 'agent') {
     if (!c.last_seen_at) return 'attention';
     return now.getTime() - new Date(c.last_seen_at).getTime() > 5 * 60_000 ? 'attention' : 'ok';
@@ -58,10 +67,15 @@ export const KIND_LABEL: Record<ConnectorSummary['kind'], string> = {
   fiscal: 'Fiscal',
 };
 
-/** How many things need a person: dead letters and fiscal documents that are unknown or failed. */
+/** Fiscal devices that take no more requests (paper-out, Z needed, a fault, a wrong device). */
+export function blockedDevices(o: ConnectorsOverview | undefined | null): ConnectorSummary[] {
+  return (o?.connectors ?? []).filter((c) => c.kind === 'fiscal' && c.enabled && c.fiscal_state?.blocked === true);
+}
+
+/** How many things need a person: dead letters, fiscal documents that are unknown or failed, and blocked fiscal devices. */
 export function attentionCount(o: ConnectorsOverview | undefined | null): number {
   if (!o) return 0;
-  return o.dead_letters.length + o.fiscal_attention.length;
+  return o.dead_letters.length + o.fiscal_attention.length + blockedDevices(o).length;
 }
 
 /**

@@ -9,7 +9,7 @@ import { AdminCard, AdminCardContent, AdminCardHeader } from '@/components/admin
 import { Button } from '@/components/ui/button';
 import type { SlotProps } from '@/components/slots/types';
 import { useConnectorsOverview } from './api';
-import { attentionCount } from './model';
+import { attentionCount, blockedDevices } from './model';
 
 export default function ConnectionsAttentionCard({ venueId }: SlotProps['admin.dashboard.cards']) {
   const { data } = useConnectorsOverview(venueId);
@@ -18,6 +18,7 @@ export default function ConnectionsAttentionCard({ venueId }: SlotProps['admin.d
   const parts = [
     data.dead_letters.length > 0 && `${data.dead_letters.length} event${data.dead_letters.length === 1 ? '' : 's'} a till did not accept`,
     data.fiscal_attention.length > 0 && `${data.fiscal_attention.length} fiscal receipt${data.fiscal_attention.length === 1 ? '' : 's'} to check`,
+    blockedDevices(data).length > 0 && 'a fiscal device is blocked',
   ].filter(Boolean);
   return (
     <AdminCard>

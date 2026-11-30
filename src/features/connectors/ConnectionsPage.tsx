@@ -22,7 +22,7 @@ import { newIdempotencyKey } from '@/contracts/idempotency';
 import type { FiscalAdapterId } from '@/contracts/fiscal';
 import { type ConnectorSummary, type FiscalAttention, type SavedConnector, useConnectorActions, useConnectorsOverview } from './api';
 import {
-  ADAPTER_LABEL, connectorHealth, fiscalExplainer, JURISDICTION_LABEL, KIND_LABEL, relativeTime, webhookUrlProblem,
+  ADAPTER_LABEL, BLOCKED_TITLE, blockedDevices, connectorHealth, fiscalExplainer, JURISDICTION_LABEL, KIND_LABEL, relativeTime, webhookUrlProblem,
 } from './model';
 
 const HEALTH_DOT: Record<string, string> = {
@@ -161,6 +161,31 @@ function ConnectorRow({ c, now, onToggle, onRotate }: { c: ConnectorSummary; now
         <Switch id={`on-${c.id}`} checked={c.enabled} disabled={locked && !c.enabled} onCheckedChange={onToggle} />
       </div>
     </li>
+  );
+}
+
+/** A fiscal device that takes no more requests: why, since when, and the one button that can clear it. */
+function BlockedNotice({ c, now, onRead }: { c: ConnectorSummary; now: Date; onRead: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const s = c.fiscal_state;
+  if (!s?.blocked) return null;
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3">
+      <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" aria-hidden />
+      <div className="min-w-0 flex-1 basis-56">
+        <p className="font-medium text-foreground">{BLOCKED_TITLE[s.category ?? ''] ?? 'The fiscal device is blocked'}</p>
+        <p className="text-[13px] text-muted-foreground">
+          {s.reason ?? ''}{s.since ? ` · since ${relativeTime(s.since, now)}` : ''} · new receipts are not asked of the device until it passes a status check.
+        </p>
+      </div>
+      <Button size="sm" variant="outline" className="min-h-[44px] md:min-h-[36px]" disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          try { await onRead(); toast.success('Asked the venue agent to read the device. This takes a few seconds.'); }
+          catch (e) { toast.error(e instanceof Error ? e.message : 'Could not ask the device'); }
+          finally { setBusy(false); }
+        }}>Read the device status</Button>
+    </div>
   );
 }
 
@@ -307,6 +332,7 @@ export default function ConnectionsPage() {
           <AdminCard>
             <AdminCardContent className="space-y-3 pt-5 sm:pt-6">
               <p className="text-sm leading-relaxed text-foreground">{fiscalExplainer(data.jurisdiction)}</p>
+              {blockedDevices(data).map((c) => <BlockedNotice key={c.id} c={c} now={now} onRead={() => actions.readDeviceStatus()} />)}
               {fiscal.length > 0 && (
                 <ul className="divide-y divide-border/70">
                   {fiscal.map((c) => <ConnectorRow key={c.id} c={c} now={now} onToggle={(on) => toggle(c, on)} onRotate={() => undefined} />)}
