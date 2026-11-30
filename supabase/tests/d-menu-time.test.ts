@@ -220,14 +220,15 @@ describe('the daily menu', () => {
     expect(await orderable(db, STEW)).toBe(true);
     expect((await order(db, [{ menu_item_id: STEW }])).error).toBeNull();
 
-    // Guests: the price the server charges (12.00), never the override.
+    // Guests: the price the server charges, which is the price for the day (9.90) since
+    // 20261217000100_daily_menu_price.sql, with the menu price beside it; never the staff key.
     const guest = await as<{ daily_menu: { title_bs: string; entries: Record<string, unknown>[] } }>(db, null, `SELECT public.guest_get_menu_time() AS r`);
     expect(guest.data!.daily_menu.title_bs).toBe('Dnevni meni');
     expect(guest.data!.daily_menu).toMatchObject({ note: 'Soup, main and salad', note_bs: 'Juha, glavno jelo i salata', note_ar: 'شوربة وطبق رئيسي وسلطة' });
-    expect(guest.data!.daily_menu.entries[0]).toMatchObject({ menu_item_id: STEW, price_minor: 1200 });
+    expect(guest.data!.daily_menu.entries[0]).toMatchObject({ menu_item_id: STEW, price_minor: 990, regular_price_minor: 1200 });
     expect(guest.data!.daily_menu.entries[0]).not.toHaveProperty('price_override_minor');
     const { rows } = await db.query<{ total: string }>(`SELECT total::text FROM public.orders`);
-    expect(rows[0].total).toBe('12.00');
+    expect(rows[0].total).toBe('9.90');
 
     // The website's read, by slug.
     const site = await as<{ entries: { name: string }[] }>(db, null, `SELECT public.public_get_daily_menu('venue-1') AS r`);
