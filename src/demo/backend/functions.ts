@@ -307,6 +307,8 @@ export async function handleFunction(backend: DemoBackend, req: BackendRequest):
     // Every dish in the demo already has its three languages.
     case 'translate-menu': return json({ ok: true, message: 'Every name and description is already translated.' });
     case 'migrate-images': return json({ migrated: 0, skipped: 0, failed: 0 });
+    // Reading a photo of a menu needs an AI key on a real server: the demo says so the way an unconfigured server does.
+    case 'menu-import-extract': return body(req).check === true ? json({ ok: true, configured: false }) : json({ code: 'ai_not_configured', error: 'Reading a photo is not part of the demo. Excel, CSV, PDF and pasted text work.' }, 503);
     default: return json({ error: `The ${name} function is not part of the demo` }, 404);
   }
 }

@@ -96,3 +96,10 @@ export function parseMoney(raw: string | number | null | undefined, options: { t
 /** 850 -> "8.50". */
 export const minorToText = (minor: number | null | undefined): string =>
   minor === null || minor === undefined ? '' : `${Math.floor(minor / 100)}.${String(minor % 100).padStart(2, '0')}`;
+
+/** A numeric price column from the database (8.5, "8.50", null) to minor units. */
+export const priceToMinor = (price: number | string | null | undefined): number | null => {
+  if (price === null || price === undefined || price === '') return null;
+  const n = Number(price);
+  return Number.isFinite(n) ? Math.round(n * 100) : null;
+};

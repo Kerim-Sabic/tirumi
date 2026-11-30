@@ -7,8 +7,9 @@ import menuTime from './menu-time/routes';
 import till from './till/routes';
 import connectors from './connectors/routes';
 import venueFeatures from './venue-features/routes';
+import onboarding from './onboarding/routes';
 
-const all = [modifiers, waiter, crm, menuTime, till, connectors, venueFeatures];
+const all = [modifiers, waiter, crm, menuTime, till, connectors, venueFeatures, onboarding];
 
 export const FEATURE_ADMIN_ROUTES: readonly FeatureRoute[] = all.flatMap((r) => r.admin);
 export const FEATURE_APP_ROUTES: readonly FeatureRoute[] = all.flatMap((r) => r.app);

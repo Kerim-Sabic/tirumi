@@ -32,6 +32,8 @@ export function classify(file: { name: string; type?: string }): FileKind {
 
 export interface ReadOutcome {
   menu: ParsedMenu | null;
+  /** The first lines of the source as text, for the review to show beside the dishes (not for photos). */
+  preview?: string[];
   /** Why there is no menu, in the owner's words, and what to do next. */
   problem?: { code: 'xls' | 'scan' | 'encrypted' | 'empty' | 'unsupported' | 'too_large' | 'broken'; message: string };
 }
@@ -50,7 +52,7 @@ export function htmlTableGrid(html: string): string[][] {
 }
 
 /** Joins what several sheets gave into one menu. */
-function merge(kind: ParsedMenu['kind'], parts: ParsedMenu[], notes: string[]): ParsedMenu | null {
+export function mergeMenus(kind: ParsedMenu['kind'], parts: ParsedMenu[], notes: string[]): ParsedMenu | null {
   const rows = parts.flatMap((p) => p.rows);
   if (!rows.length) return null;
   const currencies = new Set(parts.map((p) => p.currency).filter(Boolean));
@@ -76,8 +78,9 @@ export async function readBytes(name: string, type: string, bytes: Uint8Array): 
         if (parsed) parts.push(parsed);
         else if (sheet.rows.length > 1) notes.push(`The sheet “${sheet.name}” has no names and prices that could be read: skipped.`);
       }
-      const menu = merge('xlsx', parts, notes);
-      return menu ? { menu } : fail('empty', 'No dishes with a name and a price were found in this workbook. Check that the sheet has a header row with the name and the price.');
+      const menu = mergeMenus('xlsx', parts, notes);
+      const first = sheets.find((sh) => !sh.hidden && sh.rows.length);
+      return menu ? { menu, preview: (first?.rows ?? []).slice(0, 40).map((r) => r.join(' | ')) } : fail('empty', 'No dishes with a name and a price were found in this workbook. Check that the sheet has a header row with the name and the price.');
     }
     if (kind === 'xls') {
       const head = bytes.subarray(0, 8);
@@ -87,14 +90,14 @@ export async function readBytes(name: string, type: string, bytes: Uint8Array): 
       const { text } = decodeText(bytes);
       const grid = /<table\b/i.test(text) ? htmlTableGrid(text) : parseCsv(text);
       const menu = parseTable(grid, { kind: 'csv' }) ?? parseText(text, { kind: 'csv' });
-      return menu ? { menu } : fail('empty', 'No dishes with a name and a price were found in this file.');
+      return menu ? { menu, preview: splitLines(text).slice(0, 40) } : fail('empty', 'No dishes with a name and a price were found in this file.');
     }
     if (kind === 'csv' || kind === 'text') {
       const { text } = decodeText(bytes);
       const grid = parseCsv(text);
       const table = grid.length >= 2 && Math.max(...grid.slice(0, 20).map((r) => r.length)) >= 2 ? parseTable(grid, { kind: 'csv' }) : null;
       const menu = table ?? parseText(text, { kind: kind === 'csv' ? 'csv' : 'text' });
-      return menu ? { menu } : fail('empty', 'No dishes with a name and a price were found. A CSV needs a header row (for example Naziv; Cijena; Grupa), or paste the menu as text.');
+      return menu ? { menu, preview: splitLines(text).slice(0, 40) } : fail('empty', 'No dishes with a name and a price were found. A CSV needs a header row (for example Naziv; Cijena; Grupa), or paste the menu as text.');
     }
     if (kind === 'pdf') {
       const pdf = await readPdfText(bytes);
@@ -104,7 +107,7 @@ export async function readBytes(name: string, type: string, bytes: Uint8Array): 
       const menu = parseTextLines(lines, { kind: 'pdf' });
       if (!menu) return fail('empty', 'No dishes with a price were found in this PDF’s text. If it is a picture of a menu, use “Read a photo”.');
       if (pdf.unreadablePages > 0) menu.notes.push(`${pdf.unreadablePages} of ${pdf.pageCount} pages had no readable text and were skipped.`);
-      return { menu };
+      return { menu, preview: pdf.pages.flatMap((p) => p.lines).slice(0, 40) };
     }
     if (kind === 'photo') return fail('scan', 'A photo is read by the photo reader, not here.');
     return fail('unsupported', 'This kind of file cannot be read. Upload an Excel (.xlsx), CSV or PDF file, a photo of the menu, or paste the text.');
@@ -116,3 +119,6 @@ export async function readBytes(name: string, type: string, bytes: Uint8Array): 
 export async function readFile(file: File): Promise<ReadOutcome> {
   return readBytes(file.name, file.type, new Uint8Array(await file.arrayBuffer()));
 }
+
+const splitLines = (text: string): string[] => text.split(/\r\n|\n|\r/);
+

@@ -7,5 +7,6 @@ import menuTime from './menu-time/nav';
 import till from './till/nav';
 import connectors from './connectors/nav';
 import venueFeatures from './venue-features/nav';
+import onboarding from './onboarding/nav';
 
-export const FEATURE_NAV_PAGES: readonly NavPage[] = [...modifiers, ...waiter, ...crm, ...menuTime, ...till, ...connectors, ...venueFeatures];
+export const FEATURE_NAV_PAGES: readonly NavPage[] = [...modifiers, ...waiter, ...crm, ...menuTime, ...till, ...connectors, ...venueFeatures, ...onboarding];
