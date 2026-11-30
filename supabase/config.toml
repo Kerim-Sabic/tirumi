@@ -70,3 +70,16 @@ verify_jwt = false
 # and the function compares again itself.
 [functions.connector-dispatch]
 verify_jwt = true
+
+# crm-send (guest CRM: the message sender, sandbox only in phase 1) is for the
+# service role only: pg_cron calls it with the service key, which the gateway
+# verifies as a JWT and the function compares again itself (401 otherwise).
+[functions.crm-send]
+verify_jwt = true
+
+# crm-whatsapp-webhook is called by Meta's servers, which send no Supabase JWT.
+# The function checks every POST's X-Hub-Signature-256 (HMAC-SHA256 of the raw
+# body under WHATSAPP_APP_SECRET) and the subscription check's verify token
+# itself; with either secret unset it refuses everyone (401 / 403).
+[functions.crm-whatsapp-webhook]
+verify_jwt = false
