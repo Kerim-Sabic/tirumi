@@ -21,8 +21,9 @@ import PaymentStatus, { type PaymentPhase } from '@/components/guest/PaymentStat
 import CartSuggestion from '@/components/guest/CartSuggestion';
 import { startCardPayment, waitForPaymentConfirmation, classifyPayment, cardPaymentEnabledInBuild } from '@/lib/payments';
 import { menuHome } from '@/lib/venues';
+import { guestVenue } from '@/lib/current-venue';
 import {
-  placeGuestOrder, touchSession, getServiceStatus, getOrderPayment, switchToPayAtTable,
+  placeGuestOrder, touchSession, getServiceStatus, getOrderPayment, switchToPayAtTable, cardTipsAllowed,
   unavailableItemIds, orderErrorKey, priceChanges, type PaymentMethod,
 } from '@/lib/guest-api';
 import { addRecentItems } from '@/lib/recent-items';
@@ -92,6 +93,14 @@ const CartPage = () => {
   });
 
   const onlineCardEnabled = cardPaymentEnabledInBuild && service?.online_card_enabled === true;
+  // Card tips are a locked flag (off in BiH until a tax opinion): asked only when a card can be taken.
+  const { data: cardTipsOn } = useQuery({
+    queryKey: ['card-tips', guestVenue()],
+    queryFn: () => cardTipsAllowed(guestVenue()),
+    enabled: onlineCardEnabled,
+    staleTime: 5 * 60_000,
+    retry: 1,
+  });
   const payAtTableEnabled = service?.pay_at_table_enabled !== false;
   const orderingPaused = service?.ordering_enabled === false;
   // Card disabled AND pay-at-table switched off leaves the checkout with no
@@ -621,6 +630,7 @@ const CartPage = () => {
             total={total()}
             submitting={submitting}
             onlineCardEnabled={onlineCardEnabled}
+            cardTipsAllowed={cardTipsOn === true}
             payAtTableEnabled={payAtTableEnabled}
             onChoose={placeOrder}
             onClose={() => setCheckoutOpen(false)}

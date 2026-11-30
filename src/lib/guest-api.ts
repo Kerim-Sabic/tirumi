@@ -350,6 +350,22 @@ export const switchToPayAtTable = (
 /** Whether the restaurant is accepting orders, and how it can be paid. */
 export const getServiceStatus = () => rpcJson<ServiceStatus>('guest_get_service_status', {});
 
+/**
+ * Whether this restaurant takes tips on card payments: the locked `card_tips`
+ * flag, which in BiH stays off until the tax administration has given a
+ * written opinion (docs/architecture/phase1.md 2.11, 5.3). Off, or unknown:
+ * no tip is offered with a card.
+ */
+export const cardTipsAllowed = async (venueSlug: string | null): Promise<boolean> => {
+  const venue = (venueSlug && VENUES[venueSlug]) || VENUES[DEFAULT_VENUE];
+  if (!venue) return false;
+  try {
+    return (await rpcJson<boolean>('feature_enabled', { _venue: venue.dbId, _feature: 'card_tips' })) === true;
+  } catch {
+    return false;
+  }
+};
+
 export interface VenueTokenCheck {
   valid: boolean;
   ordering_enabled: boolean;
