@@ -7,6 +7,7 @@
  */
 import type { RestaurantPack } from '../../restaurants/types';
 import type { PackSetup } from '../../restaurants/types-data';
+import { checkDayparts } from './dayparts.mjs';
 import { checkMenu } from './menu';
 import { nameId } from './ids';
 import { checkModifierGroups } from './modifiers.mjs';
@@ -89,6 +90,7 @@ export function checkSetup(pack: RestaurantPack, setup: PackSetup): string[] {
     if (venue.menu) {
       for (const problem of checkMenu(venue.menu)) errors.push(`${slug}'s menu: ${problem}`);
       for (const problem of checkModifierGroups(venue.menu, { packId: pack.id, slug, nameId })) errors.push(`${slug}'s menu: ${problem}`);
+      for (const problem of checkDayparts(venue.menu)) errors.push(`${slug}'s menu: ${problem}`);
     }
   }
 

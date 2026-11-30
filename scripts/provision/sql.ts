@@ -28,6 +28,7 @@
 import type { RestaurantPack } from '../../restaurants/types';
 import type { PackSetup, VenueSetup } from '../../restaurants/types-data';
 import { checkSetup } from './check';
+import { daypartsSql } from './dayparts.mjs';
 import { nameId } from './ids';
 import { modifierSteps } from './modifiers.mjs';
 
@@ -89,6 +90,7 @@ const SIGNS_OF_LIFE: [string, string][] = [
 /** What holds a venue's menu, children first. */
 const MENU_TABLES = [
   'menu_item_modifier_groups', 'modifier_options', 'modifier_groups',
+  'menu_dayparts', 'daily_menus',
   'menu_item_recommendations', 'menu_combo_options', 'menu_combo_slots', 'suggestion_priors',
   'menu_item_availability_log', 'menu_items', 'subcategories', 'categories',
 ];
@@ -374,6 +376,12 @@ SELECT x.id, x.subcategory_id, x.name, x.name_bs, x.name_ar, x.description, x.de
          prep_minutes smallint, portion_note text, sort_order int, image_url text, featured_rank smallint,
          featured_note text, featured_note_bs text, featured_note_ar text, margin_score smallint)
  WHERE ${filling};`);
+      const dayparts = daypartsSql({
+        venueId: venue.dbId, venueName: venue.name, menu, q, json, filling,
+        dishes: menu.categories.flatMap((c) => c.sections.flatMap((s) => s.items)).map((item, i) => ({ id: items[i].id as string, name: item.name.trim(), fileId: item.id ?? null })),
+        daypartId: (key: string) => nameId(pack.id, slug, 'daypart', key),
+      });
+      if (dayparts) steps.push(dayparts);
     }
     // The menu's option groups (scripts/provision/modifiers.mjs), once its dishes are there.
     steps.push(...modifierSteps({ packId: pack.id, slug, nameId, venue, menu }));
