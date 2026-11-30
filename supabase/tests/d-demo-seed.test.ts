@@ -2,15 +2,15 @@
  * @vitest-environment node
  *
  * Casa Demo's workstream-D rows (src/demo/seed/phase1/menu-time.ts): the
- * three dayparts in three languages, today's published daily menu, the
- * counts (one low, one sold out by stock), and a second run that changes
+ * three dayparts in three languages, today's published daily menu with its
+ * prices for the day, the counts (one low, one sold out by stock), and a second run that changes
  * nothing a person changed in between.
  */
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { RESTAURANT } from '../../src/demo/brand';
 import { ITEM } from '../../src/demo/seed/menu';
-import { DAYPART, seedMenuTime } from '../../src/demo/seed/phase1/menu-time';
+import { DAILY_MENU, DAYPART, seedMenuTime } from '../../src/demo/seed/phase1/menu-time';
 import { createDemoSchema } from '../../src/demo/testing/node-database';
 
 let db: PGlite;
@@ -53,6 +53,29 @@ describe('Casa Demo, workstream D', () => {
     expect(rows[0].r.note_bs).toBe('Juha, glavno jelo i desert, služi se cijeli dan.');
     expect(rows[0].r.note_ar).toBe('شوربة وطبق رئيسي وحلوى، تُقدَّم طوال اليوم.');
     expect(rows[0].r.entries.map((e) => e.menu_item_id)).toEqual([ITEM.mushroomSoup, ITEM.pestoRisotto, ITEM.cremeBrulee]);
+  });
+
+  it('gives each daily-menu dish a price for the day, which guests and the website are shown (integration i2)', async () => {
+    const { rows } = await db.query<{ r: { entries: { menu_item_id: string; price_minor: number; regular_price_minor: number; day_price_minor?: number }[] } }>(
+      `SELECT public.public_get_daily_menu($1) AS r`, [RESTAURANT.dbId]);
+    expect(rows[0].r.entries.map((e) => [e.menu_item_id, e.price_minor, e.day_price_minor, e.regular_price_minor]))
+      .toEqual(DAILY_MENU.map((d) => [d.item, d.price_minor, d.price_minor, 1000]));
+  });
+
+  it('puts the prices for the day on today\'s menu seeded before them, but never over a person\'s save', async () => {
+    const prices = async () => (await db.query<{ id: string; p: number | null }>(
+      `SELECT menu_item_id AS id, price_override_minor::int AS p FROM public.daily_menu_entries ORDER BY sort_order`)).rows;
+    await db.exec(`UPDATE public.daily_menu_entries SET price_override_minor = NULL`);
+    await seedMenuTime(db, new Date());
+    expect(await prices()).toEqual(DAILY_MENU.map((d) => ({ id: d.item, p: d.price_minor })));
+
+    // The restaurant saved the menu with the soup at its menu price: the seed leaves that alone.
+    await db.query(`UPDATE public.daily_menu_entries SET price_override_minor = NULL WHERE menu_item_id = $1`, [ITEM.mushroomSoup]);
+    await db.query(`INSERT INTO public.audit_log(action, entity_type, entity_id, venue_id) SELECT 'daily_menu.saved', 'daily_menu', id, venue_id FROM public.daily_menus`);
+    await seedMenuTime(db, new Date());
+    expect((await prices())[0]).toEqual({ id: ITEM.mushroomSoup, p: null });
+    await db.exec(`DELETE FROM public.audit_log WHERE action = 'daily_menu.saved'`);
+    await db.query(`UPDATE public.daily_menu_entries SET price_override_minor = $2 WHERE menu_item_id = $1`, [ITEM.mushroomSoup, DAILY_MENU[0].price_minor]);
   });
 
   it('counts three dishes: one low, one sold out by stock', async () => {
