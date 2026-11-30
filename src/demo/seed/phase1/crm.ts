@@ -2,7 +2,7 @@
  * Demo seed for phase-1 workstream "crm" (docs/architecture/phase1.md 2.12).
  * Casa Demo's guest card: the features switched on, a six-stamp card with a
  * coffee as the reward, a handful of made-up members (fictional first names,
- * fictional numbers, never messaged: the demo sends nothing) linked to paid
+ * numbers one digit too short to be anybody's, never messaged: the demo sends nothing) linked to paid
  * visits from the demo history, their consent ledger, one full card with a
  * reward waiting, the three automations, one finished campaign with its
  * holdout arm and its blocked rows, a discount code, a low-rating alert and
@@ -15,14 +15,14 @@ import { asRestore } from '../util';
 
 /** Made-up members: first name (or none), a fictional number, language, marketing channels, visits. */
 const MEMBERS: { name: string | null; phone: string; lang: 'bs' | 'en' | 'ar'; wa: boolean; email: string | null; visits: number }[] = [
-  { name: 'Amina', phone: '+38761555101', lang: 'bs', wa: true, email: null, visits: 7 },
-  { name: 'Haris', phone: '+38762555102', lang: 'bs', wa: true, email: 'haris.demo@mail.example', visits: 5 },
-  { name: 'Lejla', phone: '+38761555103', lang: 'bs', wa: false, email: null, visits: 4 },
-  { name: 'Emir', phone: '+38763555104', lang: 'bs', wa: true, email: null, visits: 3 },
-  { name: 'Sara', phone: '+38761555105', lang: 'en', wa: true, email: 'sara.demo@mail.example', visits: 2 },
-  { name: null, phone: '+38766555106', lang: 'bs', wa: false, email: null, visits: 2 },
-  { name: 'Tarik', phone: '+38761555107', lang: 'bs', wa: true, email: null, visits: 1 },
-  { name: 'Yusuf', phone: '+38762555108', lang: 'ar', wa: false, email: null, visits: 1 },
+  { name: 'Amina', phone: '+3876055501', lang: 'bs', wa: true, email: null, visits: 7 },
+  { name: 'Haris', phone: '+3876055502', lang: 'bs', wa: true, email: 'haris.demo@mail.example', visits: 5 },
+  { name: 'Lejla', phone: '+3876055503', lang: 'bs', wa: false, email: null, visits: 4 },
+  { name: 'Emir', phone: '+3876055504', lang: 'bs', wa: true, email: null, visits: 3 },
+  { name: 'Sara', phone: '+3876055505', lang: 'en', wa: true, email: 'sara.demo@mail.example', visits: 2 },
+  { name: null, phone: '+3876055506', lang: 'bs', wa: false, email: null, visits: 2 },
+  { name: 'Tarik', phone: '+3876055507', lang: 'bs', wa: true, email: null, visits: 1 },
+  { name: 'Yusuf', phone: '+3876055508', lang: 'ar', wa: false, email: null, visits: 1 },
 ];
 
 const q = (s: string | null) => (s === null ? 'NULL' : `'${s.replace(/'/g, "''")}'`);
