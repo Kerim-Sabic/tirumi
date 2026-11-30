@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { AdminCard, AdminCardHeader, EmptyState } from '@/components/admin/AdminCard';
 import { downloadCsv, exportCsv, useConsumption, useFoodCost } from './api';
 import { errorText, periodRange, shareTone, type FoodCostDish, type PeriodId } from './model';
-import { Chip, ErrorNote, Fact, Pill, Rows } from './parts';
+import { Chip, ErrorNote, Fact, Rows, SharePill } from './parts';
 import { formatQuantity, money, UNIT_LABEL } from './units';
 import { cn } from '@/lib/utils';
 
@@ -29,22 +29,18 @@ export default function ReportsTab() {
   );
 }
 
-const TONE = { unknown: 'muted', good: 'ok', watch: 'low', high: 'out' } as const;
-
-function SharePill({ pct }: { pct: number | null }) {
-  const tone = shareTone(pct);
-  return tone === 'unknown' ? <Pill>No cost yet</Pill> : <Pill tone={TONE[tone]}>{pct}%</Pill>;
-}
+/** How many rows a long report shows before "Show all". */
+const TOP = 10;
 
 function FoodCost() {
   const [days, setDays] = React.useState(28);
-  const [byShare, setByShare] = React.useState(false);
+  const [all, setAll] = React.useState(false);
   const report = useFoodCost(days);
   const r = report.data;
-  const dishes = React.useMemo(() => {
-    const list = r?.dishes ?? [];
-    return byShare ? [...list].filter((d) => d.cost_pct !== null).sort((a, b) => (b.cost_pct ?? 0) - (a.cost_pct ?? 0)) : list;
-  }, [r, byShare]);
+  // The dishes that cost the most of their price first: those are the ones to look at.
+  const ranked = React.useMemo(() => [...(r?.dishes ?? [])].filter((d) => d.cost_pct !== null).sort((x, y) => (y.cost_pct ?? 0) - (x.cost_pct ?? 0)), [r]);
+  const dishes = all ? ranked : ranked.slice(0, TOP);
+  const uncosted = (r?.dishes ?? []).length - ranked.length;
 
   return (
     <section aria-labelledby="rep-food-cost">
@@ -83,12 +79,19 @@ function FoodCost() {
           </AdminCard>
 
           <AdminCard aria-labelledby="rep-dishes">
-            <AdminCardHeader icon={BarChart3} titleId="rep-dishes" title="By dish"
-              action={<Chip on={byShare} onClick={() => setByShare(!byShare)}>Highest share first</Chip>} />
-            {dishes.length === 0 ? <EmptyState icon={BarChart3} title="No dish has a cost yet." hint="Write a recipe for a dish, or type its food cost in the dish editor." className="pb-8" /> : (
-              <ul className="border-t border-border/70" data-testid="food-cost-dishes">
-                {dishes.map((d) => <DishLine key={d.menu_item_id} d={d} />)}
-              </ul>
+            <AdminCardHeader icon={BarChart3} titleId="rep-dishes" title="By dish" description="The dishes that cost you the most of their price come first." />
+            {ranked.length === 0 ? <EmptyState icon={BarChart3} title="No dish has a cost yet." hint="Write a recipe for a dish, or type its food cost in the dish editor." className="pb-8" /> : (
+              <>
+                <ul className="border-t border-border/70" data-testid="food-cost-dishes">
+                  {dishes.map((d) => <DishLine key={d.menu_item_id} d={d} />)}
+                </ul>
+                {(ranked.length > TOP || uncosted > 0) && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 px-5 py-3 sm:px-6">
+                    <p className="text-xs font-sans text-muted-foreground">{uncosted > 0 ? `${uncosted} dish${uncosted === 1 ? ' has' : 'es have'} no cost yet and ${uncosted === 1 ? 'is' : 'are'} left out.` : ''}</p>
+                    {ranked.length > TOP && <Button variant="outline" className="min-h-[44px]" onClick={() => setAll(!all)}>{all ? `Show the top ${TOP}` : `Show all ${ranked.length} dishes`}</Button>}
+                  </div>
+                )}
+              </>
             )}
           </AdminCard>
         </>
@@ -119,19 +122,21 @@ function Consumption() {
   const [period, setPeriod] = React.useState<PeriodId>('30');
   const range = React.useMemo(() => periodRange(period), [period]);
   const report = useConsumption(range.from, range.to);
-  const rows = report.data?.ingredients ?? [];
+  const [showAll, setShowAll] = React.useState(false);
+  const sorted = React.useMemo(() => [...(report.data?.ingredients ?? [])].sort((x, y) => y.actual_use_minor - x.actual_use_minor || x.name.localeCompare(y.name)), [report.data]);
+  const rows = showAll ? sorted : sorted.slice(0, TOP + 2);
   return (
     <section aria-labelledby="rep-use">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="rep-use" className="font-serif text-xl font-semibold">Used by ingredient</h2>
-          <p className="text-[13px] font-sans text-muted-foreground">What came in, what the recipes say sales used, what was written off, and what counts found.</p>
+          <p className="text-[13px] font-sans text-muted-foreground">What came in, what the recipes say sales used, what was written off, and what counts found. What was used for the most money comes first.</p>
         </div>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Period of the usage">
           {PERIODS.map((p) => <Chip key={p.id} on={period === p.id} onClick={() => setPeriod(p.id)}>{p.label}</Chip>)}
         </div>
       </div>
-      {report.isError ? <ErrorNote>Could not load the usage: {errorText(report.error)}</ErrorNote> : report.isLoading ? <Rows n={3} label="Loading the usage" /> : rows.length === 0 ? (
+      {report.isError ? <ErrorNote>Could not load the usage: {errorText(report.error)}</ErrorNote> : report.isLoading ? <Rows n={3} label="Loading the usage" /> : sorted.length === 0 ? (
         <AdminCard><EmptyState icon={BarChart3} title="Nothing moved in this period." hint="Deliveries, sales of dishes with a recipe, write-offs and counts all show here." className="py-10" /></AdminCard>
       ) : (
         <AdminCard>
@@ -148,12 +153,17 @@ function Consumption() {
                     <div><dt className="inline">Came in </dt><dd className="inline font-medium text-foreground">{formatQuantity(c.received)} {u}</dd></div>
                     <div><dt className="inline">Sales used </dt><dd className="inline font-medium text-foreground">{formatQuantity(c.used_by_sales)} {u}</dd></div>
                     <div><dt className="inline">Written off </dt><dd className="inline font-medium text-foreground">{formatQuantity(c.written_off)} {u}</dd></div>
-                    <div><dt className="inline">Counts found </dt><dd className={cn('inline font-medium', c.count_difference < 0 ? 'text-destructive-strong' : c.count_difference > 0 ? 'text-primary-strong' : 'text-foreground')}>{c.count_difference > 0 ? '+' : ''}{formatQuantity(c.count_difference)} {u}</dd></div>
+                    <div><dt className="inline">Counts found </dt><dd className={cn('inline font-medium', c.count_difference < 0 ? 'text-destructive-strong' : c.count_difference > 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-foreground')}>{c.count_difference > 0 ? '+' : ''}{formatQuantity(c.count_difference)} {u}</dd></div>
                   </dl>
                 </li>
               );
             })}
           </ul>
+          {sorted.length > TOP + 2 && (
+            <div className="flex justify-end border-t border-border/70 px-5 py-3 sm:px-6">
+              <Button variant="outline" className="min-h-[44px]" onClick={() => setShowAll(!showAll)}>{showAll ? `Show the top ${TOP + 2}` : `Show all ${sorted.length} ingredients`}</Button>
+            </div>
+          )}
         </AdminCard>
       )}
     </section>

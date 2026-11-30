@@ -82,3 +82,14 @@ export function minorToInput(minor: number | null | undefined): string {
   if (minor === null || minor === undefined) return '';
   return formatQuantity(minor / 100, 4);
 }
+
+/**
+ * A signed quantity for a stock card: a kilogram or litre under one is said in grams or millilitres ("-9 g", not
+ * "-0.009 kg"), anything else in its own unit.
+ */
+export function niceQuantity(quantity: number, unit: Unit): string {
+  const sign = quantity > 0 ? '+' : quantity < 0 ? '-' : '';
+  const abs = Math.abs(quantity);
+  if ((unit === 'kg' || unit === 'l') && abs > 0 && abs < 1) return `${sign}${formatQuantity(abs * 1000, 1)} ${unit === 'kg' ? 'g' : 'ml'}`;
+  return `${sign}${formatQuantity(abs)} ${UNIT_LABEL[unit]}`;
+}

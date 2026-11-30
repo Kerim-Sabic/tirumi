@@ -9,6 +9,7 @@ import { AlertCircle, Loader2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import { shareTone } from './model';
 
 export const INPUT = 'h-11 text-base md:h-10 md:text-sm';
 export const SELECT = 'h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-10 md:text-sm';
@@ -49,9 +50,10 @@ export const Chip = ({ on, onClick, children, className }: { on: boolean; onClic
   </button>
 );
 
-type PillTone = 'ok' | 'low' | 'out' | 'muted' | 'info';
+type PillTone = 'ok' | 'good' | 'low' | 'out' | 'muted' | 'info';
 const PILL: Record<PillTone, string> = {
   ok: 'bg-primary/10 text-primary-strong',
+  good: 'bg-emerald-600/10 text-emerald-700 dark:text-emerald-400',
   low: 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
   out: 'bg-destructive/10 text-destructive-strong',
   muted: 'bg-muted text-muted-foreground',
@@ -62,6 +64,14 @@ const PILL: Record<PillTone, string> = {
 export const Pill = ({ tone = 'muted', children, className }: { tone?: PillTone; children: React.ReactNode; className?: string }) => (
   <span className={cn('inline-flex shrink-0 items-center rounded-full px-2 py-px text-[11px] font-sans font-semibold leading-[18px]', PILL[tone], className)}>{children}</span>
 );
+
+/** A food cost share as a pill: the number, and in words (for a screen reader) where it stands. */
+export const SharePill = ({ pct }: { pct: number | null }) => {
+  const tone = shareTone(pct);
+  if (tone === 'unknown') return <Pill>No cost yet</Pill>;
+  const word = tone === 'good' ? 'on target' : tone === 'watch' ? 'watch it' : 'high';
+  return <Pill tone={tone === 'good' ? 'good' : tone === 'watch' ? 'low' : 'out'}>{pct}%<span className="sr-only"> of the price, {word}</span></Pill>;
+};
 
 /** One fact in a row of them under a page's title. */
 export const Fact = ({ children, tone = 'muted' }: { children: React.ReactNode; tone?: 'muted' | 'low' | 'out' | 'ok' }) => (

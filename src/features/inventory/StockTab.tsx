@@ -19,7 +19,7 @@ import {
 import { Busy, Chip, ErrorNote, Fact, Field, FooterButtons, FormDialog, Pill, Rows } from './parts';
 import { useIntent } from './intent';
 import { IngredientSelect, UnitSelect } from './pickers';
-import { formatQuantity, money, parseNumber, unitCost, withUnit, type Unit } from './units';
+import { formatQuantity, money, niceQuantity, parseNumber, unitCost, withUnit, type Unit } from './units';
 import type { InventoryTab } from './tabs';
 
 export default function StockTab({ onOpen }: { onOpen: (tab: InventoryTab) => void }) {
@@ -136,8 +136,8 @@ function StockRow({ ingredient: i, onCard, onWriteOff }: { ingredient: Ingredien
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 lg:justify-end">
         <p className="min-w-[7rem] tabular-nums">
-          <span className={cn('block text-base font-sans font-semibold', i.negative && 'text-destructive-strong')}>{withUnit(i.on_hand, i.unit)}</span>
-          <span className="block text-xs font-sans text-muted-foreground">{i.low_threshold !== null ? `low at ${withUnit(i.low_threshold, i.unit)}` : money(i.value_minor)}</span>
+          <span className={cn('block text-base font-sans font-semibold', i.negative && 'text-destructive-strong')}>{withUnit(i.on_hand, i.unit, 2)}</span>
+          <span className="block text-xs font-sans text-muted-foreground">{i.low_threshold !== null ? `low at ${withUnit(i.low_threshold, i.unit, 2)}` : money(i.value_minor)}</span>
         </p>
         <div className="flex gap-2">
           <Button variant="outline" className="min-h-[44px] gap-1.5 px-3" onClick={onCard} aria-label={`Stock card of ${i.name}`}><History className="h-4 w-4" aria-hidden />Card</Button>
@@ -198,10 +198,8 @@ function StockCardDialog({ ingredient, onClose }: { ingredient: Ingredient | nul
                         </p>
                       </div>
                       <div className="shrink-0 text-end tabular-nums">
-                        <p className={cn('text-sm font-sans font-semibold', m.quantity < 0 ? 'text-destructive-strong' : 'text-primary-strong')}>
-                          {m.quantity > 0 ? '+' : ''}{formatQuantity(m.quantity)} {unit === 'piece' ? 'pcs' : unit}
-                        </p>
-                        <p className="text-xs font-sans text-muted-foreground">left {formatQuantity(m.balance)}</p>
+                        <p className={cn('text-sm font-sans font-semibold', m.quantity < 0 ? 'text-destructive-strong' : 'text-emerald-700 dark:text-emerald-400')}>{niceQuantity(m.quantity, unit)}</p>
+                        <p className="text-xs font-sans text-muted-foreground">left {formatQuantity(m.balance)} {unit === 'piece' ? 'pcs' : unit}</p>
                       </div>
                     </li>
                   ))}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  convert, formatQuantity, isUnit, minorToInput, money, parseMoneyToMinor, parseNumber, roundMinor, sameKind, unitCost, unitFactor, unitKind, unitsOfKind, withUnit,
+  convert, formatQuantity, isUnit, minorToInput, money, niceQuantity, parseMoneyToMinor, parseNumber, roundMinor, sameKind, unitCost, unitFactor, unitKind, unitsOfKind, withUnit,
 } from './units';
 import {
   costShare, countSummary, createIntent, differenceWords, errorText, goodsDraftErrors, goodsDraftTotals, hasGoodsErrors, ingredientErrors, ingredientPayload,
@@ -65,6 +65,16 @@ describe('units', () => {
     expect(unitCost(85)).toMatch(/0\.85/);
     expect(unitCost(0.6)).toMatch(/0\.006/);
     expect(unitCost(0)).toMatch(/0\.00/);
+  });
+
+  it('says a small movement of a kilogram or litre in grams or millilitres, with its sign', () => {
+    expect(niceQuantity(-0.009, 'kg')).toBe('-9 g');
+    expect(niceQuantity(-0.1525, 'l')).toBe('-152.5 ml');
+    expect(niceQuantity(8, 'kg')).toBe('+8 kg');
+    expect(niceQuantity(-2, 'piece')).toBe('-2 pcs');
+    expect(niceQuantity(0.4, 'g')).toBe('+0.4 g');
+    expect(niceQuantity(0, 'kg')).toBe('0 kg');
+    expect(niceQuantity(-1.5, 'l')).toBe('-1.5 l');
   });
 
   it('reads and writes the money a person types, in KM, as minor units', () => {

@@ -17,9 +17,9 @@ import {
   saveOptionRecipe as saveOptionRecipeCall, saveRecipe as saveRecipeCall, useDishOptions, useIngredients, useInventoryWrite, useRecipe, useRecipes, type DishOption,
 } from './api';
 import {
-  errorText, fold, lineCostMinor, recipeCostMinor, shareTone, type Ingredient, type RecipeDish, type RecipeLine,
+  errorText, fold, lineCostMinor, recipeCostMinor, type Ingredient, type RecipeDish, type RecipeLine,
 } from './model';
-import { Busy, Chip, ErrorNote, Fact, Field, FooterButtons, FormDialog, INPUT, Pill, Rows, SELECT } from './parts';
+import { Busy, Chip, ErrorNote, Fact, Field, FooterButtons, FormDialog, INPUT, Pill, Rows, SELECT, SharePill } from './parts';
 import { useIntent } from './intent';
 import { IngredientSelect, UnitSelect } from './pickers';
 import { formatQuantity, money, parseNumber, unitCost, withUnit, type Unit } from './units';
@@ -118,12 +118,6 @@ export default function RecipesTab() {
   );
 }
 
-function CostPill({ pct }: { pct: number | null }) {
-  const tone = shareTone(pct);
-  if (tone === 'unknown') return <Pill>No cost yet</Pill>;
-  return <Pill tone={tone === 'good' ? 'ok' : tone === 'watch' ? 'low' : 'out'}>{pct}% of the price</Pill>;
-}
-
 function DishRow({ dish: d, onOpen }: { dish: RecipeDish; onOpen: () => void }) {
   return (
     <li data-recipe-row={d.name}>
@@ -138,7 +132,7 @@ function DishRow({ dish: d, onOpen }: { dish: RecipeDish; onOpen: () => void }) 
             {money(Math.round(d.price * 100))}{d.food_cost !== null ? ` · costs ${money(Math.round(d.food_cost * 100))}${d.food_cost_source === 'recipe' ? ' from the recipe' : ', typed by hand'}` : ''}
           </span>
         </span>
-        <CostPill pct={d.cost_pct} />
+        <SharePill pct={d.cost_pct} />
         <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
       </button>
     </li>
@@ -239,7 +233,7 @@ function RecipeDialog({ dish, onClose }: { dish: RecipeDish | null; onClose: () 
             </p>
             <p className="mt-0.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground">
               <span>Price {money(Math.round((dish?.price ?? 0) * 100))}, {money(Math.round((dish?.net_price ?? 0) * 100))} without VAT</span>
-              {share !== null && <CostPill pct={share} />}
+              {share !== null && <SharePill pct={share} />}
             </p>
           </div>
 

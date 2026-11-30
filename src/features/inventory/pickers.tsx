@@ -1,6 +1,6 @@
 /** Pickers the inventory forms share: an ingredient from the list, and a unit of the ingredient's own kind. */
 import type { Ingredient } from './model';
-import { UNIT_NAME, unitsOfKind, type Unit } from './units';
+import { UNIT_LABEL, unitsOfKind, type Unit } from './units';
 import { SELECT } from './parts';
 import { cn } from '@/lib/utils';
 
@@ -37,7 +37,7 @@ export function UnitSelect({ id, ingredientUnit, value, onChange, label, classNa
   const options: Unit[] = ingredientUnit ? unitsOfKind(ingredientUnit) : ['g', 'kg', 'ml', 'l', 'piece'];
   return (
     <select id={id} aria-label={label} className={cn(SELECT, className)} value={value} onChange={(e) => onChange(e.target.value as Unit)}>
-      {options.map((u) => <option key={u} value={u}>{UNIT_NAME[u]}</option>)}
+      {options.map((u) => <option key={u} value={u}>{UNIT_LABEL[u]}</option>)}
     </select>
   );
 }

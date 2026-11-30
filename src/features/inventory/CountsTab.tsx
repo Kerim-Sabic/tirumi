@@ -85,7 +85,7 @@ export default function CountsTab() {
                             {c.status === 'posted' && (
                               <span className="shrink-0 text-end text-xs font-sans tabular-nums">
                                 <span className={cn('block font-semibold', (c.shortage_minor ?? 0) > 0 ? 'text-destructive-strong' : 'text-muted-foreground')}>Short {money(c.shortage_minor ?? 0)}</span>
-                                <span className={cn('block', (c.surplus_minor ?? 0) > 0 ? 'text-primary-strong' : 'text-muted-foreground')}>Over {money(c.surplus_minor ?? 0)}</span>
+                                <span className={cn('block', (c.surplus_minor ?? 0) > 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground')}>Over {money(c.surplus_minor ?? 0)}</span>
                               </span>
                             )}
                           </button>
@@ -291,11 +291,13 @@ function EntryDialog({ countId, onClose }: { countId: string | null; onClose: ()
               <span className="font-semibold text-foreground">{counted} of {total} counted</span>
               {' · '}{saveState === 'saving' ? 'Saving…' : saveState === 'failed' ? 'Not saved yet' : dirty.size > 0 ? 'Changes not saved yet' : saveState === 'saved' ? 'Saved' : 'Nothing typed yet'}
             </p>
-            <FooterButtons error={error ?? (saveState === 'failed' ? `Not saved: ${saveError}` : null)}>
-              <Button variant="ghost" className="min-h-[44px] text-muted-foreground sm:me-auto" onClick={() => setCancelling(true)} disabled={pending}>Cancel this count</Button>
-              <Button variant="outline" className="min-h-[44px]" onClick={() => { void flush(); onClose(); }}>Save and close</Button>
-              <Button className="min-h-[44px] sm:min-w-[160px]" onClick={() => { void goReview(); }} disabled={pending || counted === 0}>Review and post</Button>
-            </FooterButtons>
+            {(error ?? (saveState === 'failed' ? `Not saved: ${saveError}` : null)) && <ErrorNote className="w-full">{error ?? `Not saved: ${saveError}`}</ErrorNote>}
+            {/* The main button full width on a phone, the two others side by side under it. */}
+            <div className="flex w-full flex-wrap gap-2 sm:justify-end">
+              <Button className="min-h-[44px] w-full sm:order-last sm:w-auto sm:min-w-[160px]" onClick={() => { void goReview(); }} disabled={pending || counted === 0}>Review and post</Button>
+              <Button variant="outline" className="min-h-[44px] flex-1 sm:flex-none" onClick={() => { void flush(); onClose(); }}>Save and close</Button>
+              <Button variant="ghost" className="min-h-[44px] flex-1 text-muted-foreground sm:me-auto sm:flex-none" onClick={() => setCancelling(true)} disabled={pending}>Cancel the count</Button>
+            </div>
           </>
         ) : (
           <FooterButtons error={error}>
@@ -326,7 +328,7 @@ function EntryDialog({ countId, onClose }: { countId: string | null; onClose: ()
           <div className="space-y-5 px-5 pb-8 pt-5" data-testid="count-review">
             <div className="grid grid-cols-2 gap-3 text-sm font-sans">
               <div className="rounded-xl bg-destructive/[0.07] px-4 py-3"><p className="text-xs text-muted-foreground">Short (manjak)</p><p className="text-lg font-semibold tabular-nums text-destructive-strong">{money(summary.shortage)}</p></div>
-              <div className="rounded-xl bg-primary/[0.07] px-4 py-3"><p className="text-xs text-muted-foreground">Over (višak)</p><p className="text-lg font-semibold tabular-nums text-primary-strong">{money(summary.surplus)}</p></div>
+              <div className="rounded-xl bg-emerald-600/10 px-4 py-3"><p className="text-xs text-muted-foreground">Over (višak)</p><p className="text-lg font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">{money(summary.surplus)}</p></div>
             </div>
             <ul data-testid="count-review-lines" className="divide-y divide-border/70 rounded-xl border border-border/70">
               {serverCounted.map((l) => (
@@ -336,7 +338,7 @@ function EntryDialog({ countId, onClose }: { countId: string | null; onClose: ()
                     <p className="text-xs font-sans tabular-nums text-muted-foreground">Books {withUnit(l.expected, l.unit)} · counted {withUnit(l.counted, l.unit)}</p>
                   </div>
                   <div className="shrink-0 text-end tabular-nums">
-                    <p className={cn('text-sm font-sans font-semibold', (l.difference ?? 0) < -0.00001 ? 'text-destructive-strong' : (l.difference ?? 0) > 0.00001 ? 'text-primary-strong' : 'text-muted-foreground')}>{differenceWords(l.difference, l.unit)}</p>
+                    <p className={cn('text-sm font-sans font-semibold', (l.difference ?? 0) < -0.00001 ? 'text-destructive-strong' : (l.difference ?? 0) > 0.00001 ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground')}>{differenceWords(l.difference, l.unit)}</p>
                     {!!l.difference_minor && <p className="text-xs font-sans text-muted-foreground">{money(l.difference_minor)}</p>}
                   </div>
                 </li>
@@ -404,7 +406,7 @@ function EntryRow({ view, onEdit, onLeave }: {
         </div>
       </div>
       {invalid ? <p role="alert" className="mt-1 text-xs font-sans font-medium text-destructive">Enter a number, like 4 or 4,5.</p>
-        : difference !== null && <p className={cn('mt-1 text-xs font-sans font-medium', difference < -0.00001 ? 'text-destructive-strong' : difference > 0.00001 ? 'text-primary-strong' : 'text-muted-foreground')}>{differenceWords(difference, l.unit)}</p>}
+        : difference !== null && <p className={cn('mt-1 text-xs font-sans font-medium', difference < -0.00001 ? 'text-destructive-strong' : difference > 0.00001 ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground')}>{differenceWords(difference, l.unit)}</p>}
     </li>
   );
 }
@@ -443,7 +445,7 @@ function PostedDialog({ countId, onClose }: { countId: string | null; onClose: (
           <>
             <div className="grid grid-cols-2 gap-3 text-sm font-sans">
               <div className="rounded-xl bg-destructive/[0.07] px-4 py-3"><p className="text-xs text-muted-foreground">Short (manjak)</p><p className="text-lg font-semibold tabular-nums text-destructive-strong">{money(data?.shortage_minor ?? 0)}</p></div>
-              <div className="rounded-xl bg-primary/[0.07] px-4 py-3"><p className="text-xs text-muted-foreground">Over (višak)</p><p className="text-lg font-semibold tabular-nums text-primary-strong">{money(data?.surplus_minor ?? 0)}</p></div>
+              <div className="rounded-xl bg-emerald-600/10 px-4 py-3"><p className="text-xs text-muted-foreground">Over (višak)</p><p className="text-lg font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">{money(data?.surplus_minor ?? 0)}</p></div>
             </div>
             <ul data-testid="posted-count-lines" className="divide-y divide-border/70 rounded-xl border border-border/70">
               {counted.map((l) => (
@@ -453,7 +455,7 @@ function PostedDialog({ countId, onClose }: { countId: string | null; onClose: (
                     <p className="text-xs font-sans tabular-nums text-muted-foreground">Books {withUnit(l.expected, l.unit)} · counted {withUnit(l.counted, l.unit)}</p>
                   </div>
                   <div className="shrink-0 text-end tabular-nums">
-                    <p className={cn('text-sm font-sans font-semibold', (l.difference ?? 0) < 0 ? 'text-destructive-strong' : (l.difference ?? 0) > 0 ? 'text-primary-strong' : 'text-muted-foreground')}>{differenceWords(l.difference, l.unit)}</p>
+                    <p className={cn('text-sm font-sans font-semibold', (l.difference ?? 0) < 0 ? 'text-destructive-strong' : (l.difference ?? 0) > 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground')}>{differenceWords(l.difference, l.unit)}</p>
                     {!!l.difference_minor && <p className="text-xs font-sans text-muted-foreground">{money(l.difference_minor)}</p>}
                   </div>
                 </li>
