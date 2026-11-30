@@ -50,7 +50,7 @@ BEGIN
                         WHERE s.venue_id = v_venue AND s.opened_at > v_since AND o.status <> 'cancelled'),
     'member_checks_last_30', (SELECT count(DISTINCT s.id) FROM public.table_sessions s JOIN public.orders o ON o.table_session_id = s.id
                                WHERE s.venue_id = v_venue AND s.opened_at > v_since AND o.status <> 'cancelled' AND s.crm_guest_id IS NOT NULL),
-    'consent', (SELECT jsonb_object_agg(ch, n) FROM (
+    'consent', (SELECT COALESCE(jsonb_object_agg(ch, n), '{}'::jsonb) FROM (
                   SELECT ch, count(*) FILTER (WHERE public.crm_consent_now(g.id, ch, 'marketing')) AS n
                     FROM public.crm_guests g CROSS JOIN (VALUES ('whatsapp'), ('email')) c(ch)
                    WHERE g.venue_id = v_venue AND g.status = 'active' GROUP BY ch) x),

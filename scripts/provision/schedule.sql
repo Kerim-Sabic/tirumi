@@ -15,5 +15,6 @@ BEGIN
   PERFORM cron.schedule('tirumi-reco-measuring', '*/15 * * * *', 'SELECT public.run_scheduled_reco_measuring()');
   PERFORM cron.schedule('tirumi-idempotency-purge', '45 2 * * *', 'SELECT public.idem_purge()');
   PERFORM cron.schedule('tirumi-stock-reset', '*/10 * * * *', 'SELECT public.stock_daily_reset()');
+  PERFORM cron.schedule('tirumi-crm', '*/5 * * * *', 'SELECT public.run_scheduled_crm()');
 END
 $schedule$;

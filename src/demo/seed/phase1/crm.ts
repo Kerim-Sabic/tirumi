@@ -100,15 +100,16 @@ BEGIN
 
     -- Their visits: paid checks from the demo history, one per day at most.
     n := 0;
-    v_first := true;
-    FOR s IN SELECT DISTINCT ON (ts.closed_at::date) ts.id, ts.closed_at,
+    v_first := true;  -- the head start goes with the earliest of the visits picked
+    -- The most recent ones, so the owner's 30-day figures have members in them.
+    FOR s IN SELECT * FROM (SELECT DISTINCT ON (ts.closed_at::date) ts.id, ts.closed_at,
                     (SELECT COALESCE(sum(o.total_minor), 0) FROM public.orders o WHERE o.table_session_id = ts.id AND o.status <> 'cancelled') AS total
                FROM public.table_sessions ts
               WHERE ts.venue_id = v_venue AND NOT ts.is_active AND ts.crm_guest_id IS NULL AND ts.closed_at IS NOT NULL
                 AND EXISTS (SELECT 1 FROM public.orders o WHERE o.table_session_id = ts.id AND o.payment_status = 'paid')
                 AND ts.closed_at > v_now - interval '45 days'
                 AND abs(hashtext(ts.id::text || m.phone)) % 5 = 0
-              ORDER BY ts.closed_at::date, ts.closed_at LOOP
+              ORDER BY ts.closed_at::date, ts.closed_at) recent ORDER BY recent.closed_at DESC LOOP
       EXIT WHEN n >= m.visits;
       UPDATE public.table_sessions SET crm_guest_id = g WHERE id = s.id;
       INSERT INTO public.crm_visits(guest_id, venue_id, check_id, first_paid_at, total_minor, qualifying, stamp_status)
