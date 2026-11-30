@@ -1,0 +1,6 @@
+# Local to one venue's machine: never committed.
+agent.config.json
+*.token
+*.apikey
+*.secret
+journal/
