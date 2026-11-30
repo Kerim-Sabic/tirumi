@@ -221,6 +221,8 @@ export interface DailyMenuDraft {
   title_bs: string;
   title_ar: string;
   note: string;
+  note_bs: string;
+  note_ar: string;
   /** The dishes in order; a price kept from before travels with its dish (this editor sets none). */
   entries: { menu_item_id: string; price_override_minor: number | null }[];
 }
@@ -231,19 +233,23 @@ interface DailyMenuLike {
   title_bs: string | null;
   title_ar: string | null;
   note: string | null;
+  note_bs?: string | null;
+  note_ar?: string | null;
   entries: { menu_item_id: string; sort_order: number; price_override_minor?: number | null }[];
 }
 
 export const DEFAULT_DAILY_TITLE = { title: 'Daily menu', title_bs: 'Dnevni meni', title_ar: 'قائمة اليوم' } as const;
 
 export function dailyDraftFrom(menu: DailyMenuLike | null | undefined, day: string): DailyMenuDraft {
-  if (!menu) return { day, ...DEFAULT_DAILY_TITLE, note: '', entries: [] };
+  if (!menu) return { day, ...DEFAULT_DAILY_TITLE, note: '', note_bs: '', note_ar: '', entries: [] };
   return {
     day: menu.day,
     title: menu.title,
     title_bs: menu.title_bs ?? '',
     title_ar: menu.title_ar ?? '',
     note: menu.note ?? '',
+    note_bs: menu.note_bs ?? '',
+    note_ar: menu.note_ar ?? '',
     entries: [...menu.entries].sort((a, b) => a.sort_order - b.sort_order)
       .map((e) => ({ menu_item_id: e.menu_item_id, price_override_minor: e.price_override_minor ?? null })),
   };
@@ -257,6 +263,8 @@ export function dailyDraftToInput(d: DailyMenuDraft, published?: boolean): Daily
     title_bs: d.title_bs.trim() || null,
     title_ar: d.title_ar.trim() || null,
     note: d.note.trim() || null,
+    note_bs: d.note_bs.trim() || null,
+    note_ar: d.note_ar.trim() || null,
     ...(published === undefined ? {} : { published }),
     entries: d.entries.map((e, i) => ({
       menu_item_id: e.menu_item_id, sort_order: i + 1,
@@ -265,7 +273,7 @@ export function dailyDraftToInput(d: DailyMenuDraft, published?: boolean): Daily
   };
 }
 
-export type DailyMenuField = 'title' | 'title_bs' | 'title_ar' | 'note' | 'entries' | 'day';
+export type DailyMenuField = 'title' | 'title_bs' | 'title_ar' | 'note' | 'note_bs' | 'note_ar' | 'entries' | 'day';
 
 /** What stops the draft being saved (or, with `publishing`, published), in plain words. */
 export function dailyDraftErrors(d: DailyMenuDraft, publishing = false): Partial<Record<DailyMenuField, string>> {
@@ -276,6 +284,8 @@ export function dailyDraftErrors(d: DailyMenuDraft, publishing = false): Partial
   if (d.title_bs.trim().length > 80) out.title_bs = 'Keep the title to 80 characters.';
   if (d.title_ar.trim().length > 80) out.title_ar = 'Keep the title to 80 characters.';
   if (d.note.trim().length > 500) out.note = `Keep the note to 500 characters (it has ${d.note.trim().length}).`;
+  if (d.note_bs.trim().length > 500) out.note_bs = `Keep the note to 500 characters (it has ${d.note_bs.trim().length}).`;
+  if (d.note_ar.trim().length > 500) out.note_ar = `Keep the note to 500 characters (it has ${d.note_ar.trim().length}).`;
   if (publishing && d.entries.length === 0) out.entries = 'Add at least one dish before you publish.';
   return out;
 }

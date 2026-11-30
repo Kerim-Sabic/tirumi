@@ -14,7 +14,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Textarea } from '@/components/ui/textarea';
 import { AdminPageHeader, AdminToolbar } from '@/components/admin/AdminPage';
 import { AdminCard, AdminCardContent, AdminCardHeader } from '@/components/admin/AdminCard';
 import { moneyKM } from '@/components/admin/admin-format';
@@ -90,9 +89,10 @@ export default function DailyMenuPage() {
     setTried(action);
     setServerError(null);
     const problems = dailyDraftErrors(draft, action === 'publish');
-    const first = (['title', 'title_bs', 'title_ar', 'note', 'entries'] as const).find((f) => problems[f]);
+    const first = (['title', 'title_bs', 'title_ar', 'note', 'note_bs', 'note_ar', 'entries'] as const).find((f) => problems[f]);
     if (first) {
-      document.getElementById(first === 'entries' ? 'daily-add-dishes' : first === 'note' ? 'daily-note' : `daily-title-${first === 'title' ? 'en' : first.slice(6)}`)?.focus();
+      const field = first === 'entries' ? 'daily-add-dishes' : `${first.startsWith('note') ? 'daily-note' : 'daily-title'}-${first === 'title' || first === 'note' ? 'en' : first.slice(-2)}`;
+      document.getElementById(field)?.focus();
       return;
     }
     const input = dailyDraftToInput(draft, action === 'unpublish' ? false : undefined);
@@ -195,19 +195,19 @@ export default function DailyMenuPage() {
                 placeholders={{ en: 'Daily menu', bs: 'Dnevni meni', ar: 'قائمة اليوم' }}
                 errors={{ en: errors.title, bs: errors.title_bs, ar: errors.title_ar }}
               />
-              <Field
-                label="Note (optional)"
-                htmlFor="daily-note"
-                error={errors.note}
-                errorId="daily-note-error"
-                help="One line under the title, for example “Soup, main and dessert, served all day.”"
-              >
-                <Textarea
-                  id="daily-note" value={draft.note} rows={2} maxLength={500} onChange={(e) => set('note', e.target.value)}
-                  aria-invalid={!!errors.note} aria-describedby={errors.note ? 'daily-note-error' : undefined}
-                  className="min-h-[64px] text-base md:text-sm"
-                />
-              </Field>
+              <ThreeLanguages
+                legend="Note (optional)"
+                idPrefix="daily-note"
+                values={{ en: draft.note, bs: draft.note_bs, ar: draft.note_ar }}
+                maxLength={500}
+                onChange={(lang, value) => set(lang === 'en' ? 'note' : lang === 'bs' ? 'note_bs' : 'note_ar', value)}
+                placeholders={{
+                  en: 'Soup, main and dessert, served all day.',
+                  bs: 'Juha, glavno jelo i desert, služi se cijeli dan.',
+                  ar: 'شوربة وطبق رئيسي وحلوى، تُقدَّم طوال اليوم.',
+                }}
+                errors={{ en: errors.note, bs: errors.note_bs, ar: errors.note_ar }}
+              />
             </AdminCardContent>
           </AdminCard>
 

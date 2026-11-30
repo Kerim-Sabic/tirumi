@@ -139,12 +139,12 @@ describe('the dish picker', () => {
 
 describe('the daily menu draft', () => {
   const row = {
-    day: '2026-12-02', title: 'Daily menu', title_bs: 'Dnevni meni', title_ar: null, note: null,
+    day: '2026-12-02', title: 'Daily menu', title_bs: 'Dnevni meni', title_ar: null, note: null, note_bs: 'Juha i glavno jelo', note_ar: null,
     entries: [{ menu_item_id: 'b', sort_order: 2, price_override_minor: 900 }, { menu_item_id: 'a', sort_order: 1, price_override_minor: null }],
   };
 
   it('starts a new day with the usual titles and no dishes', () => {
-    expect(dailyDraftFrom(null, '2026-12-03')).toEqual({ day: '2026-12-03', title: 'Daily menu', title_bs: 'Dnevni meni', title_ar: 'قائمة اليوم', note: '', entries: [] });
+    expect(dailyDraftFrom(null, '2026-12-03')).toEqual({ day: '2026-12-03', title: 'Daily menu', title_bs: 'Dnevni meni', title_ar: 'قائمة اليوم', note: '', note_bs: '', note_ar: '', entries: [] });
   });
 
   it('sends every field, the dishes numbered in order, and keeps a price set before', () => {
@@ -152,6 +152,7 @@ describe('the daily menu draft', () => {
     expect(d.entries.map((e) => e.menu_item_id)).toEqual(['a', 'b']);
     expect(dailyDraftToInput({ ...d, note: '  Soup and a main  ' })).toEqual({
       day: '2026-12-02', title: 'Daily menu', title_bs: 'Dnevni meni', title_ar: null, note: 'Soup and a main',
+      note_bs: 'Juha i glavno jelo', note_ar: null,
       entries: [{ menu_item_id: 'a', sort_order: 1 }, { menu_item_id: 'b', sort_order: 2, price_override_minor: 900 }],
     });
     expect(dailyDraftToInput(d, false).published).toBe(false);
@@ -165,6 +166,7 @@ describe('the daily menu draft', () => {
     const long = dailyDraftErrors({ ...d, title: ' ', note: 'n'.repeat(501), title_ar: 'a'.repeat(81) });
     expect(long.title).toMatch(/title in English/);
     expect(long.note).toMatch(/500 characters \(it has 501\)/);
+    expect(dailyDraftErrors({ ...d, note_ar: 'n'.repeat(501) }).note_ar).toMatch(/500 characters/);
     expect(long.title_ar).toMatch(/80 characters/);
     expect(dailyDraftErrors({ ...d, day: '' }).day).toBe('Choose a day.');
   });

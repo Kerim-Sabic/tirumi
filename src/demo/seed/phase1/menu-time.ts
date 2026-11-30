@@ -86,10 +86,12 @@ export async function seedMenuTime(db: SqlDb, _now: Date): Promise<void> {
   // Today's daily menu, one per business day (its id made from the day).
   await db.query(
     `WITH m AS (
-       INSERT INTO public.daily_menus(id, venue_id, day, title, title_bs, title_ar, note, published, published_at)
+       INSERT INTO public.daily_menus(id, venue_id, day, title, title_bs, title_ar, note, note_bs, note_ar, published, published_at)
        VALUES (md5('casa-demo:daily-menu:' || public.business_day(public.menu_time_now()))::uuid, $1::text::uuid,
                public.business_day(public.menu_time_now()), 'Daily menu', 'Dnevni meni', 'قائمة اليوم',
-               'Soup, main and dessert, served all day.', true, now())
+               'Soup, main and dessert, served all day.',
+               'Juha, glavno jelo i desert, služi se cijeli dan.',
+               'شوربة وطبق رئيسي وحلوى، تُقدَّم طوال اليوم.', true, now())
        ON CONFLICT (venue_id, day) DO NOTHING
        RETURNING id)
      INSERT INTO public.daily_menu_entries(daily_menu_id, menu_item_id, venue_id, sort_order)

@@ -102,6 +102,8 @@ CREATE TABLE public.daily_menus (
     title_bs text,
     title_ar text,
     note text,
+    note_bs text,
+    note_ar text,
     published boolean NOT NULL DEFAULT false,
     published_at timestamptz,
     updated_by uuid,
@@ -110,7 +112,8 @@ CREATE TABLE public.daily_menus (
     UNIQUE (venue_id, day),
     CONSTRAINT daily_menus_text_check CHECK (char_length(btrim(title)) BETWEEN 1 AND 80
       AND COALESCE(char_length(title_bs), 0) <= 80 AND COALESCE(char_length(title_ar), 0) <= 80
-      AND COALESCE(char_length(note), 0) <= 500)
+      AND COALESCE(char_length(note), 0) <= 500
+      AND COALESCE(char_length(note_bs), 0) <= 500 AND COALESCE(char_length(note_ar), 0) <= 500)
 );
 COMMENT ON TABLE public.daily_menus IS '"Dnevni meni": one per venue and business day. Published = on the guest menu and the website. Written by admin_save_daily_menu / admin_publish_daily_menu only.';
 
@@ -798,7 +801,8 @@ CREATE FUNCTION public.menu_time_daily_menu_json(_daily_menu_id uuid, _staff boo
     AS $$
   SELECT jsonb_build_object(
     'id', m.id, 'venue_id', m.venue_id, 'day', m.day, 'title', m.title, 'title_bs', m.title_bs, 'title_ar', m.title_ar,
-    'note', m.note, 'published', m.published, 'published_at', m.published_at,
+    'note', m.note, 'note_bs', m.note_bs, 'note_ar', m.note_ar,
+    'published', m.published, 'published_at', m.published_at,
     'currency', COALESCE((SELECT rs.currency FROM public.restaurant_settings rs WHERE rs.venue_id = m.venue_id), 'BAM'),
     'entries', COALESCE((
       SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
@@ -988,7 +992,7 @@ $$;
 
 /**
  * Creates or changes the daily menu of one day, with its dishes.
- * _menu: { day: 'YYYY-MM-DD' (default today's business day), title?, title_bs?, title_ar?, note?,
+ * _menu: { day: 'YYYY-MM-DD' (default today's business day), title?, title_bs?, title_ar?, note?, note_bs?, note_ar?,
  *          published?: boolean (default: unchanged, new = false),
  *          entries: [{ menu_item_id, price_override_minor?: int|null, sort_order?: int }] }
  * Returns the menu as staff see it (menu_time_daily_menu_json, with price_override_minor).
@@ -1047,9 +1051,10 @@ BEGIN
   v_published := COALESCE((_menu ->> 'published')::boolean, v_old.published, false);
 
   IF v_old.id IS NULL THEN
-    INSERT INTO public.daily_menus(venue_id, day, title, title_bs, title_ar, note, published, published_at, updated_by)
+    INSERT INTO public.daily_menus(venue_id, day, title, title_bs, title_ar, note, note_bs, note_ar, published, published_at, updated_by)
     VALUES (v_venue, v_day, COALESCE(NULLIF(btrim(_menu ->> 'title'), ''), 'Daily menu'),
             NULLIF(btrim(_menu ->> 'title_bs'), ''), NULLIF(btrim(_menu ->> 'title_ar'), ''), NULLIF(btrim(_menu ->> 'note'), ''),
+            NULLIF(btrim(_menu ->> 'note_bs'), ''), NULLIF(btrim(_menu ->> 'note_ar'), ''),
             v_published, CASE WHEN v_published THEN now() END, auth.uid())
     RETURNING id INTO v_id;
   ELSE
@@ -1059,6 +1064,8 @@ BEGIN
            title_bs = CASE WHEN _menu ? 'title_bs' THEN NULLIF(btrim(_menu ->> 'title_bs'), '') ELSE title_bs END,
            title_ar = CASE WHEN _menu ? 'title_ar' THEN NULLIF(btrim(_menu ->> 'title_ar'), '') ELSE title_ar END,
            note = CASE WHEN _menu ? 'note' THEN NULLIF(btrim(_menu ->> 'note'), '') ELSE note END,
+           note_bs = CASE WHEN _menu ? 'note_bs' THEN NULLIF(btrim(_menu ->> 'note_bs'), '') ELSE note_bs END,
+           note_ar = CASE WHEN _menu ? 'note_ar' THEN NULLIF(btrim(_menu ->> 'note_ar'), '') ELSE note_ar END,
            published = v_published,
            published_at = CASE WHEN v_published AND NOT published THEN now() WHEN v_published THEN published_at END,
            updated_by = auth.uid()
@@ -1258,7 +1265,7 @@ $$;
  *   dayparts: [{ id, name, name_bs, name_ar, days_of_week, starts_at, ends_at, priority,
  *                on_now, current_ends_at, next_starts_at, item_ids }],   -- active ones; [] when dayparts are off
  *   items: [menu_time_item_state() of every dish D affects: on a daypart, counted, sold out until, switched off, on the daily menu],
- *   daily_menu: { id, day, title, title_bs, title_ar, note, currency,
+ *   daily_menu: { id, day, title, title_bs, title_ar, note, note_bs, note_ar, currency,
  *                 entries: [{ menu_item_id, sort_order, name…, price_minor }] } | null }
  * price_minor is what the guest is charged; the override is not shown (see the head of this file).
  */

@@ -94,6 +94,8 @@ export interface DailyMenu {
   title_bs: string | null;
   title_ar: string | null;
   note: string | null;
+  note_bs: string | null;
+  note_ar: string | null;
   published: boolean;
   published_at: string | null;
   currency: string;
@@ -175,6 +177,8 @@ export interface DailyMenuInput {
   title_bs?: string | null;
   title_ar?: string | null;
   note?: string | null;
+  note_bs?: string | null;
+  note_ar?: string | null;
   published?: boolean;
   entries?: { menu_item_id: string; price_override_minor?: number | null; sort_order?: number }[];
 }

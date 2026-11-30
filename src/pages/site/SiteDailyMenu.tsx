@@ -17,7 +17,7 @@ import { menuPath, type Venue } from '@/lib/venues';
 import { Container, SectionHeading } from '@/components/site/SiteSection';
 import Reveal from '@/components/site/Reveal';
 import { usePublicDailyMenu } from '@/features/menu-time/api';
-import { dailyMenuTitle } from '@/features/menu-time/guest';
+import { dailyMenuNote, dailyMenuTitle } from '@/features/menu-time/guest';
 import { mt } from '@/features/menu-time/strings';
 
 const SiteDailyMenu = ({ venue }: { venue: Venue }) => {
@@ -25,6 +25,7 @@ const SiteDailyMenu = ({ venue }: { venue: Venue }) => {
   const { data: menu } = usePublicDailyMenu(venue.slug);
   const entries = [...(menu?.entries ?? [])].sort((a, b) => a.sort_order - b.sort_order);
   if (!menu || entries.length === 0) return null;
+  const note = dailyMenuNote(menu, locale);
 
   return (
     <section id="daily-menu" aria-labelledby="daily-menu-title" data-daily-menu className="scroll-mt-20 py-20 sm:py-28 lg:py-32">
@@ -37,8 +38,8 @@ const SiteDailyMenu = ({ venue }: { venue: Venue }) => {
           className="max-w-[40rem]"
         />
         {/* The restaurant's note, in whatever language it was written in: its own direction (SectionHeading's lead has none). */}
-        {menu.note && (
-          <p dir="auto" className="mx-auto mt-4 max-w-[36rem] text-center text-[16px] leading-[1.7] text-ls-grey sm:text-[17px]">{menu.note}</p>
+        {note && (
+          <p dir="auto" className="mx-auto mt-4 max-w-[36rem] text-center text-[16px] leading-[1.7] text-ls-grey sm:text-[17px]">{note}</p>
         )}
         <Reveal delay={0.08}>
           <ul className="mt-12 divide-y divide-ls-forest/10 border-y border-ls-forest/10">

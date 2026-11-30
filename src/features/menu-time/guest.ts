@@ -102,6 +102,12 @@ export function nextRefreshDelay(state: MenuTimeState | null | undefined, now: D
 }
 
 /** The published daily menu's title in `locale`, else its English title, else "Daily menu". */
+/** The restaurant's note in the guest's language, else the English one (as the title). */
+export function dailyMenuNote(menu: { note: string | null; note_bs?: string | null; note_ar?: string | null }, locale: Locale): string | null {
+  const own = locale === 'bs' ? menu.note_bs : locale === 'ar' ? menu.note_ar : null;
+  return own?.trim() || menu.note?.trim() || null;
+}
+
 export function dailyMenuTitle(menu: { title: string | null; title_bs?: string | null; title_ar?: string | null }, locale: Locale): string {
   const own = locale === 'bs' ? menu.title_bs : locale === 'ar' ? menu.title_ar : null;
   return own?.trim() || menu.title?.trim() || mt('daily_menu', locale);

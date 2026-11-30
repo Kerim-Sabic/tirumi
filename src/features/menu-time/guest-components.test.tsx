@@ -26,7 +26,7 @@ const at = (local: string) => new Date(`2026-12-04T${local}+01:00`);
 
 const daily: DailyMenu = {
   id: 'm', venue_id: 'v', day: '2026-12-04', title: 'Daily menu', title_bs: 'Dnevni meni', title_ar: 'قائمة اليوم',
-  note: 'Soup, main and dessert, served all day.', published: true, published_at: null, currency: 'BAM',
+  note: 'Soup, main and dessert, served all day.', note_bs: 'Juha, glavno jelo i desert.', note_ar: null, published: true, published_at: null, currency: 'BAM',
   entries: [
     { menu_item_id: 'risotto', sort_order: 2, name: 'Pesto risotto', name_bs: 'Rižoto s pestom', price_minor: 1650 },
     { menu_item_id: 'soup', sort_order: 1, name: 'Mushroom soup', name_bs: 'Čorba od gljiva', description: 'Wild mushrooms, cream', price_minor: 750 },
@@ -114,6 +114,18 @@ describe('DailyMenuSection (guest menu home)', () => {
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 'soup' }));
   });
 
+  it('shows the note in the guest\'s language, and the English one when that is missing', async () => {
+    rpc.mockResolvedValue({ data: state(), error: null });
+    useLanguageStore.getState().setLocale('bs');
+    const { unmount } = render(<DailyMenuSection onOpen={vi.fn()} />, { wrapper: wrapper() });
+    expect(await screen.findByText('Juha, glavno jelo i desert.')).toBeTruthy();
+    unmount();
+    useLanguageStore.getState().setLocale('ar');
+    render(<DailyMenuSection onOpen={vi.fn()} />, { wrapper: wrapper() });
+    expect(await screen.findByText('Soup, main and dessert, served all day.')).toBeTruthy();
+    useLanguageStore.getState().setLocale('en');
+  });
+
   it('marks a sold-out dish with the menu\'s own label, in Bosnian', async () => {
     useLanguageStore.getState().setLocale('bs');
     rpc.mockResolvedValue({
@@ -154,6 +166,18 @@ describe('SiteDailyMenu (restaurant website)', () => {
     rpc.mockResolvedValue({ data: daily, error: null });
     render(<SiteDailyMenu venue={venue} />, { wrapper: wrapper('/') });
     expect(await screen.findByRole('heading', { name: 'قائمة اليوم' })).toBeTruthy();
+  });
+
+  it('shows the note in the page\'s language, and the English one when that is missing', async () => {
+    useLanguageStore.getState().setLocale('bs');
+    rpc.mockResolvedValue({ data: daily, error: null });
+    const { unmount } = render(<SiteDailyMenu venue={venue} />, { wrapper: wrapper('/') });
+    expect(await screen.findByText('Juha, glavno jelo i desert.')).toBeTruthy();
+    unmount();
+    useLanguageStore.getState().setLocale('ar');
+    render(<SiteDailyMenu venue={venue} />, { wrapper: wrapper('/') });
+    expect(await screen.findByText('Soup, main and dessert, served all day.')).toBeTruthy();
+    useLanguageStore.getState().setLocale('en');
   });
 
   it('draws nothing when none is published', async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MenuTimeItem } from '@/lib/availability';
-import { dailyMenuTitle, detailLabel, dishTime, fromLabel, menuTimeZone, nextRefreshDelay } from './guest';
+import { dailyMenuNote, dailyMenuTitle, detailLabel, dishTime, fromLabel, menuTimeZone, nextRefreshDelay } from './guest';
 import type { GuestDaypart, ItemTimeState, MenuTimeState } from './model';
 import { MENU_TIME_STRINGS, mt, WEEKDAY_NAMES } from './strings';
 
@@ -132,6 +132,15 @@ describe('words', () => {
     expect(dailyMenuTitle(menu, 'ar')).toBe('قائمة اليوم');
     expect(dailyMenuTitle({ ...menu, title_bs: null }, 'bs')).toBe('Daily menu');
     expect(dailyMenuTitle({ title: ' ', title_bs: null }, 'bs')).toBe('Dnevni meni');
+  });
+
+  it('the daily menu\'s note in the guest\'s language, else the English one', () => {
+    const menu = { note: 'Soup, main and dessert.', note_bs: 'Juha, glavno jelo i desert.', note_ar: null };
+    expect(dailyMenuNote(menu, 'bs')).toBe('Juha, glavno jelo i desert.');
+    expect(dailyMenuNote(menu, 'ar')).toBe('Soup, main and dessert.');
+    expect(dailyMenuNote(menu, 'en')).toBe('Soup, main and dessert.');
+    expect(dailyMenuNote({ note: null, note_bs: ' ' }, 'bs')).toBeNull();
+    expect(dailyMenuNote({ note: 'x' }, 'bs')).toBe('x');
   });
 
   it('the clock is the server\'s time zone, else the pack\'s', () => {

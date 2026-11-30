@@ -45,9 +45,11 @@ describe('Casa Demo, workstream D', () => {
   });
 
   it('publishes today\'s daily menu with three dishes', async () => {
-    const { rows } = await db.query<{ r: { title_bs: string; published: boolean; entries: { menu_item_id: string }[] } }>(
+    const { rows } = await db.query<{ r: { title_bs: string; note: string; note_bs: string; note_ar: string; published: boolean; entries: { menu_item_id: string }[] } }>(
       `SELECT public.public_get_daily_menu($1) AS r`, [RESTAURANT.dbId]);
     expect(rows[0].r.title_bs).toBe('Dnevni meni');
+    expect(rows[0].r.note_bs).toBe('Juha, glavno jelo i desert, služi se cijeli dan.');
+    expect(rows[0].r.note_ar).toBe('شوربة وطبق رئيسي وحلوى، تُقدَّم طوال اليوم.');
     expect(rows[0].r.entries.map((e) => e.menu_item_id)).toEqual([ITEM.mushroomSoup, ITEM.pestoRisotto, ITEM.cremeBrulee]);
   });
 

@@ -169,7 +169,7 @@ describe('the daily menu', () => {
     const today = localBusinessDay();
     from.mockImplementation((t: string) => builder(t === 'categories' ? { data: MENU, error: null } : { data: [], error: null }));
     rpc.mockResolvedValue({
-      data: { id: 'm', venue_id: 'v', day: today, title: 'Daily menu', title_bs: 'Dnevni meni', title_ar: null, note: null, published: true, published_at: null, currency: 'BAM', entries: [] },
+      data: { id: 'm', venue_id: 'v', day: today, title: 'Daily menu', title_bs: 'Dnevni meni', title_ar: null, note: null, note_bs: null, note_ar: null, published: true, published_at: null, currency: 'BAM', entries: [] },
       error: null,
     });
     wrap(<DailyMenuPage />);
@@ -190,7 +190,7 @@ describe('the daily menu', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Publish' })); });
     await waitFor(() => expect(rpc).toHaveBeenCalledWith('admin_publish_daily_menu', {
       _menu: {
-        day: today, title: 'Daily menu', title_bs: 'Dnevni meni', title_ar: 'قائمة اليوم', note: null,
+        day: today, title: 'Daily menu', title_bs: 'Dnevni meni', title_ar: 'قائمة اليوم', note: null, note_bs: null, note_ar: null,
         entries: [{ menu_item_id: 'burger', sort_order: 1 }, { menu_item_id: 'soup', sort_order: 2 }],
       },
       _idempotency_key: expect.stringMatching(/^[0-9a-f-]{36}$/),

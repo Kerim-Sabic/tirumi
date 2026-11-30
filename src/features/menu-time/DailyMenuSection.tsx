@@ -20,7 +20,7 @@ import { rememberPrices, saleView } from '@/lib/promotions';
 import type { MenuItemRow } from '@/lib/promotions-api';
 import { useVenue } from '@/hooks/useVenue';
 import type { DailyMenuEntry } from './model';
-import { dailyMenuTitle } from './guest';
+import { dailyMenuNote, dailyMenuTitle } from './guest';
 import { useMenuTimeT } from './strings';
 import { useGuestMenuTime } from './useGuestMenuTime';
 
@@ -51,6 +51,7 @@ const DailyMenuSection = ({ onOpen }: { onOpen: (item: MenuItemRow) => void }) =
   if (!menu || entries.length === 0) return null;
   const byId = new Map(rows.map((r) => [r.id, r]));
   const title = dailyMenuTitle(menu, locale);
+  const note = dailyMenuNote(menu, locale);
 
   return (
     <motion.section variants={fadeUp} aria-labelledby="daily-menu-title" data-daily-menu className={printed ? 'pt-8' : undefined}>
@@ -66,8 +67,8 @@ const DailyMenuSection = ({ onOpen }: { onOpen: (item: MenuItemRow) => void }) =
           <span className="shrink-0 text-xs font-sans font-medium text-muted-foreground">{mt('today')}</span>
         </div>
       )}
-      {menu.note && (
-        <p dir="auto" className={`text-[13px] leading-snug font-sans text-muted-foreground mb-3 ${printed ? 'text-center' : ''}`}>{menu.note}</p>
+      {note && (
+        <p dir="auto" className={`text-[13px] leading-snug font-sans text-muted-foreground mb-3 ${printed ? 'text-center' : ''}`}>{note}</p>
       )}
       <ul className={printed
         ? 'divide-y divide-border'

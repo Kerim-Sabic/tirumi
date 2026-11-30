@@ -194,6 +194,7 @@ describe('the daily menu', () => {
     as<Record<string, unknown>>(db, who, `SELECT public.${fn}($1::jsonb, $2) AS r`, [JSON.stringify(menu), k]);
   const MENU = {
     day: '2026-12-04', title: 'Daily menu', title_bs: 'Dnevni meni', note: 'Soup, main and salad',
+    note_bs: 'Juha, glavno jelo i salata', note_ar: 'شوربة وطبق رئيسي وسلطة',
     entries: [{ menu_item_id: STEW, price_override_minor: 990, sort_order: 1 }, { menu_item_id: SOUP, sort_order: 2 }],
   };
 
@@ -222,6 +223,7 @@ describe('the daily menu', () => {
     // Guests: the price the server charges (12.00), never the override.
     const guest = await as<{ daily_menu: { title_bs: string; entries: Record<string, unknown>[] } }>(db, null, `SELECT public.guest_get_menu_time() AS r`);
     expect(guest.data!.daily_menu.title_bs).toBe('Dnevni meni');
+    expect(guest.data!.daily_menu).toMatchObject({ note: 'Soup, main and salad', note_bs: 'Juha, glavno jelo i salata', note_ar: 'شوربة وطبق رئيسي وسلطة' });
     expect(guest.data!.daily_menu.entries[0]).toMatchObject({ menu_item_id: STEW, price_minor: 1200 });
     expect(guest.data!.daily_menu.entries[0]).not.toHaveProperty('price_override_minor');
     const { rows } = await db.query<{ total: string }>(`SELECT total::text FROM public.orders`);
@@ -230,6 +232,7 @@ describe('the daily menu', () => {
     // The website's read, by slug.
     const site = await as<{ entries: { name: string }[] }>(db, null, `SELECT public.public_get_daily_menu('venue-1') AS r`);
     expect(site.data!.entries.map((e) => e.name)).toEqual(['Bosnian Pot', 'Lentil Soup']);
+    expect(site.data).toMatchObject({ note_bs: 'Juha, glavno jelo i salata', note_ar: 'شوربة وطبق رئيسي وسلطة' });
     expect((await as(db, null, `SELECT public.public_get_daily_menu('venue-1', '2026-12-05') AS r`)).data).toBeNull();
 
     // Tomorrow it is not on.
@@ -241,6 +244,15 @@ describe('the daily menu', () => {
 
     expect((await audits(db, 'daily_menu.published')).map((a) => a.correlation_id)).toEqual([k]);
     expect((await events(db, 'menu.changed')).at(-1)!.payload).toEqual({ menu_item_ids: [SOUP, STEW].sort() });
+  });
+
+  it('keeps the note in three languages: a change to one leaves the others; a blank one clears it', async () => {
+    await saveMenu(MANAGER, { ...MENU, published: true });
+    const kept = await saveMenu(MANAGER, { day: '2026-12-04', note_bs: 'Nova napomena' });
+    expect(kept.data).toMatchObject({ note: 'Soup, main and salad', note_bs: 'Nova napomena', note_ar: 'شوربة وطبق رئيسي وسلطة' });
+    const cleared = await saveMenu(MANAGER, { day: '2026-12-04', note_ar: '   ' });
+    expect(cleared.data).toMatchObject({ note_ar: null, note_bs: 'Nova napomena' });
+    expect((await saveMenu(MANAGER, { day: '2026-12-04', note_bs: 'x'.repeat(501) })).error?.message).toMatch(/note|check/i);
   });
 
   it('is written by managers only, idempotently', async () => {
