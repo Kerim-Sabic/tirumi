@@ -306,6 +306,17 @@ export const toolHr: ToolPage = {
     primary: 'Zakažite demo',
     secondary: 'Kako radi web stranica za restoran',
   },
+  fix: {
+    title: 'Želite bolju ocjenu? Možemo to popraviti.',
+    button: 'Javite nam se',
+    name: 'Vaše ime',
+    contact: 'Telefon ili e-mail',
+    contactHint: 'Uz poruku šaljemo i vaš rezultat, pa ništa ne morate objašnjavati.',
+    send: 'Pošalji',
+    sending: 'Šaljem…',
+    privacy: 'Ove podatke koristimo samo da vam se javimo u vezi s vašom web stranicom.',
+    required: 'obavezno',
+  },
   method: {
     h2: 'Kako ocjenjujemo',
     intro: 'Provjeravamo jednu stranicu, adresu koju upišete, onako kako je vide Google i AI asistenti: HTML kakav stigne, robots.txt i sitemap stranice, te Google PageSpeed Insights na simuliranom mobitelu.',
