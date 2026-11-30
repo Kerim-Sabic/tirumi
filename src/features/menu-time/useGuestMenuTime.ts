@@ -56,6 +56,17 @@ export interface GuestMenuTime {
   dish: (item: OrderableItem & { id: string }) => DishTime;
 }
 
+/**
+ * For a screen that shows dish prices outside the menu views that already read D (the home's
+ * promotion rows, "order again", the cart): reads the same guest_get_menu_time() entry, so the
+ * day-price book is filled, and re-renders the screen when today's prices for the day change.
+ * Returns whether that read has settled (answered or failed), so a caller can wait for it.
+ */
+export function useDayPrices(enabled = true): { settled: boolean; version: number } {
+  const { isPending, dataUpdatedAt, errorUpdatedAt } = useQuery({ ...guestMenuTimeQuery, enabled });
+  return { settled: !enabled || !isPending, version: dataUpdatedAt + errorUpdatedAt };
+}
+
 export function useGuestMenuTime(enabled = true): GuestMenuTime {
   const { data } = useQuery({ ...guestMenuTimeQuery, enabled });
   const state = data ?? null;

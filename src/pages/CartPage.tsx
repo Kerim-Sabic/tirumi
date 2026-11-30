@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Minus, Plus, Trash2, Send, ShoppingBag, UtensilsCrossed, Undo2, AlertTriangle, Loader2 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCartStore, type CartItem } from '@/lib/cart-store';
 import { PriceTag, SaleBadge } from '@/components/guest/PriceTag';
 import { useCartLivePrices } from '@/lib/promotions-api';
@@ -30,6 +30,7 @@ import { track, flushNow } from '@/lib/analytics';
 import LineOptions from '@/features/modifiers/LineOptions';
 import { noteOptionError } from '@/features/modifiers/guest-state';
 import { orderModifiersField } from '@/features/modifiers/model';
+import { MENU_TIME_KEYS } from '@/features/menu-time/api';
 
 const LARGE_ORDER_THRESHOLD = 20;
 
@@ -72,6 +73,7 @@ const CartPage = () => {
   const [cardSession, setCardSession] = useState<{ clientSecret: string; authenticityToken: string; environment: 'test' | 'production' } | null>(null);
   const [lastRemoved, setLastRemoved] = useState<CartItem | null>(null);
 
+  const queryClient = useQueryClient();
   const submittingRef = useRef(false);
   const undoTimer = useRef<ReturnType<typeof setTimeout>>();
   const t = useT();
@@ -302,6 +304,9 @@ const CartPage = () => {
         // Nothing was placed. Show the prices the restaurant will charge and
         // let the guest send again; never charge what they did not see.
         applyServerPrices(changed, sentLineIds);
+        // A price for the day may have started or ended: read today's daily menu again, so the
+        // cart's labels and every price on screen follow (useCartLivePrices re-prices on it).
+        void queryClient.invalidateQueries({ queryKey: MENU_TIME_KEYS.guest() });
         track('order_failed', { method, reason: 'prices_changed' });
         toast.info(t('prices_changed_check'));
         return;

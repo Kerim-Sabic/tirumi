@@ -147,9 +147,10 @@ const MenuSearch = ({ canOrder, onOpenItem }: Props) => {
               {grouped.map((item) => {
                 const name = getLocalizedName(item, locale);
                 const description = getLocalizedDescription(item, locale);
-                // Search rows carry no sale columns; the menu reads that did are remembered.
+                // Search rows carry no sale columns; the menu reads that did are remembered. A dish on
+                // today's daily menu shows its price for the day either way.
                 const known = knownPrices(item.id);
-                const sale = known && Number(known.price) === item.price ? saleView(known) : null;
+                const sale = saleView(known && Number(known.price) === item.price ? known : { id: item.id, price: item.price });
                 const isCombo = comboMap.has(item.id);
                 const needsOptions = needOptions.has(item.id);
                 const unavailable = dish(item).label;
@@ -174,7 +175,7 @@ const MenuSearch = ({ canOrder, onOpenItem }: Props) => {
                       )}
                     </div>
                     <div className="text-end shrink-0 flex flex-col items-end">
-                      {sale && <SaleBadge label={known?.sale_label} percentOff={sale.percentOff} className="mb-0.5" />}
+                      {sale && <SaleBadge label={known?.sale_label} percentOff={sale.percentOff} day={sale.day} className="mb-0.5" />}
                       <p className="text-sm font-sans font-semibold text-foreground">
                         <PriceTag price={sale ? sale.price : item.price} regular={sale?.regular} />
                       </p>

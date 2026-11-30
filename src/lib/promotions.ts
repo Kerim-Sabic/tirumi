@@ -1,9 +1,11 @@
 /**
  * What a guest is charged, computed the way the server charges it.
  *
- * The server is the authority: `price_order_lines()` in
- * supabase/migrations/20261026100000_promotions.sql prices every order, and
- * refuses one whose screen showed a different price. This module exists so
+ * The server is the authority: `price_order_lines()` (latest definition in
+ * supabase/migrations/20261217000100_daily_menu_price.sql) prices every order,
+ * and refuses one whose screen showed a different price. Its order of
+ * precedence is copied here: the daily menu's price for the day, else a
+ * running sale, else the menu price. This module exists so
  * the screen and the till agree in the first place — a strikethrough the
  * guest is not actually given is worse than no sale at all.
  *
@@ -32,6 +34,8 @@ export const SALE_LABEL_NAMES: Record<SaleLabel, string> = {
 };
 
 export interface SaleFields {
+  /** The dish's id, when the row has it: how its price for the day is found (dayPrice). */
+  id?: string | null;
   price: number | string;
   sale_kind?: string | null;
   sale_value?: number | string | null;
@@ -60,14 +64,18 @@ export function salePrice(item: SaleFields, at: number = Date.now()): number | n
   return sale < regular ? sale / 100 : null;
 }
 
-/** What one of this dish costs at `at`. */
+/**
+ * What one of this dish costs at `at`: its price for the day when today's daily
+ * menu gives it one (see the day-price book below; it wins over a sale, as on
+ * the server), else its sale price, else its menu price.
+ */
 export const unitPrice = (item: SaleFields, at: number = Date.now()): number =>
-  salePrice(item, at) ?? Number(item.price);
+  dayPrice(item) ?? salePrice(item, at) ?? Number(item.price);
 
 export interface SaleView {
   /** What the guest pays. */
   price: number;
-  /** The menu price, shown struck through. */
+  /** The menu price, shown struck through (only when it is higher than `price`). */
   regular: number;
   /** A key from SALE_LABELS, or null for the plain "Sale" badge. */
   label: SaleLabel | null;
@@ -75,10 +83,26 @@ export interface SaleView {
   endsAt: number | null;
   /** Whole percent off, for "−20 %". */
   percentOff: number;
+  /** The daily menu's price for today, not a sale: its badge says "Daily menu". */
+  day?: boolean;
 }
 
-/** Everything a card needs to show a running sale, or null. */
+/**
+ * Everything a card needs to show a price below the menu's: the daily menu's
+ * price for today (whatever it is: the guest must see what is charged), or a
+ * running sale; null for neither.
+ */
 export function saleView(item: SaleFields, at: number = Date.now()): SaleView | null {
+  const day = dayPrice(item);
+  if (day !== null) {
+    const regular = Number(item.price);
+    const regularCents = cents(regular);
+    return {
+      price: day, regular, label: null, endsAt: null, day: true,
+      // In cents: 9.90 of 12.00 is 17.5 % off exactly, which floating point makes 17.4999….
+      percentOff: regularCents > 0 ? Math.round(((regularCents - cents(day)) * 100) / regularCents) : 0,
+    };
+  }
   const price = salePrice(item, at);
   if (price === null) return null;
   const regular = Number(item.price);
@@ -139,6 +163,48 @@ export const knownPrices = (id: string): SaleFields | undefined => book.get(id);
 
 /** Tests only. */
 export const __clearPriceBook = () => book.clear();
+
+/* ---- The price for the day (daily menu) --------------------------------- */
+
+/**
+ * The cart line label of a dish at its price for the day (CartItem.saleLabel),
+ * so the cart's badge says "Daily menu" rather than a sale's.
+ */
+export const DAY_PRICE_LABEL = 'daily_menu';
+
+/**
+ * Today's prices for the day, by dish id, in KM: the dishes of the published
+ * daily menu that have one.
+ *
+ * The server charges them (price_order_lines(), supabase/migrations/
+ * 20261217000100_daily_menu_price.sql) on every path, so every screen that
+ * prices a dish must too. They come from the one read that knows today's daily
+ * menu, guest_get_menu_time() (src/features/menu-time/api.ts fetchMenuTime),
+ * which replaces the whole book each time it answers: the server says which
+ * business day it is, the phone's clock is not asked. Like the price book
+ * above, it is read when a price is worked out; screens re-render when that
+ * read changes (useDayPrices in src/features/menu-time/useGuestMenuTime.ts).
+ */
+const dayBook = new Map<string, number>();
+
+/** Take today's daily menu as the server sent it; null or no entries = no price for the day anywhere. */
+export function rememberDayPrices(entries: readonly { menu_item_id: string; day_price_minor?: number | null }[] | null | undefined) {
+  dayBook.clear();
+  for (const e of entries ?? []) {
+    if (e && e.menu_item_id && typeof e.day_price_minor === 'number' && e.day_price_minor >= 0) {
+      dayBook.set(e.menu_item_id, e.day_price_minor / 100);
+    }
+  }
+}
+
+/** A dish's price for the day (KM), or null. Takes a menu row (`id`) or a combo choice (`item_id`). */
+export function dayPrice(item: string | { id?: string | null; item_id?: string | null } | null | undefined): number | null {
+  const id = typeof item === 'string' ? item : (item?.id ?? item?.item_id ?? null);
+  return id ? dayBook.get(id) ?? null : null;
+}
+
+/** Tests only. */
+export const __clearDayPrices = () => dayBook.clear();
 
 /* ---- What's new -------------------------------------------------------- */
 

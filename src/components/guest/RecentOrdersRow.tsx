@@ -14,6 +14,7 @@ import { emitAdd } from '@/lib/cart-fx';
 import { PriceTag } from '@/components/guest/PriceTag';
 import { useComboMap } from '@/lib/promotions-api';
 import { rememberPrices, saleView, unitPrice, type SaleFields } from '@/lib/promotions';
+import { useDayPrices } from '@/features/menu-time/useGuestMenuTime';
 
 interface LiveItem extends SaleFields {
   id: string;
@@ -42,6 +43,8 @@ const RecentOrdersRow = () => {
   const addItem = useCartStore((s) => s.addItem);
   const clientId = useCartStore((s) => s.clientId);
   const rotateClientId = useCartStore((s) => s.rotateClientId);
+  // A dish on today's daily menu is offered again at its price for the day.
+  useDayPrices();
 
   // Read once per mount — the ids only change when an order is placed, which
   // remounts the menu anyway.

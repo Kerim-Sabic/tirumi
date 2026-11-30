@@ -6,12 +6,14 @@
  *
  * Nothing at all, not even a heading, while no daily menu is published for
  * today or the read fails. Prices are what the guest is charged
- * (public_get_daily_menu(): the dish's price; the stored override is not
- * charged yet, see src/features/menu-time/model.ts). Phase 1, workstream D.
+ * (public_get_daily_menu(): the dish's price for the day when it has one),
+ * with the menu price struck through after it when that is higher, as the
+ * guest menu shows a sale (src/features/menu-time/model.ts). Phase 1,
+ * workstream D; the price for the day, integration i2.
  */
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-import { formatPrice, getLocalizedDescription, getLocalizedName } from '@/lib/i18n';
+import { formatPrice, getLocalizedDescription, getLocalizedName, translate } from '@/lib/i18n';
 import { useSiteT } from '@/lib/site-i18n';
 import { menuPath, type Venue } from '@/lib/venues';
 import { Container, SectionHeading } from '@/components/site/SiteSection';
@@ -46,13 +48,24 @@ const SiteDailyMenu = ({ venue }: { venue: Venue }) => {
             {entries.map((e) => {
               const name = getLocalizedName({ name: e.name ?? '', name_bs: e.name_bs, name_ar: e.name_ar }, locale);
               const description = getLocalizedDescription(e, locale);
+              const price = e.price_minor / 100;
+              // The menu price, struck through, only when it is more than what is charged today.
+              const regular = e.regular_price_minor != null && e.regular_price_minor > e.price_minor ? e.regular_price_minor / 100 : null;
               return (
                 <li key={e.menu_item_id} className="flex items-baseline justify-between gap-6 py-5 sm:py-6">
                   <span className="min-w-0">
                     <span className="block font-serif text-[20px] font-medium leading-snug text-ls-forest break-words sm:text-[22px] rtl:font-semibold">{name}</span>
                     {description && <span className="mt-1 block text-[15px] leading-[1.6] text-ls-grey">{description}</span>}
                   </span>
-                  <span dir="ltr" className="shrink-0 text-[17px] font-medium tabular-nums text-ls-forest">{formatPrice(e.price_minor / 100, locale)}</span>
+                  {regular === null ? (
+                    <span dir="ltr" className="shrink-0 text-[17px] font-medium tabular-nums text-ls-forest">{formatPrice(price, locale)}</span>
+                  ) : (
+                    <span dir="ltr" className="flex shrink-0 flex-col items-end tabular-nums sm:flex-row sm:items-baseline sm:gap-2.5">
+                      <span className="sr-only">{translate('price_was_now', locale, { was: formatPrice(regular, locale), now: formatPrice(price, locale) })}</span>
+                      <span aria-hidden className="text-[17px] font-medium text-ls-forest">{formatPrice(price, locale)}</span>
+                      <s aria-hidden className="text-[15px] text-ls-grey">{formatPrice(regular, locale)}</s>
+                    </span>
+                  )}
                 </li>
               );
             })}
