@@ -2040,6 +2040,65 @@ export type Database = {
           },
         ]
       }
+      ingredient_takes: {
+        Row: {
+          count_period: number
+          ingredient_id: string
+          order_item_id: string
+          quantity_base: number
+          restored_base: number
+          taken_at: string
+          venue_id: string
+        }
+        Insert: {
+          count_period: number
+          ingredient_id: string
+          order_item_id: string
+          quantity_base: number
+          restored_base?: number
+          taken_at?: string
+          venue_id?: string
+        }
+        Update: {
+          count_period?: number
+          ingredient_id?: string
+          order_item_id?: string
+          quantity_base?: number
+          restored_base?: number
+          taken_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ingredient_takes_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "ingredients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ingredient_takes_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: false
+            referencedRelation: "net_sales"
+            referencedColumns: ["order_item_id"]
+          },
+          {
+            foreignKeyName: "ingredient_takes_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: false
+            referencedRelation: "order_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ingredient_takes_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ingredients: {
         Row: {
           avg_cost_base: number
@@ -2106,6 +2165,49 @@ export type Database = {
           },
           {
             foreignKeyName: "ingredients_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_closures: {
+        Row: {
+          closed_at: string
+          ingredient_id: string
+          menu_item_id: string
+          venue_id: string
+        }
+        Insert: {
+          closed_at?: string
+          ingredient_id: string
+          menu_item_id: string
+          venue_id?: string
+        }
+        Update: {
+          closed_at?: string
+          ingredient_id?: string
+          menu_item_id?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_closures_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "ingredients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_closures_menu_item_id_fkey"
+            columns: ["menu_item_id"]
+            isOneToOne: true
+            referencedRelation: "menu_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_closures_venue_id_fkey"
             columns: ["venue_id"]
             isOneToOne: false
             referencedRelation: "venues"
@@ -6901,6 +7003,10 @@ export type Database = {
         Args: { _idempotency_key: string; _location: Json }
         Returns: Json
       }
+      admin_save_inventory_settings: {
+        Args: { _idempotency_key: string; _settings: Json }
+        Returns: Json
+      }
       admin_save_modifier_group: {
         Args: { _group: Json; _idempotency_key?: string }
         Returns: Json
@@ -8387,6 +8493,10 @@ export type Database = {
         Args: { _ingredients: string[] }
         Returns: undefined
       }
+      inv_close_dishes_for: {
+        Args: { _ingredients: string[] }
+        Returns: number
+      }
       inv_default_options: { Args: { _menu_item_id: string }; Returns: Json }
       inv_dishes_using: { Args: { _ingredients: string[] }; Returns: string[] }
       inv_ingredient_used_in: { Args: { _ingredient: string }; Returns: string }
@@ -8437,6 +8547,14 @@ export type Database = {
       }
       inv_recompute_for_ingredients: {
         Args: { _ingredients: string[] }
+        Returns: number
+      }
+      inv_reopen_dishes: {
+        Args: { _all?: boolean; _ingredients: string[]; _venue?: string }
+        Returns: number
+      }
+      inv_restore_line: {
+        Args: { _order_item_id: string; _quantity: number }
         Returns: number
       }
       inv_round_minor: { Args: { _minor: number }; Returns: number }

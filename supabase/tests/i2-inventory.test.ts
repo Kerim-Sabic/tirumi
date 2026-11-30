@@ -10,7 +10,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 // @ts-expect-error -- plain JS harness, no types needed
 import { createTestDatabase } from '../../scripts/db-harness.mjs';
 import {
-  BURGER, CAKE, EGGS, MANAGER, OTHER_DISH, OTHER_MANAGER, SOUP, STEW, VENUE, WAITER, as, audits, key, seedMenuTime, type Db,
+  BURGER, CAKE, EGGS, MANAGER, OTHER_DISH, OTHER_MANAGER, OTHER_VENUE, SESSION, SOUP, STEW, TOKEN, VENUE, WAITER, as, audits, events, key, orderable, seedMenuTime, type Db,
 } from './d-harness';
 
 let db: Db;
@@ -651,5 +651,289 @@ describe('goods in (primka): draft, post, storno', () => {
     expect(await read(MANAGER)).toBe(1);
     expect(await read(WAITER)).toBe(0);
     expect(await read(OTHER_MANAGER)).toBe(0);
+  });
+});
+
+// ================================================================ slice 4
+
+type Placed = { order_id: string };
+/** A guest's order with options on its lines (the shared helper sends none). */
+const place = (items: { menu_item_id: string; quantity?: number; modifiers?: { option_id: string; quantity?: number }[] }[], session = SESSION, token = TOKEN) =>
+  as<Placed>(db, null, `SELECT public.guest_place_order($1, $2, 'Amina', 'cash', $3::jsonb, 0) AS r`, [session, token, JSON.stringify(items)]);
+const lineIds = async (orderId: string) =>
+  (await db.query<{ id: string; menu_item_id: string }>(`SELECT id, menu_item_id FROM public.order_items WHERE order_id = $1 ORDER BY created_at, id`, [orderId])).rows;
+const onHand = async (id: string) => num((await ingredient(id)).on_hand);
+const takes = async (orderItem: string) =>
+  Object.fromEntries((await db.query<{ ingredient_id: string; q: string; r: string }>(
+    `SELECT ingredient_id, quantity_base::text AS q, restored_base::text AS r FROM public.ingredient_takes WHERE order_item_id = $1`, [orderItem])).rows
+    .map((x) => [x.ingredient_id, [num(x.q), num(x.r)]]));
+const cancel = (who: string, orderId: string) => as(db, who, `SELECT public.cancel_order($1, 'Guest left') AS r`, [orderId]);
+const voidLine = (who: string, line: string, qty: number, k = key()) =>
+  as(db, who, `SELECT public.void_order_line($1, $2, 'Wrong dish', $3) AS r`, [line, qty, k]);
+/** The kitchen starts the order's lines (of one dish, or all), the way the kitchen screen does. */
+async function start(orderId: string, menuItem?: string) {
+  const { rows } = await db.query<{ id: string }>(
+    `SELECT id FROM public.order_items WHERE order_id = $1 AND ($2::uuid IS NULL OR menu_item_id = $2)`, [orderId, menuItem ?? null]);
+  for (const line of rows) {
+    const r = await as(db, WAITER, `SELECT public.staff_bump_order_item($1, 'preparing') AS r`, [line.id]);
+    expect(r.error, 'the kitchen starts a line').toBeNull();
+  }
+}
+const saveSettings = (who: string | null, settings: Record<string, unknown>, k = key()) =>
+  as<{ sold_out_on_ingredient: boolean; cost_basis: string; dishes_changed: number; replayed?: boolean }>(
+    db, who, `SELECT public.admin_save_inventory_settings($1::jsonb, $2) AS r`, [JSON.stringify(settings), k]);
+const closedDishesList = async () =>
+  (await db.query<{ menu_item_id: string }>(`SELECT menu_item_id FROM public.inventory_closures ORDER BY menu_item_id`)).rows.map((r) => r.menu_item_id);
+const isOn = async (id: string) => (await db.query<{ on: boolean }>(`SELECT is_available AS on FROM public.menu_items WHERE id = $1`, [id])).rows[0].on;
+
+/** A burger (beef 150 g, a bun) with stock in hand. */
+async function burgerStock(beefGrams = 5000, buns = 20) {
+  const beef = await newIngredient('Beef', 'kg', 2000);
+  const bun = await newIngredient('Bun', 'piece', 40);
+  await setStock(beef, beefGrams, 2);
+  await setStock(bun, buns, 40);
+  await saveRecipe(MANAGER, BURGER, [{ ingredient_id: beef, quantity: 150, unit: 'g' }, { ingredient_id: bun, quantity: 1, unit: 'piece' }]);
+  return { beef, bun };
+}
+
+describe('use at sale', () => {
+  it('takes the recipe out of stock for each portion, with a stock card row and a record of what the line took', async () => {
+    const { beef, bun } = await burgerStock();
+    const placed = await place([{ menu_item_id: BURGER, quantity: 2 }]);
+    expect(placed.error).toBeNull();
+    expect(await onHand(beef)).toBe(4700);
+    expect(await onHand(bun)).toBe(18);
+    const [line] = await lineIds(placed.data!.order_id);
+    expect(await takes(line.id)).toEqual({ [beef]: [300, 0], [bun]: [2, 0] });
+    expect((await card(beef)).at(-1)).toMatchObject({ kind: 'sale', q: '-300.0000', value: '-600', balance: '4700.0000' });
+    const row = (await db.query<{ order_item_id: string; ref_type: string }>(`SELECT order_item_id, ref_type FROM public.stock_movements WHERE ingredient_id = $1`, [beef])).rows[0];
+    expect(row).toEqual({ order_item_id: line.id, ref_type: 'order_item' });
+    // A dish with no recipe takes nothing.
+    await place([{ menu_item_id: EGGS }]);
+    expect(await onHand(beef)).toBe(4700);
+  });
+
+  it('takes what the chosen options use: oat milk replaces cow milk, two extra shots add coffee, and a plain line is the dish as it comes', async () => {
+    const m = await coffeeMenu();
+    await saveRecipe(MANAGER, STEW, [{ ingredient_id: m.coffee, quantity: 9, unit: 'g' }, { ingredient_id: m.cow, quantity: 200, unit: 'ml' }]);
+    await saveOptionRecipe(MANAGER, m.oatOpt, [{ ingredient_id: m.oat, quantity: 200, unit: 'ml', replaces_ingredient_id: m.cow }]);
+    await saveOptionRecipe(MANAGER, m.shotOpt, [{ ingredient_id: m.coffee, quantity: 7, unit: 'g' }]);
+    for (const [id, grams] of [[m.coffee, 5000], [m.cow, 20000], [m.oat, 20000]] as const) await setStock(id, grams, 1);
+
+    // As it comes: A's snapshot holds the default (cow milk), so cow milk and coffee.
+    const plain = await place([{ menu_item_id: STEW }]);
+    expect(plain.error).toBeNull();
+    expect([await onHand(m.coffee), await onHand(m.cow), await onHand(m.oat)]).toEqual([4991, 19800, 20000]);
+
+    // Oat milk and two extra shots, two cups: coffee (9 + 14) x 2, oat 200 x 2, no cow milk.
+    const fancy = await place([{ menu_item_id: STEW, quantity: 2, modifiers: [{ option_id: m.oatOpt }, { option_id: m.shotOpt, quantity: 2 }] }]);
+    expect(fancy.error).toBeNull();
+    expect([await onHand(m.coffee), await onHand(m.cow), await onHand(m.oat)]).toEqual([4991 - 46, 19800, 20000 - 400]);
+    const [line] = await lineIds(fancy.data!.order_id);
+    expect(await takes(line.id)).toEqual({ [m.coffee]: [46, 0], [m.oat]: [400, 0] });
+  });
+
+  it('takes the recipes of the dishes a combo is made of', async () => {
+    const { beef, bun } = await burgerStock();
+    const placed = await place([{ menu_item_id: EGGS }]);
+    await db.query(`INSERT INTO public.order_items(order_id, menu_item_id, quantity, unit_price, status, components)
+                    VALUES ($1, $2, 2, 21, 'pending', $3::jsonb)`, [placed.data!.order_id, CAKE, JSON.stringify([{ slot_label: 'Burger', item_id: BURGER }])]);
+    expect(await onHand(beef)).toBe(4700);
+    expect(await onHand(bun)).toBe(18);
+  });
+
+  it('never refuses an order: stock goes negative and is shown, and a failure in the stock books lets the order through', async () => {
+    const { beef } = await burgerStock(100, 1);
+    const placed = await place([{ menu_item_id: BURGER, quantity: 3 }]);
+    expect(placed.error).toBeNull();
+    expect(await onHand(beef)).toBe(-350);
+
+    // Even a stock card that cannot be written does not stop the order.
+    await db.exec(`CREATE FUNCTION public.zz_boom() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'boom'; END $$;
+                   CREATE TRIGGER zz_boom BEFORE INSERT ON public.stock_movements FOR EACH ROW EXECUTE FUNCTION public.zz_boom();`);
+    try {
+      const again = await place([{ menu_item_id: BURGER }]);
+      expect(again.error).toBeNull();
+      expect((await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM public.orders WHERE id = $1`, [again.data!.order_id])).rows[0].n).toBe(1);
+      expect(await onHand(beef)).toBe(-350);                    // nothing half taken
+    } finally {
+      await db.exec(`DROP TRIGGER zz_boom ON public.stock_movements; DROP FUNCTION public.zz_boom();`);
+    }
+  });
+});
+
+describe('what is given back (the rule of workstream D)', () => {
+  it('a cancelled order gives back the lines the kitchen had not started, and keeps what was cooking', async () => {
+    const { beef, bun } = await burgerStock();
+    const eggs = await newIngredient('Eggs', 'piece', 30);
+    await setStock(eggs, 30, 30);
+    await saveRecipe(MANAGER, EGGS, [{ ingredient_id: eggs, quantity: 2, unit: 'piece' }]);
+    const placed = await place([{ menu_item_id: BURGER, quantity: 2 }, { menu_item_id: EGGS }]);
+    expect([await onHand(beef), await onHand(bun), await onHand(eggs)]).toEqual([4700, 18, 28]);
+    await start(placed.data!.order_id, BURGER);                          // the kitchen has started the burgers
+    expect((await cancel(MANAGER, placed.data!.order_id)).error).toBeNull();        // a manager cancels what is in production
+    expect([await onHand(beef), await onHand(bun), await onHand(eggs)]).toEqual([4700, 18, 30]);     // only the eggs came back
+    const lines = await lineIds(placed.data!.order_id);
+    expect(await takes(lines.find((l) => l.menu_item_id === EGGS)!.id)).toEqual({ [eggs]: [2, 2] });
+    expect(await takes(lines.find((l) => l.menu_item_id === BURGER)!.id)).toEqual({ [beef]: [300, 0], [bun]: [2, 0] });
+    expect((await card(eggs)).map((c) => c.kind)).toEqual(['sale', 'sale_return']);
+
+    // Nothing started: all of it comes back, once.
+    const second = await place([{ menu_item_id: BURGER }]);
+    await cancel(WAITER, second.data!.order_id);
+    expect([await onHand(beef), await onHand(bun)]).toEqual([4700, 18]);
+    await cancel(WAITER, second.data!.order_id);
+    expect(await onHand(beef)).toBe(4700);
+  });
+
+  it('a voided line gives back what was voided if it was not started, and what is left of it on a later cancel, never twice', async () => {
+    const { beef, bun } = await burgerStock();
+    const placed = await place([{ menu_item_id: BURGER, quantity: 4 }]);
+    expect(await onHand(beef)).toBe(4400);
+    const [line] = await lineIds(placed.data!.order_id);
+    expect((await voidLine(MANAGER, line.id, 1)).error).toBeNull();
+    expect([await onHand(beef), await onHand(bun)]).toEqual([4550, 17]);        // one burger back
+    expect((await voidLine(MANAGER, line.id, 2)).error).toBeNull();
+    expect([await onHand(beef), await onHand(bun)]).toEqual([4850, 19]);        // three back
+    await cancel(WAITER, placed.data!.order_id);
+    expect([await onHand(beef), await onHand(bun)]).toEqual([5000, 20]);        // the last one; the whole four, once
+    expect(await takes(line.id)).toEqual({ [beef]: [600, 600], [bun]: [4, 4] });
+    await cancel(WAITER, placed.data!.order_id);
+    expect(await onHand(beef)).toBe(5000);
+  });
+
+  it('a line the kitchen started is used up: voiding it by a manager gives nothing back', async () => {
+    const { beef } = await burgerStock();
+    const placed = await place([{ menu_item_id: BURGER, quantity: 2 }]);
+    await start(placed.data!.order_id);
+    const [line] = await lineIds(placed.data!.order_id);
+    expect((await voidLine(MANAGER, line.id, 1)).error).toBeNull();
+    expect(await onHand(beef)).toBe(4700);
+    expect(await takes(line.id)).toMatchObject({ [beef]: [300, 0] });
+  });
+
+  it('is given back only into the count it was taken from: a count posted since replaced the figure', async () => {
+    const { beef } = await burgerStock();
+    const placed = await place([{ menu_item_id: BURGER }]);
+    expect(await onHand(beef)).toBe(4850);
+    await db.query(`UPDATE public.ingredients SET on_hand_base = 4700, count_period = count_period + 1 WHERE id = $1`, [beef]);   // a count says 4700
+    await cancel(WAITER, placed.data!.order_id);
+    expect(await onHand(beef)).toBe(4700);
+    const [line] = await lineIds(placed.data!.order_id);
+    expect(await takes(line.id)).toMatchObject({ [beef]: [150, 150] });           // marked given back: not tried again
+    await cancel(WAITER, placed.data!.order_id);
+    expect(await onHand(beef)).toBe(4700);
+  });
+
+  it('gives back portions of a counted dish and its ingredients together, each once', async () => {
+    const sugar = await newIngredient('Sugar', 'kg', 200);
+    await setStock(sugar, 1000, 0.2);
+    await saveRecipe(MANAGER, CAKE, [{ ingredient_id: sugar, quantity: 50, unit: 'g' }]);
+    await as(db, MANAGER, `SELECT public.admin_set_stock($1, 5, NULL, NULL, NULL, $2) AS r`, [CAKE, key()]);
+    const placed = await place([{ menu_item_id: CAKE, quantity: 2 }]);
+    expect(await onHand(sugar)).toBe(900);
+    expect((await db.query<{ remaining: number }>(`SELECT remaining FROM public.menu_item_stock WHERE menu_item_id = $1`, [CAKE])).rows[0].remaining).toBe(3);
+    await cancel(WAITER, placed.data!.order_id);
+    expect(await onHand(sugar)).toBe(1000);
+    expect((await db.query<{ remaining: number }>(`SELECT remaining FROM public.menu_item_stock WHERE menu_item_id = $1`, [CAKE])).rows[0].remaining).toBe(5);
+  });
+});
+
+describe('"sold out when an ingredient runs out" (off by default)', () => {
+  it('is off unless the restaurant switches it on: an order that uses the last of an ingredient does not close the dish', async () => {
+    const { beef } = await burgerStock(300, 20);
+    expect((await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM public.inventory_settings`)).rows[0].n).toBe(0);
+    await place([{ menu_item_id: BURGER, quantity: 2 }]);                // exactly the last 300 g
+    expect(await onHand(beef)).toBe(0);
+    expect(await isOn(BURGER)).toBe(true);
+    expect(await orderable(db, BURGER)).toBe(true);
+    expect((await place([{ menu_item_id: BURGER }])).error).toBeNull();
+    expect(await onHand(beef)).toBe(-150);
+    expect(await closedDishesList()).toEqual([]);
+  });
+
+  it('when on, a dish goes off through D\'s path when its ingredient is out, the order that took the last is accepted, and goods in bring it back', async () => {
+    const { beef } = await burgerStock(300, 20);
+    const k = key();
+    expect((await saveSettings(MANAGER, { sold_out_on_ingredient: true }, k)).data).toMatchObject({ sold_out_on_ingredient: true, cost_basis: 'net', dishes_changed: 0 });
+
+    const last = await place([{ menu_item_id: BURGER, quantity: 2 }]);
+    expect(last.error).toBeNull();                                        // the order that takes the last of it goes through
+    expect(await isOn(BURGER)).toBe(false);
+    expect(await orderable(db, BURGER)).toBe(false);
+    expect(await closedDishesList()).toEqual([BURGER]);
+    expect((await db.query<{ closed: boolean }>(`SELECT closed_by_stock AS closed FROM public.menu_item_stock WHERE menu_item_id = $1`, [BURGER])).rows[0].closed).toBe(true);
+    expect((await place([{ menu_item_id: BURGER }])).error?.message).toBe('Unavailable: House Burger');
+    expect((await events(db, 'item.availability_changed')).map((e) => [e.payload.menu_item_id, e.payload.available, e.payload.reason]))
+      .toEqual([[BURGER, false, 'stock']]);
+
+    // The delivery that brings the ingredient back opens the dish.
+    const d = await draft([{ ingredient_id: beef, quantity: 5, unit: 'kg', unit_cost_minor: 2000 }]);
+    await postReceipt(MANAGER, d.data!.id);
+    expect(await onHand(beef)).toBe(5000);
+    expect(await isOn(BURGER)).toBe(true);
+    expect(await orderable(db, BURGER)).toBe(true);
+    expect(await closedDishesList()).toEqual([]);
+    expect((await events(db, 'item.availability_changed')).map((e) => [e.payload.available, e.payload.reason])).toEqual([[false, 'stock'], [true, 'stock']]);
+    expect((await place([{ menu_item_id: BURGER }])).error).toBeNull();
+
+    expect((await saveSettings(MANAGER, { sold_out_on_ingredient: true }, k)).data).toMatchObject({ replayed: true });
+    expect((await saveSettings(MANAGER, { sold_out_on_ingredient: false }, k)).error?.message).toBe('idempotency_conflict');
+    expect(await audits(db, 'inventory.settings_saved')).toHaveLength(1);
+  });
+
+  it('a cancelled order that gives the ingredient back brings the dish back; switching the setting off brings every closed dish back', async () => {
+    const { beef } = await burgerStock(150, 20);
+    await saveSettings(MANAGER, { sold_out_on_ingredient: true });
+    const placed = await place([{ menu_item_id: BURGER }]);
+    expect(await isOn(BURGER)).toBe(false);
+    await cancel(WAITER, placed.data!.order_id);
+    expect(await onHand(beef)).toBe(150);
+    expect(await isOn(BURGER)).toBe(true);
+
+    await place([{ menu_item_id: BURGER }]);
+    expect(await isOn(BURGER)).toBe(false);
+    expect((await saveSettings(MANAGER, { sold_out_on_ingredient: false })).data).toMatchObject({ sold_out_on_ingredient: false, dishes_changed: 1 });
+    expect(await isOn(BURGER)).toBe(true);
+    expect(await closedDishesList()).toEqual([]);
+  });
+
+  it('switching it on closes the dishes whose ingredient is already out, and a dish a person switched off is left alone', async () => {
+    const { beef } = await burgerStock(0, 20);
+    const sugar = await newIngredient('Sugar', 'kg', 200);
+    await setStock(sugar, 0, 0.2);
+    await saveRecipe(MANAGER, CAKE, [{ ingredient_id: sugar, quantity: 50, unit: 'g' }]);
+    await db.exec(`UPDATE public.menu_items SET is_available = false WHERE id = '${CAKE}'`);       // a person switched the cake off
+    expect((await saveSettings(MANAGER, { sold_out_on_ingredient: true })).data).toMatchObject({ dishes_changed: 1 });
+    expect(await closedDishesList()).toEqual([BURGER]);
+    await db.query(`SELECT public.inv_move($1, 'count', 1000, NULL, NULL, NULL, NULL, NULL, NULL, NULL)`, [sugar]);
+    await db.query(`SELECT public.inv_after_stock_change(ARRAY[$1::uuid])`, [sugar]);
+    expect(await isOn(CAKE)).toBe(false);                                 // never ours to switch back on
+    void beef;
+  });
+
+  it('does not reopen a dish that a count of portions still holds at zero', async () => {
+    const { beef } = await burgerStock(150, 20);
+    await saveSettings(MANAGER, { sold_out_on_ingredient: true });
+    await as(db, MANAGER, `SELECT public.admin_set_stock($1, 0, NULL, NULL, NULL, $2) AS r`, [BURGER, key()]);
+    expect(await isOn(BURGER)).toBe(false);
+    await db.query(`SELECT public.inv_move($1, 'sale', -150, NULL, NULL, NULL, NULL, NULL, NULL, NULL)`, [beef]);
+    await db.query(`SELECT public.inv_after_stock_change(ARRAY[$1::uuid])`, [beef]);
+    await db.query(`SELECT public.inv_move($1, 'count', 2000, NULL, NULL, NULL, NULL, NULL, NULL, NULL)`, [beef]);
+    await db.query(`SELECT public.inv_after_stock_change(ARRAY[$1::uuid])`, [beef]);
+    expect(await onHand(beef)).toBe(2000);
+    expect(await isOn(BURGER)).toBe(false);                               // D's count (0 portions) keeps it off
+    expect(await closedDishesList()).toEqual([]);
+  });
+
+  it('is for this restaurant\'s managers only, and takes net or gross only', async () => {
+    expect((await saveSettings(WAITER, { sold_out_on_ingredient: true })).error?.message).toMatch(/Only a manager of this restaurant/);
+    expect((await saveSettings(null, { sold_out_on_ingredient: true })).error?.message).toMatch(/Sign in first/);
+    expect((await saveSettings(MANAGER, { cost_basis: 'both' })).error?.message).toMatch(/net or gross/);
+    expect((await saveSettings(OTHER_MANAGER, { sold_out_on_ingredient: true })).data).toMatchObject({ sold_out_on_ingredient: true });
+    expect((await db.query<{ venue_id: string }>(`SELECT venue_id FROM public.inventory_settings`)).rows.map((r) => r.venue_id)).toEqual([OTHER_VENUE]);
+    expect((await saveSettings(MANAGER, { cost_basis: 'gross' })).data).toMatchObject({ cost_basis: 'gross', sold_out_on_ingredient: false });
+    await db.exec('SET ROLE anon');
+    try { await expect(db.query(`SELECT public.admin_save_inventory_settings('{}'::jsonb, 'anon-key-0030')`)).rejects.toThrow(/permission denied/); } finally { await db.exec('RESET ROLE'); }
   });
 });
