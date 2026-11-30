@@ -11,6 +11,14 @@ verify_jwt = true
 [functions.waiter-login]
 verify_jwt = false
 
+# menu-import-extract (Admin -> Menu -> Import menu) reads a photo or a scanned
+# PDF of a printed menu with an AI vision model. It requires a valid JWT and
+# checks inside that the caller is an admin of the restaurant (or the owner
+# naming one) before it spends anything. Needs the ANTHROPIC_API_KEY secret;
+# without it the photo option says so and nothing else is affected.
+[functions.menu-import-extract]
+verify_jwt = true
+
 # Monri's servers call the webhook with `Authorization: WP3-callback <digest>`,
 # not a Supabase JWT, so the gateway must let them through; the function
 # verifies Monri's digest against MONRI_MERCHANT_KEY itself and refuses
