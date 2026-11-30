@@ -10,9 +10,9 @@ import { FREE_TABLE, ITEMS, sitDown, startSharedBackend, type SharedBackend } fr
 
 const test = base.extend<{ shared: SharedBackend }>({
   // eslint-disable-next-line no-empty-pattern
-  shared: async ({}, use) => {
+  shared: async ({}, provide) => {
     const shared = await startSharedBackend();
-    await use(shared);
+    await provide(shared);
     await shared.close();
   },
 });
