@@ -7889,6 +7889,8 @@ export type Database = {
           station: string
         }[]
       }
+      legal_retention_days: { Args: never; Returns: number }
+      legal_retention_sweep: { Args: { _now?: string }; Returns: Json }
       looked_at_not_ordered: {
         Args: { _days?: number; _limit?: number }
         Returns: {
@@ -8675,6 +8677,7 @@ export type Database = {
       run_daily_maintenance: { Args: never; Returns: Json }
       run_scheduled_crm: { Args: never; Returns: Json }
       run_scheduled_learning_refresh: { Args: never; Returns: Json }
+      run_scheduled_legal_retention: { Args: never; Returns: Json }
       run_scheduled_maintenance: { Args: never; Returns: Json }
       run_scheduled_reco_measuring: { Args: never; Returns: Json }
       run_scheduled_reservation_sweep: { Args: never; Returns: Json }
