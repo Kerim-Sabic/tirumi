@@ -7072,6 +7072,10 @@ export type Database = {
         Returns: Json
       }
       admin_connectors_overview: { Args: never; Returns: Json }
+      admin_consumption_report: {
+        Args: { _from: string; _to: string }
+        Returns: Json
+      }
       admin_crm_alerts: { Args: never; Returns: Json }
       admin_crm_campaign_report: {
         Args: { _campaign_id: string }
@@ -7180,6 +7184,12 @@ export type Database = {
         Args: { _id: string; _kind: string }
         Returns: Json
       }
+      admin_food_cost_report: { Args: { _days?: number }; Returns: Json }
+      admin_inventory_export: {
+        Args: { _count_id?: string; _from: string; _kind: string; _to: string }
+        Returns: string
+      }
+      admin_inventory_overview: { Args: never; Returns: Json }
       admin_post_goods_receipt: {
         Args: { _idempotency_key: string; _receipt_id: string }
         Returns: Json
@@ -7298,7 +7308,15 @@ export type Database = {
         Args: { _idempotency_key: string; _location_id: string; _name: string }
         Returns: Json
       }
+      admin_stock_card: {
+        Args: { _ingredient_id: string; _limit?: number }
+        Returns: Json
+      }
       admin_stock_count: { Args: { _count_id: string }; Returns: Json }
+      admin_stock_report: {
+        Args: { _include_inactive?: boolean; _location_id?: string }
+        Returns: Json
+      }
       admin_write_off: {
         Args: { _idempotency_key: string; _write_off: Json }
         Returns: Json
@@ -8754,9 +8772,17 @@ export type Database = {
         Args: { _ingredients: string[] }
         Returns: number
       }
+      inv_cost_in_unit: {
+        Args: { _cost_base: number; _unit: string }
+        Returns: number
+      }
       inv_count_json: { Args: { _count_id: string }; Returns: Json }
+      inv_csv_money: { Args: { _minor: number }; Returns: string }
+      inv_csv_num: { Args: { _value: number }; Returns: string }
+      inv_csv_text: { Args: { _value: string }; Returns: string }
       inv_default_options: { Args: { _menu_item_id: string }; Returns: Json }
       inv_dishes_using: { Args: { _ingredients: string[] }; Returns: string[] }
+      inv_in_unit: { Args: { _base: number; _unit: string }; Returns: number }
       inv_ingredient_used_in: { Args: { _ingredient: string }; Returns: string }
       inv_line_usage: {
         Args: { _menu_item_id: string; _options: Json }

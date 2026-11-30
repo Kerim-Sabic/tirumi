@@ -1188,3 +1188,200 @@ describe('write-offs (otpis)', () => {
     expect(await onHand(m.cola)).toBe(48);
   });
 });
+
+// ================================================================ slice 6
+
+const call = <T = unknown>(who: string | null, sql: string, params: unknown[] = []) => as<T>(db, who, sql, params);
+const today = async () => (await db.query<{ d: string }>(`SELECT public.business_day()::text AS d`)).rows[0].d;
+const csvOf = async (who: string | null, kind: string, from: string | null, to: string | null, count: string | null = null) =>
+  call<string>(who, `SELECT public.admin_inventory_export($1, $2::date, $3::date, $4) AS r`, [kind, from, to, count]);
+
+describe('reports and the accountant\'s export', () => {
+  it('an overview of value, low stock, the last count and what is waiting', async () => {
+    const m = await barAndKitchen();
+    await saveIngredient(MANAGER, { id: m.coffee, name: 'Coffee beans', unit: 'kg', low_threshold: 6 });           // 5 kg on hand: low
+    await saveIngredient(MANAGER, { id: m.cola, name: 'Cola 0.25', unit: 'piece', low_threshold: 12 });            // 48: fine
+    await setStock(m.flour, -500, 0.1);                                                                              // negative
+    const o = await call<{ currency: string; settings: { sold_out_on_ingredient: boolean; cost_basis: string }; ingredients: number; stock_value_minor: number;
+      negative: number; low_count: number; low: { name: string; unit: string; on_hand: number; low_threshold: number; location_name: string }[];
+      open_counts: number; goods_in_drafts: number; last_count: { shortage_minor: number } | null }>(MANAGER, `SELECT public.admin_inventory_overview() AS r`);
+    expect(o.error).toBeNull();
+    // coffee 5000 g x 3 = 15000, sugar 8000 x 0.2 = 1600, cola 48 x 85 = 4080, flour below zero = 0
+    expect(o.data).toMatchObject({ currency: 'BAM', ingredients: 4, stock_value_minor: 20680, negative: 1, low_count: 1, open_counts: 0, goods_in_drafts: 0, last_count: null,
+      settings: { sold_out_on_ingredient: false, cost_basis: 'net' } });
+    expect(o.data!.low).toEqual([{ ingredient_id: m.coffee, name: 'Coffee beans', unit: 'kg', on_hand: 5, low_threshold: 6, location_name: 'Bar' }]);
+
+    await draft([{ ingredient_id: m.coffee, quantity: 1, unit: 'kg', unit_cost_minor: 3000 }]);
+    const c = (await startCount(MANAGER, m.bar)).data!;
+    expect((await call<{ open_counts: number; goods_in_drafts: number }>(MANAGER, `SELECT public.admin_inventory_overview() AS r`)).data).toMatchObject({ open_counts: 1, goods_in_drafts: 1 });
+    await saveCounted(MANAGER, c.id, [{ ingredient_id: m.coffee, counted: 4, unit: 'kg' }]);
+    await postCount(MANAGER, c.id);
+    const after = (await call<{ low_count: number; last_count: { shortage_minor: number; location_name: string; lines_counted: number } }>(MANAGER, `SELECT public.admin_inventory_overview() AS r`)).data!;
+    expect(after.last_count).toMatchObject({ location_name: 'Bar', lines_counted: 1, shortage_minor: 3000 });
+    expect((await call(WAITER, `SELECT public.admin_inventory_overview() AS r`)).error?.message).toMatch(/Only a manager/);
+    expect((await call(OTHER_MANAGER, `SELECT public.admin_inventory_overview() AS r`)).data).toMatchObject({ ingredients: 0, stock_value_minor: 0, low: [] });
+  });
+
+  it('lists stock on hand with its value, by location, in each ingredient\'s own unit', async () => {
+    const m = await barAndKitchen();
+    const old = await newIngredient('Old syrup', 'l', 400);
+    await saveIngredient(MANAGER, { id: old, name: 'Old syrup', unit: 'l', is_active: false });
+    const r = await call<{ currency: string; total_value_minor: number; ingredients: { name: string; unit: string; location_name: string | null; on_hand: number; cost_minor: number;
+      value_minor: number; low: boolean; negative: boolean }[] }>(MANAGER, `SELECT public.admin_stock_report(NULL, false) AS r`);
+    expect(r.data!.ingredients.map((i) => [i.name, i.location_name, i.unit, i.on_hand, i.cost_minor, i.value_minor])).toEqual([
+      ['Sugar', 'Bar', 'kg', 8, 200, 1600], ['Coffee beans', 'Bar', 'kg', 5, 3000, 15000], ['Cola 0.25', 'Bar', 'piece', 48, 85, 4080], ['Flour', 'Kitchen', 'kg', 20, 100, 2000],
+    ]);
+    expect(r.data!.total_value_minor).toBe(22680);
+    expect((await call<{ ingredients: unknown[] }>(MANAGER, `SELECT public.admin_stock_report($1, false) AS r`, [m.kitchen])).data!.ingredients).toHaveLength(1);
+    expect((await call<{ ingredients: unknown[] }>(MANAGER, `SELECT public.admin_stock_report(NULL, true) AS r`)).data!.ingredients).toHaveLength(5);
+    expect((await call(WAITER, `SELECT public.admin_stock_report(NULL, false) AS r`)).error?.message).toMatch(/Only a manager/);
+  });
+
+  it('gives an ingredient\'s stock card: every movement, newest first, with who, why and the order behind a sale', async () => {
+    const { beef } = await burgerStock(5000, 20);
+    const d = await draft([{ ingredient_id: beef, quantity: 1, unit: 'kg', unit_cost_minor: 2000 }]);
+    await postReceipt(MANAGER, d.data!.id);
+    const placed = await place([{ menu_item_id: BURGER }]);
+    await writeOff(MANAGER, { reason_code: 'staff_meal', person: 'Marko', lines: [{ ingredient_id: beef, quantity: 100, unit: 'g' }] });
+    const code = (await db.query<{ order_code: string }>(`SELECT order_code FROM public.orders WHERE id = $1`, [placed.data!.order_id])).rows[0].order_code;
+    const r = await call<{ ingredient: { on_hand: number; unit: string }; movements: { kind: string; quantity: number; balance: number; person: string | null; reason_code: string | null; order_code: string | null }[] }>(
+      MANAGER, `SELECT public.admin_stock_card($1, 50) AS r`, [beef]);
+    expect(r.data!.ingredient).toMatchObject({ unit: 'kg', on_hand: 5.75 });
+    expect(r.data!.movements.map((x) => [x.kind, x.quantity, x.balance, x.person, x.reason_code, x.order_code])).toEqual([
+      ['write_off', -0.1, 5.75, 'Marko', 'staff_meal', null],
+      ['sale', -0.15, 5.85, null, null, code],
+      ['goods_in', 1, 6, null, null, null],
+    ]);
+    expect((await call<{ movements: unknown[] }>(MANAGER, `SELECT public.admin_stock_card($1, 1) AS r`, [beef])).data!.movements).toHaveLength(1);
+    expect((await call(OTHER_MANAGER, `SELECT public.admin_stock_card($1, 10) AS r`, [beef])).error?.message).toMatch(/Ingredient not found/);
+    expect((await call(WAITER, `SELECT public.admin_stock_card($1, 10) AS r`, [beef])).error?.message).toMatch(/Only a manager/);
+  });
+
+  it('adds up a period: received, used by the recipes, written off, count differences, and the actual use they make', async () => {
+    const m = await barAndKitchen();
+    const day = await today();
+    const sugarRecipe = [{ ingredient_id: m.sugar, quantity: 50, unit: 'g' }];
+    await saveRecipe(MANAGER, CAKE, sugarRecipe);
+    const d = await draft([{ ingredient_id: m.sugar, quantity: 10, unit: 'kg', unit_cost_minor: 200 }]);          // +10 kg
+    await postReceipt(MANAGER, d.data!.id);
+    const sold = await place([{ menu_item_id: CAKE, quantity: 4 }]);                                           // -200 g
+    const cancelled = await place([{ menu_item_id: CAKE, quantity: 2 }]);                                      // -100 g, given back
+    await cancel(WAITER, cancelled.data!.order_id);
+    await writeOff(MANAGER, { reason_code: 'spoilage', lines: [{ ingredient_id: m.sugar, quantity: 300, unit: 'g' }] });     // -300 g
+    const c = (await startCount(MANAGER, m.bar)).data!;
+    await saveCounted(MANAGER, c.id, [{ ingredient_id: m.sugar, counted: 17.4, unit: 'kg' }]);                // books say 17.5 kg: 100 g short
+    await postCount(MANAGER, c.id);
+    void sold;
+    const r = await call<{ ingredients: { name: string; unit: string; received: number; used_by_sales: number; written_off: number; count_difference: number; actual_use: number;
+      received_minor: number; used_by_sales_minor: number; written_off_minor: number; count_difference_minor: number; actual_use_minor: number }[] }>(
+      MANAGER, `SELECT public.admin_consumption_report($1::date, $1::date) AS r`, [day]);
+    expect(r.error).toBeNull();
+    const sugar = r.data!.ingredients.find((i) => i.name === 'Sugar')!;
+    expect(sugar).toMatchObject({ unit: 'kg', received: 10, used_by_sales: 0.2, written_off: 0.3, count_difference: -0.1, actual_use: 0.6 });
+    // Valued at the average cost: 200 g, 300 g and 100 g at 0.2 a gram
+    expect(sugar).toMatchObject({ received_minor: 2000, used_by_sales_minor: 40, written_off_minor: 60, count_difference_minor: -20, actual_use_minor: 120 });
+    expect(r.data!.ingredients.map((i) => i.name)).toEqual(['Sugar']);                         // only what moved
+    expect(await onHand(m.sugar)).toBe(17400);
+    const wrong = await call(MANAGER, `SELECT public.admin_consumption_report($1::date, $2::date) AS r`, ['2026-01-02', '2026-01-01']);
+    expect(wrong.error?.message).toMatch(/Pick a period of at most a year/);
+    expect((await call<{ ingredients: unknown[] }>(MANAGER, `SELECT public.admin_consumption_report($1::date, $1::date) AS r`, ['2020-01-01'])).data!.ingredients).toEqual([]);
+    expect((await call(WAITER, `SELECT public.admin_consumption_report($1::date, $1::date) AS r`, [day])).error?.message).toMatch(/Only a manager/);
+  });
+
+  it('reports food cost % per dish and per category, over what was sold, and does not guess a dish with no cost', async () => {
+    const { beef } = await burgerStock();
+    await db.exec(`UPDATE public.menu_items SET price = 18.50, tax_rate_bp = 1700 WHERE id = '${BURGER}'; UPDATE public.menu_items SET food_cost = 3.00, price = 11.70, tax_rate_bp = 1700 WHERE id = '${SOUP}';`);
+    await saveRecipe(MANAGER, BURGER, [{ ingredient_id: beef, quantity: 150, unit: 'g' }]);                       // 3.00 KM
+    await place([{ menu_item_id: BURGER, quantity: 3 }]);
+    await place([{ menu_item_id: SOUP, quantity: 1 }]);
+    await db.exec(`UPDATE public.orders SET released_to_kitchen_at = COALESCE(released_to_kitchen_at, now())`);
+    const r = await call<{ days: number; dishes: { name: string; net_price: number; food_cost: number | null; food_cost_source: string; cost_pct: number | null; margin: number | null; units: number }[];
+      categories: { category: string; dishes: number; with_cost: number; with_recipe: number; units: number; net_sales_minor: number; cost_minor: number; cost_pct: number }[];
+      coverage: { dishes: number; with_cost: number; with_recipe: number }; total: { units: number; cost_pct: number | null } }>(MANAGER, `SELECT public.admin_food_cost_report(28) AS r`);
+    expect(r.error).toBeNull();
+    const byName = (n: string) => r.data!.dishes.find((d) => d.name === n)!;
+    // 18.50 less 17 % VAT is 15.81; 3.00 / 15.81 = 19.0 %; the margin is 12.81
+    expect(byName('House Burger')).toMatchObject({ net_price: 15.81, food_cost: 3, food_cost_source: 'recipe', cost_pct: 19, margin: 12.81, units: 3 });
+    expect(byName('Lentil Soup')).toMatchObject({ net_price: 10, food_cost: 3, food_cost_source: 'manual', cost_pct: 30, margin: 7, units: 1 });
+    expect(byName('Turkish Eggs')).toMatchObject({ food_cost: null, cost_pct: null, margin: null, units: 0 });
+    // The category: cost over sales without VAT, only over dishes that have a cost.
+    const food = r.data!.categories.find((c) => c.category === 'Food')!;
+    expect(food).toMatchObject({ dishes: 5, with_cost: 2, with_recipe: 1, units: 4 });
+    expect(food.cost_minor).toBe(3 * 300 + 1 * 300);
+    expect(food.net_sales_minor).toBe(Math.round(3 * 1850 / 1.17) + Math.round(1170 / 1.17));
+    expect(food.cost_pct).toBeCloseTo((1200 / (3 * 1850 / 1.17 + 1000)) * 100, 1);
+    expect(r.data!.coverage).toEqual({ dishes: 5, with_cost: 2, with_recipe: 1 });
+    expect(r.data!.total.units).toBe(4);
+    expect((await call<{ days: number }>(MANAGER, `SELECT public.admin_food_cost_report(100000) AS r`)).data!.days).toBe(366);
+    expect((await call(WAITER, `SELECT public.admin_food_cost_report(28) AS r`)).error?.message).toMatch(/Only a manager/);
+    // Another restaurant's report holds none of this restaurant's dishes.
+    expect((await call<{ dishes: unknown[] }>(OTHER_MANAGER, `SELECT public.admin_food_cost_report(28) AS r`)).data!.dishes.map((d) => (d as { name: string }).name)).toEqual(['Pizza']);
+  });
+
+  it('exports for the accountant as CSV: semicolons, decimal commas, quoted text, safe in a spreadsheet', async () => {
+    const m = await barAndKitchen();
+    const day = await today();
+    const supplier = (await saveSupplier(MANAGER, { name: 'Bosnia Coffee d.o.o.' })).data!.id;
+    const d = await draft([{ ingredient_id: m.coffee, quantity: 2.5, unit: 'kg', unit_cost_minor: 2800 }, { ingredient_id: m.sugar, quantity: 10, unit: 'kg', unit_cost_minor: 190, vat_rate_bp: 0 }],
+      { supplier_id: supplier, document_number: '=RN-1001', document_date: day });
+    await postReceipt(MANAGER, d.data!.id);
+    await reverseReceipt(MANAGER, d.data!.id, 'Wrong note');
+    await draft([{ ingredient_id: m.flour, quantity: 1, unit: 'kg', unit_cost_minor: 100 }], { document_number: 'DRAFT-1' });
+
+    const goods = (await csvOf(MANAGER, 'goods_in', day, day)).data!;
+    const rows = goods.split('\n');
+    expect(rows[0]).toBe('date;document;supplier;kind;status;ingredient;quantity;unit;price_net;vat_rate;net;vat;gross;currency');
+    expect(rows).toHaveLength(1 + 2 + 2);                                           // the delivery, its storno; a draft is not exported
+    expect(rows[1]).toBe(`${day};"'=RN-1001";"Bosnia Coffee d.o.o.";receipt;reversed;"Coffee beans";2,5;kg;28,00;17;70,00;11,90;81,90;BAM`);
+    expect(rows[2]).toContain(';"Sugar";10;kg;1,90;0;19,00;0,00;19,00;BAM');
+    expect(rows[3]).toContain(';storno;posted;"Coffee beans";-2,5;kg;28,00;17;-70,00;-11,90;-81,90;BAM');
+    expect(goods).not.toContain('DRAFT-1');
+
+    const stock = (await csvOf(MANAGER, 'stock_list', null, null)).data!.split('\n');
+    expect(stock[0]).toBe('ingredient;location;unit;on_hand;average_cost;value;low_level;currency');
+    expect(stock[1]).toBe('"Sugar";"Bar";kg;8;2,00;16,00;;BAM');
+    expect(stock).toHaveLength(5);
+
+    const c = (await startCount(MANAGER, m.bar, 'Bar, December')).data!;
+    await saveCounted(MANAGER, c.id, [{ ingredient_id: m.coffee, counted: 4.5, unit: 'kg' }, { ingredient_id: m.sugar, counted: 8, unit: 'kg' }]);
+    await postCount(MANAGER, c.id);
+    const diffs = (await csvOf(MANAGER, 'count_differences', null, null, c.id)).data!.split('\n');
+    expect(diffs[0]).toBe('date;count;location;ingredient;unit;expected;counted;difference;average_cost;difference_value;currency');
+    expect(diffs).toHaveLength(3);
+    expect(diffs[1]).toBe(`${day};"Bar, December";"Bar";"Sugar";kg;8;8;0;2,00;0,00;BAM`);
+    expect(diffs[2]).toBe(`${day};"Bar, December";"Bar";"Coffee beans";kg;5;4,5;-0,5;30,00;-15,00;BAM`);
+    expect((await csvOf(MANAGER, 'count_differences', day, day)).data!.split('\n')).toHaveLength(3);
+
+    await writeOff(MANAGER, { reason_code: 'staff_drink', person: 'Marko "Mak" Z', note: '@lunch', lines: [{ ingredient_id: m.cola, quantity: 2, unit: 'piece' }] });
+    const wo = (await csvOf(MANAGER, 'write_offs', day, day)).data!.split('\n');
+    expect(wo[0]).toBe('date;reason;person;note;ingredient;quantity;unit;value;currency');
+    expect(wo[1]).toBe(`${day};staff_drink;"Marko ""Mak"" Z";"'@lunch";"Cola 0.25";2;piece;1,70;BAM`);
+
+    expect((await audits(db, 'inventory.exported')).length).toBe(5);
+  });
+
+  it('refuses an export nobody may have: a waiter, a guest, another restaurant\'s manager sees only its own, a bad kind or period', async () => {
+    const m = await barAndKitchen();
+    const day = await today();
+    expect((await csvOf(WAITER, 'stock_list', null, null)).error?.message).toMatch(/Only a manager/);
+    expect((await csvOf(null, 'stock_list', null, null)).error?.message).toMatch(/Sign in first/);
+    expect((await csvOf(OTHER_MANAGER, 'stock_list', null, null)).data).toBe('ingredient;location;unit;on_hand;average_cost;value;low_level;currency');
+    expect((await csvOf(MANAGER, 'ledger', day, day)).error?.message).toMatch(/Unknown export/);
+    expect((await csvOf(MANAGER, 'goods_in', '2026-01-01', '2027-06-01')).error?.message).toMatch(/Pick a period of at most a year/);
+    expect((await csvOf(MANAGER, 'write_offs', null, null)).error?.message).toMatch(/Pick a period/);
+    const c = (await startCount(MANAGER, m.bar)).data!;
+    expect((await csvOf(OTHER_MANAGER, 'count_differences', day, day, c.id)).data).toBe('date;count;location;ingredient;unit;expected;counted;difference;average_cost;difference_value;currency');
+    for (const sql of [`SELECT public.admin_inventory_export('stock_list', NULL, NULL, NULL)`, `SELECT public.admin_inventory_overview()`, `SELECT public.admin_stock_report(NULL, false)`,
+                       `SELECT public.admin_stock_card(gen_random_uuid(), 1)`, `SELECT public.admin_consumption_report(NULL, NULL)`, `SELECT public.admin_food_cost_report(28)`,
+                       `SELECT public.inv_csv_text('x')`, `SELECT * FROM public.stock_movements`]) {
+      await db.exec('SET ROLE anon');
+      try { await expect(db.query(sql)).rejects.toThrow(/permission denied/); } finally { await db.exec('RESET ROLE'); }
+    }
+    const f = async (sql: string) => (await db.query<{ v: string }>(sql)).rows[0].v;
+    expect(await f(`SELECT public.inv_csv_num(1.50000) AS v`)).toBe('1,5');
+    expect(await f(`SELECT public.inv_csv_num(NULL) AS v`)).toBe('');
+    expect(await f(`SELECT public.inv_csv_money(1234.5) AS v`)).toBe('12,35');
+    expect(await f(`SELECT public.inv_csv_text('-5 degrees') AS v`)).toBe(`"'-5 degrees"`);
+    expect(await f(`SELECT public.inv_csv_text(NULL) AS v`)).toBe('""');
+  });
+});
