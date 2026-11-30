@@ -7,6 +7,7 @@ import { useCartStore } from '@/lib/cart-store';
 import SmartImage from '@/components/ui/SmartImage';
 import { useT, useLanguageStore, getLocalizedName, useI18n } from '@/lib/i18n';
 import { forgetRecentItems, getRecentItems, getUsualItem } from '@/lib/recent-items';
+import { forgetGuestName } from '@/lib/guest-name';
 import { supabase as sb } from '@/integrations/supabase/client';
 import { track } from '@/lib/analytics';
 import { haptic } from '@/lib/haptics';
@@ -166,6 +167,7 @@ const RecentOrdersRow = () => {
              * the deletion real rather than cosmetic.
              */
             forgetRecentItems();
+            forgetGuestName();
             setUsual(null);
             try {
               await sb.rpc('guest_forget_me' as never, { _client_id: clientId } as never);

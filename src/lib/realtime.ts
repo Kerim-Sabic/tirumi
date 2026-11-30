@@ -397,6 +397,9 @@ const realtime = new StaffRealtime();
 export function useStaffRealtime(): ConnectionState {
   const client = useQueryClient();
   const [state, setState] = useState<ConnectionState>(realtime.getState());
+  // The socket can take a while to notice a dropped network; the browser knows at once.
+  // A phone that is offline is never "Live", whatever the socket last said.
+  const [offline, setOffline] = useState(() => typeof navigator !== 'undefined' && navigator.onLine === false);
 
   useEffect(() => {
     const off = realtime.onState(setState);
@@ -405,7 +408,15 @@ export function useStaffRealtime(): ConnectionState {
     return () => { off(); realtime.release(); };
   }, [client]);
 
-  return state;
+  useEffect(() => {
+    const down = () => setOffline(true);
+    const up = () => setOffline(false);
+    window.addEventListener('offline', down);
+    window.addEventListener('online', up);
+    return () => { window.removeEventListener('offline', down); window.removeEventListener('online', up); };
+  }, []);
+
+  return offline ? 'reconnecting' : state;
 }
 
 /** React to raw events — for sounds and notifications, not for data. */

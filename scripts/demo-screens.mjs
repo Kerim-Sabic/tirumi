@@ -110,12 +110,10 @@ if (wanted('demo')) {
 const guest = await open(guestTablePath(5), PHONE);
 if (wanted('guest')) {
   await step('guest-welcome', async () => {
-    await shot(guest, 'guest-01-welcome', 'Guest scans the QR code on table 5: one question, their name. No app, no account.');
-    await guest.getByPlaceholder(/name/i).fill('Lejla');
-    await guest.getByRole('button', { name: /continue/i }).click();
-    await guest.waitForURL(/\/menu\//);
+    // The scan opens the menu at once: no name, no app, no account (the name is asked at the first send).
+    await guest.waitForURL(/\/menu\//, { timeout: 60_000 });
     await settled(guest, 900);
-    await shot(guest, 'guest-02-menu-home', 'Menu home at table 5: featured dishes, today’s offers, search, call the waiter, language.');
+    await shot(guest, 'guest-02-menu-home', 'Guest scans table 5 and the menu opens at once: featured dishes, today’s offers, search, call the waiter, language.');
     await guest.getByRole('heading', { name: 'Brunch' }).first().scrollIntoViewIfNeeded();
     await guest.mouse.wheel(0, 220);
     await settled(guest, 500);
@@ -153,8 +151,6 @@ if (wanted('guest')) {
       await page.clock.resume();
       await page.goto(server.url + guestTablePath(6), { waitUntil: 'load' });
       await settled(page);
-      await page.getByPlaceholder(/name/i).fill('Amar');
-      await page.getByRole('button', { name: /continue/i }).click();
       await page.waitForURL(/\/menu\//);
       await go(page, '/menu/casademo/mains/');
       await page.getByRole('button', { name: 'Choose what comes in Burger Combo' }).click();
@@ -182,7 +178,11 @@ if (wanted('guest')) {
     }
     await guest.getByRole('button', { name: /Send order/ }).click();
     await settled(guest, 600);
-    await shot(guest, 'guest-09-checkout', 'How to pay: by card now (with an optional tip), or at the table in cash or by terminal.');
+    await shot(guest, 'guest-09a-name-at-send', 'The first send asks one thing, the guest’s first name, in the same sheet as the send button; the phone remembers it.');
+    await guest.getByRole('dialog').getByPlaceholder(/name/i).fill('Lejla');
+    await guest.getByRole('dialog').getByRole('button', { name: /Send order/ }).click();
+    await settled(guest, 600);
+    await shot(guest, 'guest-09-checkout', 'How to pay: by card now, or at the table in cash or by terminal. (With card payment off, the order is sent in one tap and this sheet never opens.)');
     await guest.getByRole('button', { name: /^Cash/ }).click();
     await guest.getByText(/Order sent/i).first().waitFor({ timeout: 20_000 });
     await settled(guest, 600);
@@ -190,6 +190,12 @@ if (wanted('guest')) {
     await guest.getByRole('button', { name: /Track your order/ }).click();
     await settled(guest, 900);
     await shot(guest, 'guest-11-order-tracking', 'The table’s tab: live order progress (received, preparing, ready, served), split the bill, request the bill.');
+    await guest.context().setOffline(true);
+    await guest.locator('[data-offline-notice]').waitFor({ timeout: 5000 });
+    await guest.waitForTimeout(500);
+    await shot(guest, 'guest-23-offline', 'The phone loses its connection: every guest screen says so at once, and that the order stays on the phone until it can be sent.');
+    await guest.context().setOffline(false);
+    await guest.locator('[data-offline-notice]').waitFor({ state: 'detached', timeout: 5000 }).catch(() => undefined);
   });
   await step('guest-card', async () => {
     await go(guest, '/menu/casademo/desserts/');
@@ -342,10 +348,15 @@ async function freshPhone() {
   await page.waitForTimeout(5000); // the demo's first write to its storage (see demo-smoke.spec.ts)
   return { own, page };
 }
+/** The first phone at a table goes straight to the menu; a phone joining one another phone opened gives its name. */
 async function seat(page, table, name) {
   await go(page, guestTablePath(table));
-  await page.getByPlaceholder(/name/i).fill(name);
-  await page.getByRole('button', { name: /continue/i }).click();
+  const box = page.getByPlaceholder(/Your name/i);
+  await Promise.race([box.waitFor({ timeout: 60_000 }), page.waitForURL(/\/menu\//, { timeout: 60_000 })]).catch(() => undefined);
+  if (await box.isVisible().catch(() => false)) {
+    await box.fill(name);
+    await page.getByRole('button', { name: /Ask to join|continue/i }).click();
+  }
   await page.waitForURL(/\/menu\//);
   await settled(page, 700);
 }
@@ -370,15 +381,21 @@ if (wanted('new-guest')) {
       await go(page, '/cart');
       await page.getByRole('button', { name: /Send order/ }).click();
       await settled(page, 600);
+      await page.getByRole('dialog').getByPlaceholder(/name/i).fill('Lejla');
+      await page.getByRole('dialog').getByRole('button', { name: /Send order/ }).click();
+      await settled(page, 600);
       await page.getByRole('button', { name: /^Cash/ }).click();
       await page.getByText(/Order sent/i).first().waitFor({ timeout: 20_000 });
       await settled(page, 600);
+      await shot(page, 'guest-10b-order-sent-stamps', 'Order sent, with the stamp card as one line under it: “Collect stamps · a free coffee after 5 visits ›”.');
+      await page.locator('[data-crm-join-open]').click();
+      await settled(page, 500);
       const join = page.getByRole('button', { name: 'Join', exact: true });
       await join.scrollIntoViewIfNeeded();
-      await page.getByRole('heading', { name: 'Collect stamps' }).first().scrollIntoViewIfNeeded();
+      await page.getByText('Collect stamps').first().scrollIntoViewIfNeeded();
       await settled(page, 400);
-      await shot(page, 'guest-18-stamps-join', 'After the order: join the stamp card with a mobile number; each channel for offers is a separate box, unticked.');
-      await page.getByPlaceholder(/061/).fill('061 555 01');
+      await shot(page, 'guest-18-stamps-join', 'The stamp card opened from that line: a mobile number; each channel for offers is a separate box, unticked.');
+      await page.getByPlaceholder(/06x/).fill('061 555 01');
       await join.click();
       await settled(page, 1500);
       await shot(page, 'guest-19-stamps-joined', 'Joined: one WhatsApp message with the code proves the number is the guest’s; stamps start then.');
@@ -392,6 +409,18 @@ if (wanted('new-guest')) {
       await settled(page, 800);
       await shot(page, 'guest-20-guest-page', 'The guest’s own page: stamps, rewards, codes, what they agreed to, and forget me.');
       await shot(page, 'guest-20-guest-page-full', 'The guest’s own page, whole page.', { fullPage: true });
+    } finally {
+      await own.close();
+    }
+  });
+  await step('new-guest-join', async () => {
+    const { own, page } = await freshPhone();
+    try {
+      // Table 2 was opened by another guest's phone (src/demo/seed/live.ts): this phone asks to join, by name.
+      await go(page, guestTablePath(2));
+      await page.getByPlaceholder(/Your name/i).waitFor({ timeout: 60_000 });
+      await settled(page, 500);
+      await shot(page, 'guest-22-join-table', 'A second phone at a table someone else opened: its name, so the table knows who it is letting in (the first phone is never asked here).');
     } finally {
       await own.close();
     }

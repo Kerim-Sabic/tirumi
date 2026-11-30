@@ -8,6 +8,7 @@ import { Banknote, CreditCard, Loader2, Minus, Plus, Wallet } from 'lucide-react
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useOnline } from '@/hooks/useOnline';
 import { newIdempotencyKey } from '@/contracts/idempotency';
 import type { PaymentMethod } from '@/contracts/payment';
 import { cn } from '@/lib/utils';
@@ -62,6 +63,7 @@ export default function PaySheet({ check, settings, onPaid, initialMode = 'all' 
   const [tenderedText, setTenderedText] = useState('');
   const [tipText, setTipText] = useState('');
   const [fiscal, setFiscal] = useState('');
+  const online = useOnline();
   const [busy, setBusy] = useState(false);
   // One intent, one key: a retry after a timeout sends the same key and records nothing twice.
   const [key, setKey] = useState(newIdempotencyKey);
@@ -90,7 +92,7 @@ export default function PaySheet({ check, settings, onPaid, initialMode = 'all' 
   const total = amount + tip;
   const tendered = parseAmount(tenderedText);
   const changeBack = method === 'cash' && tendered !== null ? change(tendered, total) : null;
-  const ready = amount > 0 && !busy && (!fiscalNeeded || fiscal.trim().length > 0) && (changeBack === null || changeBack >= 0);
+  const ready = online && amount > 0 && !busy && (!fiscalNeeded || fiscal.trim().length > 0) && (changeBack === null || changeBack >= 0);
 
   async function submit() {
     if (!ready) return;
@@ -225,7 +227,7 @@ export default function PaySheet({ check, settings, onPaid, initialMode = 'all' 
       </div>
 
       <Button type="button" className="h-14 w-full rounded-2xl text-base font-semibold" disabled={!ready} onClick={submit}>
-        {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : amount > 0 ? `Record ${km(total)} · ${METHOD_LABEL[method]}` : 'Choose what is paid'}
+        {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : !online ? 'Offline: cannot record yet' : amount > 0 ? `Record ${km(total)} · ${METHOD_LABEL[method]}` : 'Choose what is paid'}
       </Button>
       {fiscalNeeded && (
         <p className="text-center text-xs text-muted-foreground">Ring the sale up on the fiscal device first: tirumi does not issue fiscal receipts.</p>

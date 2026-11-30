@@ -41,6 +41,8 @@ test.describe('guest card on the guest phone', () => {
     await orderSomething(page);
     const card = page.locator('[data-crm-join]');
     await expect(card).toBeVisible();
+    // One line under the order ("Collect stamps …"); a tap opens the card.
+    await card.locator('[data-crm-join-open]').click();
     const boxes = card.getByRole('checkbox');
     await expect(boxes).toHaveCount(2);
     for (const b of await boxes.all()) await expect(b).toHaveAttribute('aria-checked', 'false');
@@ -80,6 +82,8 @@ test.describe('guest card on the guest phone', () => {
       await page.getByRole('button', { name: /Pošalji narudžbu|أرسل الطلب/ }).click();
       const card = page.locator('[data-crm-join]');
       await expect(card).toBeVisible();
+      // One line under the order ("Collect stamps …"); a tap opens the card.
+      await card.locator('[data-crm-join-open]').click();
       await expect(page.locator('html')).toHaveAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
       await expect(card.getByText(wording)).toBeVisible();
       // The reward's name is the one the restaurant wrote for this language, inside a sentence in the same language.
@@ -98,6 +102,7 @@ test.describe('guest card on the guest phone', () => {
   test('joining with every box unticked records no consent at all', async ({ page }) => {
     s.joinOffered = true;
     await orderSomething(page);
+    await page.locator('[data-crm-join-open]').click();
     await page.locator('[data-crm-join]').getByRole('textbox').first().fill('061 000 020');
     await joinButton(page).click();
     await expect(page.locator('[data-crm-confirm]')).toBeVisible();

@@ -131,6 +131,9 @@ async function newContext(browser, kind) {
   });
   await context.addInitScript((css) => {
     try { localStorage.setItem('tableflow-demo.control', 'off'); } catch { /* storage off */ }
+    // The menu opens without a name; it is asked at the first send unless the phone remembers
+    // one. The films show a returning phone: no name question at all.
+    try { if (!localStorage.getItem('casademo-guest-name')) localStorage.setItem('casademo-guest-name', 'Lejla'); } catch { /* storage off */ }
     /*
      * framer-motion hands opacity and transform to the browser (Web Animations)
      * whenever Element.prototype has its own animate(), and pins their start to
@@ -669,6 +672,16 @@ async function quietBoard(kitchen) {
   await kitchen.waitForTimeout(1500);
 }
 
+/** A phone joining a table someone else opened still gives its name; the first phone at a table does not. */
+async function enterName(page, name) {
+  const box = page.getByPlaceholder(/Your name/i);
+  await Promise.race([box.waitFor({ timeout: 60_000 }), page.waitForURL(/\/menu\//, { timeout: 60_000 })]).catch(() => undefined);
+  if (await box.isVisible().catch(() => false)) {
+    await box.fill(name);
+    await page.getByRole('button', { name: /Ask to join|continue/i }).click();
+  }
+}
+
 /** A second tab in the same restaurant: a guest at a table with two dishes in the order, the payment choice open. */
 async function guestOrderReady(context, table, name, { stopAt = 'checkout' } = {}) {
   const page = await context.newPage();
@@ -676,8 +689,7 @@ async function guestOrderReady(context, table, name, { stopAt = 'checkout' } = {
   await open(page, '/menu/casademo/', { text: 'Our picks' });
   await preloadPage(page);
   await open(page, guestTablePath(table));
-  await page.getByPlaceholder(/name/i).fill(name);
-  await page.getByRole('button', { name: /continue/i }).click();
+  await enterName(page, name);
   await page.getByText('Our picks').first().waitFor({ timeout: 60_000 });
   await page.getByRole('heading', { name: 'Mains' }).first().click();
   await page.getByRole('button', { name: 'Add Truffle Risotto to order' }).first().click();
@@ -724,22 +736,16 @@ const CLIPS = [
   {
     name: 'guest-open',
     viewport: 'phone 390×844 @3x',
-    what: 'The guest scans table 5: the welcome screen asks only their name; they type it and the menu opens.',
+    what: 'The guest scans table 5 and the menu opens at once: no app, no account, no name question.',
     async film(env) {
       const page = await guestPhone(env);
       await open(page, guestTablePath(5));
-      const nameBox = page.getByPlaceholder(/name/i);
-      await nameBox.waitFor({ timeout: 60_000 });
+      // The scan opens the menu straight away (no name question).
+      await page.getByText('Our picks').first().waitFor({ timeout: 60_000 });
       await page.waitForTimeout(800);
       const take = new Take('guest-open', [{ page, kind: 'phone' }]);
       await take.start();
-      await take.hold(700);
-      await take.tap(nameBox, { after: 250 });
-      await take.type('Lejla');
-      await take.hold(300);
-      await take.tap(page.getByRole('button', { name: /continue/i }), { after: 200 });
-      await take.until(() => page.getByText('Our picks').first().isVisible(), 3000);
-      await take.hold(2200);
+      await take.hold(2900);
       return take.end();
     },
   },
@@ -1148,7 +1154,7 @@ const CLIPS = [
   {
     name: 'guest-hero',
     viewport: 'phone 390×844 @3x',
-    what: 'One continuous take on the phone: the guest at table 5 types their name, the menu opens, a glance down the menu, into Mains, two dishes added with a tap each, the order, "Send order", pay at the table — "Order sent to the kitchen".',
+    what: 'One continuous take on the phone: the guest at table 5, the menu open at once, a glance down the menu, into Mains, two dishes added with a tap each, the order, "Send order", pay at the table — "Order sent to the kitchen".',
     async film({ browser, newContext: makeContext }) {
       const context = await makeContext(browser, 'phone');
       try {
@@ -1156,17 +1162,11 @@ const CLIPS = [
         await open(page, '/menu/casademo/', { text: 'Our picks' });
         await preloadPage(page);
         await open(page, guestTablePath(5));
-        const nameBox = page.getByPlaceholder(/name/i);
-        await nameBox.waitFor({ timeout: 60_000 });
+        await page.getByText('Our picks').first().waitFor({ timeout: 60_000 });
         await page.waitForTimeout(800);
         const take = new Take('guest-hero', [{ page, kind: 'phone' }]);
         await take.start();
-        await take.hold(400);
-        await take.tap(nameBox, { after: 150 });
-        await take.type('Amar');
-        await take.tap(page.getByRole('button', { name: /continue/i }), { after: 150 });
-        await take.until(() => page.getByText('Our picks').first().isVisible(), 3000);
-        await take.hold(700);
+        await take.hold(1100);
         const mains = page.getByRole('heading', { name: 'Mains' }).first();
         const mb = await mains.boundingBox();
         await take.scrollTo(Math.max(0, mb.y - 260), 1100, { curve: 'out' });

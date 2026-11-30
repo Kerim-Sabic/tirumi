@@ -6,9 +6,9 @@
  * phone can tick a box: the server records the tick with the table's session
  * token and this phone's own guest token, which staff never have.
  */
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Loader2, Stamp } from 'lucide-react';
+import { ChevronRight, Loader2, Stamp } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -21,12 +21,19 @@ import { useCrmText, type CrmStringKey } from '../strings';
 
 const CHANNEL_NAME = { whatsapp: 'channel_whatsapp', email: 'channel_email' } as const satisfies Record<MarketingChannel, CrmStringKey>;
 
-export default function JoinCard({ state, sessionId, sessionToken, onJoined, onDismiss }: {
+export default function JoinCard({ state, sessionId, sessionToken, onJoined, onDismiss, startCollapsed = false }: {
   state: GuestCrmState;
   sessionId: string;
   sessionToken: string;
   onJoined: (guestToken: string) => void;
   onDismiss?: () => void;
+  /**
+   * Under "Order sent" and on the tab the card starts as one line ("Collect stamps: a free
+   * coffee after 5 visits ›") that opens the full card: the confirmation and "Track your
+   * order" stay on the first screen, and a guest who wants the card is one tap from it.
+   * Opened, it is exactly the card below: after the order, every box unticked.
+   */
+  startCollapsed?: boolean;
 }) {
   const ct = useCrmText();
   const locale = useLanguageStore((s) => s.locale);
@@ -38,6 +45,11 @@ export default function JoinCard({ state, sessionId, sessionToken, onJoined, onD
   const [busy, setBusy] = useState(false);
   const [phoneError, setPhoneError] = useState(false);
   const [emailError, setEmailError] = useState(false);
+
+  const [open, setOpen] = useState(!startCollapsed);
+  const phoneRef = useRef<HTMLInputElement>(null);
+  const openedByTap = useRef(false);
+  useEffect(() => { if (open && openedByTap.current) phoneRef.current?.focus(); }, [open]);
 
   const loyalty = state.loyalty;
   const drafts = Object.values(state.texts.marketing).some((t) => t?.legal_review_pending);
@@ -68,6 +80,31 @@ export default function JoinCard({ state, sessionId, sessionToken, onJoined, onD
     }
   };
 
+  if (!open) {
+    return (
+      <section className="text-start" aria-labelledby={`${ids}-title`} data-crm-join data-collapsed>
+        <button
+          type="button"
+          onClick={() => { openedByTap.current = true; setOpen(true); }}
+          aria-expanded={false}
+          data-crm-join-open
+          className="flex w-full items-center gap-3 rounded-3xl border border-border/70 bg-card px-4 py-3 text-start shadow-[0_1px_2px_rgba(20,30,25,0.04)] transition-colors hover:bg-muted/40 min-h-[56px]"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary" aria-hidden>
+            <Stamp className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span id={`${ids}-title`} className="block font-sans text-[15px] font-semibold leading-tight text-foreground">{ct('join_title')}</span>
+            <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">{loyalty
+    ? ct('join_offer', { reward: rewardWords(loyalty, locale), n: loyalty.stamps_required - loyalty.head_start })
+    : ct('join_no_loyalty')}</span>
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground rtl:rotate-180" aria-hidden />
+        </button>
+      </section>
+    );
+  }
+
   return (
     <section className="rounded-3xl border border-border/70 bg-card p-4 text-start shadow-[0_1px_2px_rgba(20,30,25,0.04)]" aria-labelledby={`${ids}-title`} data-crm-join>
       <div className="flex items-start gap-3">
@@ -89,6 +126,7 @@ export default function JoinCard({ state, sessionId, sessionToken, onJoined, onD
         <div>
           <label htmlFor={`${ids}-phone`} className="text-sm font-medium text-foreground">{ct('phone_label')}</label>
           <Input
+            ref={phoneRef}
             id={`${ids}-phone`} type="tel" inputMode="tel" autoComplete="tel" dir="ltr"
             placeholder={ct('phone_placeholder')} value={phone}
             onChange={(e) => { setPhone(e.target.value); setPhoneError(false); }}

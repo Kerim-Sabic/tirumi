@@ -28,6 +28,7 @@ import { track } from '@/lib/analytics';
 import { parseComponents } from '@/lib/order-components';
 import { menuHome } from '@/lib/venues';
 import { TIME_ZONE } from '@/lib/pack-locale';
+import { realGuestName } from '@/lib/guest-name';
 
 const RunningTabPage = () => {
   const navigate = useNavigate();
@@ -52,12 +53,12 @@ const RunningTabPage = () => {
   const statusConfig: Record<string, { icon: React.ReactNode; label: string; color: string }> = {
     // The same word as the progress line above it ("Received"), not "Pending".
     // Amber pills: ink text and an amber icon; amber text this small is under 4.5:1.
-    pending: { icon: <CheckCircle className="w-3.5 h-3.5" />, label: t('status_received'), color: 'bg-primary/10 text-primary' },
-    confirmed: { icon: <CheckCircle className="w-3.5 h-3.5" />, label: t('status_confirmed'), color: 'bg-primary/10 text-primary' },
+    pending: { icon: <CheckCircle className="w-3.5 h-3.5" />, label: t('status_received'), color: 'bg-primary/10 text-primary-strong' },
+    confirmed: { icon: <CheckCircle className="w-3.5 h-3.5" />, label: t('status_confirmed'), color: 'bg-primary/10 text-primary-strong' },
     preparing: { icon: <ChefHat className="w-3.5 h-3.5 text-accent" />, label: t('status_preparing'), color: 'bg-accent/10 text-foreground' },
-    ready: { icon: <CheckCircle className="w-3.5 h-3.5" />, label: t('status_ready'), color: 'bg-primary/10 text-primary' },
+    ready: { icon: <CheckCircle className="w-3.5 h-3.5" />, label: t('status_ready'), color: 'bg-primary/10 text-primary-strong' },
     served: { icon: <Utensils className="w-3.5 h-3.5" />, label: t('status_served'), color: 'bg-muted text-muted-foreground' },
-    cancelled: { icon: <Clock className="w-3.5 h-3.5" />, label: t('status_cancelled'), color: 'bg-destructive/10 text-destructive' },
+    cancelled: { icon: <Clock className="w-3.5 h-3.5" />, label: t('status_cancelled'), color: 'bg-destructive/10 text-destructive-strong' },
   };
 
   const { data: tab, isLoading, refetch } = useQuery({
@@ -82,7 +83,9 @@ const RunningTabPage = () => {
 
   const orders = tab?.orders ?? [];
   const existingBillRequest = tab?.bill_request ?? null;
-  const members = tab?.members ?? [];
+  // Names only: a phone that has not given one yet is the server's placeholder ("Guest"), which is
+  // no one's name and is English in every language.
+  const members = (tab?.members ?? []).filter((m): m is string => realGuestName(m) !== null);
 
   // What the table actually owes. guest_get_tab returns cancelled orders (so
   // the guest can see what happened to them) and abandoned card attempts;
@@ -322,7 +325,7 @@ const RunningTabPage = () => {
                       </span>
                       {waitTime && <span className="text-xs font-sans text-muted-foreground">{waitTime}</span>}
                       {order.payment_method === 'card_online' && (
-                        <span className={`inline-flex items-center gap-1 text-xs font-sans font-semibold px-2 py-0.5 rounded-full ${order.payment_status === 'paid' ? 'bg-primary/10 text-primary' : 'bg-accent/10 text-foreground'}`}>
+                        <span className={`inline-flex items-center gap-1 text-xs font-sans font-semibold px-2 py-0.5 rounded-full ${order.payment_status === 'paid' ? 'bg-primary/10 text-primary-strong' : 'bg-accent/10 text-foreground'}`}>
                           <CreditCard className="w-3 h-3" aria-hidden />
                           {order.payment_status === 'paid' ? t('paid') : t('card_pending')}
                         </span>

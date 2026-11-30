@@ -329,6 +329,8 @@ const KitchenDisplay = () => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   /** When the board last loaded for certain — what an offline banner can promise. */
   const [lastLoadedAt, setLastLoadedAt] = useState<number | null>(null);
+  /** Which view (History or the board) `orders` was loaded for. */
+  const [loadedHistory, setLoadedHistory] = useState<boolean | null>(null);
   const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
   /** A dimmed tablet is a board nobody reads and a tab the browser throttles. */
   const wake = useWakeLock(true);
@@ -934,6 +936,7 @@ const KitchenDisplay = () => {
     setLastLoadedAt(Date.now());
 
     setOrders(mapped);
+    setLoadedHistory(historyView);
     setTruncated(mapped.length >= HARD_ROW_CAP);
   }, [historyView, mapOrderRow, beginOrders, withPartAllergensLoaded]);
 
@@ -1227,6 +1230,10 @@ const KitchenDisplay = () => {
    */
   const visible = useMemo(() => {
     const mine = orders
+      // Switching between the board and History keeps the old list on screen until the new one
+      // arrives (about 300 ms): open tickets with their Void buttons under a "History" heading, or
+      // served ones on the board. Only what belongs to the chosen view is drawn meanwhile.
+      .filter((o) => (o.status === 'served' || o.status === 'cancelled') === historyView)
       .filter((o) => sectionFilter === 'all' || o.section_id === sectionFilter)
       .filter((o) => worksAt(o.items, station));
     // History reads newest-first, like any log. The live board is a queue:
@@ -1770,7 +1777,8 @@ const KitchenDisplay = () => {
           <p className="mt-1 max-w-sm text-sm font-sans text-muted-foreground">Orders are safe on the server. They show here as soon as the connection is back.</p>
         </div>
       )}
-      {view !== 'allday' && visible.length === 0 && lastLoadedAt !== null && (
+      {/* Not while the other view's list is still the one in hand: "Nothing served yet" would be wrong. */}
+      {view !== 'allday' && visible.length === 0 && lastLoadedAt !== null && loadedHistory === historyView && (
         <div className="flex flex-col items-center justify-center py-20 px-6 text-center">
           <span className="w-16 h-16 rounded-full bg-muted grid place-items-center mb-4" aria-hidden>
             {station === 'bar' && !historyView ? <CupSoda className="w-7 h-7 text-muted-foreground" /> : <ChefHat className="w-7 h-7 text-muted-foreground" />}

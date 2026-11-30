@@ -5,11 +5,14 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useCartStore } from '@/lib/cart-store';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { GUEST_NAME_MAX, rememberedGuestName, saveGuestName } from '@/lib/guest-name';
 import { useI18n, useT } from '@/lib/i18n';
 import { springSheet, exitTransition, fade } from '@/lib/motion';
 import { listPendingJoinRequests, resolveJoinRequest } from '@/lib/guest-api';
 import { othersIn, startSharedCart, syncSharedCart, useSharedCart } from '@/lib/shared-cart';
 import { useTableText } from '@/features/waiter/strings';
+import OfflineNotice from './OfflineNotice';
 
 interface JoinReq {
   id: string;
@@ -113,6 +116,14 @@ const TablePresence = () => {
   const guestName = useCartStore((s) => s.guestName);
   const t = useT();
   const [pending, setPending] = useState<JoinReq[]>([]);
+  /**
+   * This phone opened the table without a name (it is asked at the first send). When the table
+   * becomes shared, the newcomer sees whose dishes are whose: offer the name here, optional.
+   */
+  const [myName, setMyName] = useState('');
+  const askMyName = !guestName;
+  const firstPending = pending[0]?.id;
+  useEffect(() => { if (firstPending && askMyName) setMyName(rememberedGuestName() ?? ''); }, [firstPending, askMyName]);
 
   const load = useCallback(async () => {
     if (!sessionId || !sessionToken) { setPending([]); return; }
@@ -133,7 +144,9 @@ const TablePresence = () => {
   const resolve = async (id: string, status: 'approved' | 'declined') => {
     setPending((p) => p.filter((r) => r.id !== id)); // optimistic
     if (!sessionId || !sessionToken) return;
-    await resolveJoinRequest(sessionId, sessionToken, id, status, guestName || null).catch(() => load());
+    const named = askMyName && myName.trim() ? myName.trim().slice(0, GUEST_NAME_MAX) : null;
+    if (named) void saveGuestName(named);
+    await resolveJoinRequest(sessionId, sessionToken, id, status, named ?? guestName ?? null).catch(() => load());
     // Whoever has just been let in may add to the table's cart at once: look again soon.
     if (status === 'approved') setTimeout(() => { void syncSharedCart(); }, 1500);
   };
@@ -142,6 +155,7 @@ const TablePresence = () => {
 
   return (
     <>
+    <OfflineNotice />
     <TableCartPresence atTable={!!sessionId && !!sessionToken} />
     <AnimatePresence>
       {current && (
@@ -166,6 +180,20 @@ const TablePresence = () => {
             </div>
             <h2 className="font-serif text-xl font-bold text-primary">{current.guest_name}</h2>
             <p className="text-sm text-muted-foreground font-sans mt-1">{t('wants_to_join')}</p>
+            {askMyName && (
+              <div className="mt-4 text-start">
+                <label htmlFor="join-my-name" className="text-sm font-sans text-muted-foreground">{t('your_name_for_table')}</label>
+                <Input
+                  id="join-my-name"
+                  value={myName}
+                  onChange={(e) => setMyName(e.target.value)}
+                  maxLength={GUEST_NAME_MAX}
+                  autoComplete="given-name"
+                  placeholder={t('name_placeholder')}
+                  className="mt-1 h-12 rounded-2xl text-base"
+                />
+              </div>
+            )}
             <div className="mt-6 flex gap-3">
               <Button variant="outline" className="flex-1 rounded-full tap" onClick={() => resolve(current.id, 'declined')}>
                 {t('decline')}

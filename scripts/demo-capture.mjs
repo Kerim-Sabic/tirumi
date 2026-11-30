@@ -33,6 +33,8 @@ const server = await demoServer(opts.url);
 const browser = await chromium.launch();
 const context = await browser.newContext({ ...CONTEXT, viewport: SIZE, recordVideo: { dir: TMP, size: SIZE } });
 await quietDemo(context);
+// A returning phone: the menu opens at once and the first send asks no name.
+await context.addInitScript(() => { try { localStorage.setItem('casademo-guest-name', 'Lejla'); } catch { /* storage off */ } });
 
 const pause = (ms) => sleep(ms * PACE);
 const log = (text) => console.log(`  ${text}`);
@@ -148,12 +150,8 @@ console.log(`Demo: ${server.url}\nRecording…`);
 await scene('1. The guest sits down', async () => {
   await stage({ phone: guestTablePath(5), screen: '/kitchen', title: 'A guest orders from the table', caption: 'A guest scans the QR code on table 5. No app to install, no account.' });
   await installPointer();
-  await pause(1800);
-  const name = phone.getByPlaceholder(/name/i);
-  await tap(name, 300);
-  await name.pressSequentially('Lejla', { delay: 130 });
-  await pause(500);
-  await tap(phone.getByRole('button', { name: /continue/i }), 2200);
+  // The scan opens the menu at once: no name question.
+  await pause(3500);
 });
 
 await scene('2. The menu', async () => {

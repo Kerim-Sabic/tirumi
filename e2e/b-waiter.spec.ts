@@ -82,8 +82,11 @@ test('two phones and a waiter add to one check at once; a late joiner sees the c
   await addFromMenu(amina.page, 'food', 'Garden Burger');
   await expect.poll(async () => (await shared.rows(`SELECT 1 FROM public.session_cart_lines`)).length, { timeout: 15_000 }).toBe(1);
 
-  // A second phone arrives late; someone at the table lets it in.
+  // A second phone arrives late; someone at the table lets it in. Amina opened the table
+  // without a name (the menu opens at once; the name is asked at the first send), so letting
+  // Kenan in is where she can say who she is, for the table's cart.
   await sitDown(kenan.page, 'Kenan');
+  await amina.page.getByLabel(/Your name, so they see|Vaše ime, da vide/).fill('Amina', { timeout: 20_000 });
   await amina.page.getByRole('button', { name: /^Accept|^Prihvati/ }).click({ timeout: 20_000 });
   await expect(kenan.page).toHaveURL(/\/menu/, { timeout: 30_000 });
 

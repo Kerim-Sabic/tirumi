@@ -5,10 +5,11 @@
  */
 import { useCallback, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, BellRing, Loader2 } from 'lucide-react';
+import { ArrowLeft, BellRing, Loader2, WifiOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
+import { useOnline } from '@/hooks/useOnline';
 import { checkView, currentShift, openChecks, tillSettings } from './api';
 import CheckPanel from './CheckPanel';
 import ShiftBar from './ShiftBar';
@@ -18,6 +19,7 @@ import { TILL_KEYS } from './keys';
 
 export default function TillScreen({ venueName }: { venueName: string }) {
   const qc = useQueryClient();
+  const online = useOnline();
   const [selected, setSelected] = useState<string | null>(null);
   const checks = useQuery({ queryKey: TILL_KEYS.checks, queryFn: openChecks, refetchInterval: 10_000 });
   const shift = useQuery({ queryKey: TILL_KEYS.shift, queryFn: currentShift, refetchInterval: 30_000 });
@@ -30,6 +32,13 @@ export default function TillScreen({ venueName }: { venueName: string }) {
 
   return (
     <div className="mx-auto flex h-full max-w-6xl flex-col gap-3 p-3 sm:p-4">
+      {/* Said at once, not after a payment fails: the till records nothing while it is offline. */}
+      {!online && (
+        <p role="alert" data-till-offline className="flex items-start gap-2 rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive-strong">
+          <WifiOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          No connection. Payments and changes cannot be recorded until it is back; nothing already recorded is lost.
+        </p>
+      )}
       <ShiftBar shift={shift.data ?? null} tillOn={settings.data?.tillOn ?? false} onChanged={refresh} />
       <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
         <section aria-label="Open tables" className={cn('min-h-0 overflow-y-auto', selected && 'hidden lg:block')}>
