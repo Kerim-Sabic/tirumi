@@ -105,7 +105,7 @@ function ReviewRowImpl({ row, index, flags, selected, expanded, currencyLabel, c
       )}
     >
       {/* Line 1: select, name, price, where it is made */}
-      <div className="flex items-start gap-1.5 sm:gap-2">
+      <div className="flex items-start sm:gap-2">
         <label className="flex h-11 w-11 shrink-0 items-center justify-center sm:h-10 sm:w-10" aria-label={`Select ${row.name || 'this dish'}`}>
           <Checkbox checked={selected} onCheckedChange={(v) => onSelect(row.id, v === true)} />
         </label>

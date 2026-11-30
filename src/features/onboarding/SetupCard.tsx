@@ -38,10 +38,10 @@ export default function SetupCard({ venueSlug }: SlotProps['admin.dashboard.card
               {next ? <>Next: <strong className="font-semibold text-foreground">{next.title}</strong>. {next.summary}.</> : 'Everything is ready.'}
             </p>
             <div className="mt-3 flex items-center gap-3">
-              <div className="h-2 w-full max-w-[16rem] overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={list.total} aria-valuenow={list.done} aria-label="Setup progress">
+              <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-muted sm:max-w-[16rem]" role="progressbar" aria-valuemin={0} aria-valuemax={list.total} aria-valuenow={list.done} aria-label="Setup progress">
                 <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
               </div>
-              <span className="text-[12.5px] font-sans font-semibold tabular-nums" data-testid="setup-card-count">{list.done} of {list.total}</span>
+              <span className="shrink-0 whitespace-nowrap text-[12.5px] font-sans font-semibold tabular-nums" data-testid="setup-card-count">{list.done} of {list.total}</span>
             </div>
             <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Steps">
               {list.steps.filter((s) => s.status !== 'optional' || s.id === 'features').slice(0, 9).map((s) => (

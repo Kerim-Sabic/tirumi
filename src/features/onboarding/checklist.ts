@@ -121,7 +121,9 @@ export function buildChecklist(s: OnboardingState, options: { featuresRoute?: bo
   // Optional steps count only once done; the rest are the total.
   const counted = steps.filter((st) => st.required || st.status === 'done' || ['details', 'qr', 'staff', 'test'].includes(st.id));
   const done = counted.filter((st) => st.status === 'done').length;
-  const next = steps.find((st) => st.status !== 'done' && st.status !== 'optional') ?? null;
+  // What to do next: the first thing the restaurant cannot open without (a menu, tables), then the rest in order.
+  const open = steps.filter((st) => st.status !== 'done' && st.status !== 'optional');
+  const next = open.find((st) => st.required && st.id !== 'live') ?? open[0] ?? null;
   return { steps, done, total: counted.length, ready, live, next };
 }
 

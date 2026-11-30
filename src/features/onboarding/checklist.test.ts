@@ -16,7 +16,7 @@ describe('the setup checklist, from data', () => {
     const list = buildChecklist(empty());
     expect(list.done).toBe(0);
     expect(list.ready).toBe(false);
-    expect(list.next?.id).toBe('details');
+    expect(list.next?.id).toBe('menu');
     expect(status(empty(), 'menu')).toMatchObject({ status: 'todo', summary: 'The menu is empty', required: true });
     expect(status(empty(), 'live').summary).toBe('Needs a menu and tables');
   });

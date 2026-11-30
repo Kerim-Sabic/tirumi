@@ -6,7 +6,7 @@
 import * as React from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { AlertTriangle, ArrowRight, Check, Loader2, RotateCcw } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Check, ChevronDown, Loader2, RotateCcw } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -287,9 +287,15 @@ export default function ImportMenu(_props: SlotProps['admin.menu.tabs']) {
           <Button variant="ghost" className="-ms-3 min-h-[44px] gap-2 rounded-lg font-sans" onClick={() => { setPhase('start'); setLoaded(null); setRows([]); }}><RotateCcw className="h-4 w-4" aria-hidden /> Start over</Button>
         </div>
         {loaded?.menu.notes.length ? (
-          <ul className="mt-3 space-y-1 rounded-xl bg-muted px-4 py-3 text-[13px] font-sans leading-snug" data-testid="import-notes">
-            {loaded.menu.notes.map((n) => <li key={n}>{n}</li>)}
-          </ul>
+          <details className="group mt-3 rounded-xl bg-muted text-[13px] font-sans leading-snug" data-testid="import-notes" open={loaded.menu.notes.length === 1}>
+            <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 px-4 font-medium [&::-webkit-details-marker]:hidden">
+              {loaded.menu.notes.length === 1 ? 'A note about the file' : `${loaded.menu.notes.length} notes about the file`}
+              <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
+            </summary>
+            <ul className="space-y-1 px-4 pb-3">
+              {loaded.menu.notes.map((n) => <li key={n}>{n}</li>)}
+            </ul>
+          </details>
         ) : null}
       </header>
 

@@ -330,7 +330,7 @@ test.describe('get ready to open', () => {
     // The dashboard card says where the owner is and what is next.
     const card = page.getByTestId('setup-card');
     await expect(card).toBeVisible();
-    await expect(card.getByTestId('setup-card-next')).toContainText('Opening hours');
+    await expect(card.getByTestId('setup-card-next')).toContainText('Your menu');
     await expect(card.getByTestId('setup-card-count')).toHaveText('0 of 7');
     await card.getByTestId('setup-card-continue').click();
 

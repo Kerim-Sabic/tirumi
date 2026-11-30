@@ -117,7 +117,7 @@ describe('the dashboard card', () => {
     rpc.mockResolvedValue({ data: base(), error: null });
     await card();
     expect(await screen.findByTestId('setup-card')).toBeInTheDocument();
-    expect(screen.getByTestId('setup-card-next')).toHaveTextContent('Opening hours');
+    expect(screen.getByTestId('setup-card-next')).toHaveTextContent('Your menu');
     expect(screen.getByTestId('setup-card-count')).toHaveTextContent('1 of 7');
     expect(screen.getByTestId('setup-card-continue')).toHaveAttribute('href', '/admin/get-ready');
     expect(rpc).toHaveBeenCalledWith('admin_get_onboarding');
