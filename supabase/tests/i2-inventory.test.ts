@@ -395,3 +395,261 @@ describe('recipes and the food cost they give a dish', () => {
     expect((await as(db, WAITER, `SELECT public.admin_recipes_overview() AS r`)).error?.message).toMatch(/Only a manager/);
   });
 });
+
+// ================================================================ slice 3
+
+interface GoodsLine { ingredient_id: string; quantity: number; unit: string; unit_cost_minor: number; vat_rate_bp?: number }
+interface Receipt { id: string; status: string; kind: string; document_number: string | null; document_date: string; supplier_name: string | null;
+  net_minor: number; vat_minor: number; gross_minor: number; reversal_of: string | null; reversed_by: string | null; cost_basis: string | null; replayed?: boolean;
+  lines: { ingredient_id: string; ingredient_name: string; quantity: number; unit: string; unit_cost_minor: number; vat_rate_bp: number;
+           net_minor: number; vat_minor: number; gross_minor: number }[] }
+
+const TODAY = new Date().toISOString().slice(0, 10);
+const saveReceipt = (who: string | null, receipt: Record<string, unknown>, k = key()) =>
+  as<Receipt>(db, who, `SELECT public.admin_save_goods_receipt($1::jsonb, $2) AS r`, [JSON.stringify(receipt), k]);
+const postReceipt = (who: string | null, id: string, k = key()) =>
+  as<Receipt>(db, who, `SELECT public.admin_post_goods_receipt($1, $2) AS r`, [id, k]);
+const deleteReceipt = (who: string | null, id: string, k = key()) =>
+  as<{ id: string; deleted: boolean; replayed?: boolean }>(db, who, `SELECT public.admin_delete_goods_receipt($1, $2) AS r`, [id, k]);
+const reverseReceipt = (who: string | null, id: string, reason: string, k = key()) =>
+  as<{ reversed: Receipt; storno: Receipt; replayed?: boolean }>(db, who, `SELECT public.admin_reverse_goods_receipt($1, $2, $3) AS r`, [id, reason, k]);
+/** A draft with these lines, from this supplier, as the owner typed it. */
+const draft = (lines: GoodsLine[], extra: Record<string, unknown> = {}) =>
+  saveReceipt(MANAGER, { document_number: 'RN-1001', document_date: TODAY, lines, ...extra });
+const setStock = (id: string, grams: number, costPerBase: number) =>
+  db.query(`UPDATE public.ingredients SET on_hand_base = $2, avg_cost_base = $3 WHERE id = $1`, [id, grams, costPerBase]);
+const card = async (id: string) =>
+  (await db.query<{ kind: string; q: string; value: string; balance: string; note: string | null; reason_code: string | null }>(
+    `SELECT kind, quantity_base::text AS q, value_minor::text AS value, balance_base::text AS balance, note, reason_code
+       FROM public.stock_movements WHERE ingredient_id = $1 ORDER BY id`, [id])).rows;
+
+describe('goods in (primka): draft, post, storno', () => {
+  it('saves a draft with totals worked out line by line, and a draft changes no stock', async () => {
+    const coffee = await newIngredient('Coffee beans', 'kg', 2800);
+    const sugar = await newIngredient('Sugar', 'kg', 190);
+    const supplier = (await saveSupplier(MANAGER, { name: 'Bosnia Coffee' })).data!.id;
+    const r = await draft([
+      { ingredient_id: coffee, quantity: 5, unit: 'kg', unit_cost_minor: 2800 },      // 14000 + 2380 VAT
+      { ingredient_id: sugar, quantity: 10, unit: 'kg', unit_cost_minor: 190 },       // 1900 + 323 VAT
+    ], { supplier_id: supplier, note: 'Delivered to the back door' });
+    expect(r.error).toBeNull();
+    expect(r.data).toMatchObject({ status: 'draft', kind: 'receipt', document_number: 'RN-1001', supplier_name: 'Bosnia Coffee',
+      net_minor: 15900, vat_minor: 2703, gross_minor: 18603 });
+    expect(r.data!.document_date).toBe(TODAY);
+    expect(r.data!.lines.map((l) => [l.ingredient_name, l.net_minor, l.vat_minor, l.gross_minor, l.vat_rate_bp]))
+      .toEqual([['Coffee beans', 14000, 2380, 16380, 1700], ['Sugar', 1900, 323, 2223, 1700]]);
+    expect(num((await ingredient(coffee)).on_hand)).toBe(0);
+    expect(await card(coffee)).toEqual([]);
+
+    // The same draft saved again (new lines, another VAT rate) replaces its lines, it does not add to them.
+    const again = await saveReceipt(MANAGER, { id: r.data!.id, document_number: 'RN-1001', document_date: TODAY,
+      lines: [{ ingredient_id: coffee, quantity: 2.5, unit: 'kg', unit_cost_minor: 2800, vat_rate_bp: 0 }] });
+    expect(again.data).toMatchObject({ id: r.data!.id, net_minor: 7000, vat_minor: 0, gross_minor: 7000 });
+    expect(again.data!.lines).toHaveLength(1);
+    expect((await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM public.goods_receipt_lines`)).rows[0].n).toBe(1);
+  });
+
+  it('refuses a draft that cannot be right, naming what is wrong', async () => {
+    const coffee = await newIngredient('Coffee beans', 'kg', 2800);
+    const theirs = (await saveIngredient(OTHER_MANAGER, { name: 'Their coffee', unit: 'kg' })).data!.id;
+    const line = { ingredient_id: coffee, quantity: 1, unit: 'kg', unit_cost_minor: 100 };
+    const bad = async (receipt: Record<string, unknown>) => (await saveReceipt(MANAGER, { document_number: 'X-1', document_date: TODAY, lines: [line], ...receipt })).error?.message;
+    expect(await bad({ document_date: null })).toMatch(/Enter the date on the supplier's document/);
+    expect(await bad({ document_date: '2099-01-01' })).toMatch(/Enter the date/);
+    expect(await bad({ lines: 'none' })).toMatch(/needs a list of lines/);
+    expect(await bad({ lines: [{ ...line, quantity: 0 }] })).toMatch(/Coffee beans: the quantity must be more than zero/);
+    expect(await bad({ lines: [{ ...line, unit_cost_minor: undefined }] })).toMatch(/Coffee beans: enter the price/);
+    expect(await bad({ lines: [{ ...line, vat_rate_bp: 20000 }] })).toMatch(/VAT rate must be between 0 and 100/);
+    expect(await bad({ lines: [{ ...line, unit: 'l' }] })).toMatch(/Cannot use l for an ingredient counted in kg/);
+    expect(await bad({ lines: [line, line] })).toMatch(/Coffee beans: it is on this document twice/);
+    expect(await bad({ lines: [{ ...line, ingredient_id: theirs }] })).toMatch(/Line 1: pick an ingredient from your list/);
+    expect(await bad({ supplier_id: 'a1000000-0000-4000-8000-0000000000aa' })).toMatch(/Supplier not found/);
+    expect((await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM public.goods_receipts`)).rows[0].n).toBe(0);
+  });
+
+  it('posting raises stock and moves the weighted average cost, with a stock card row valued at the purchase price', async () => {
+    const coffee = await newIngredient('Coffee beans', 'kg', 3000);
+    await setStock(coffee, 2000, 3);                     // 2 kg on hand at 3.0 a gram
+    const k = key();
+    const d = await draft([{ ingredient_id: coffee, quantity: 3, unit: 'kg', unit_cost_minor: 3500 }]);  // 3 kg at 3.5 a gram
+    expect((await ingredient(coffee)).on_hand).toBe('2000.0000');
+    const posted = await postReceipt(MANAGER, d.data!.id, k);
+    expect(posted.error).toBeNull();
+    expect(posted.data).toMatchObject({ status: 'posted', cost_basis: 'net', gross_minor: 12285 });
+    const after = await ingredient(coffee);
+    expect(num(after.on_hand)).toBe(5000);
+    expect(num(after.cost)).toBeCloseTo(3.3, 6);         // (2000 x 3.0 + 3000 x 3.5) / 5000
+    expect(await card(coffee)).toEqual([{ kind: 'goods_in', q: '3000.0000', value: '10500', balance: '5000.0000', note: 'RN-1001', reason_code: null }]);
+
+    const audit = await audits(db, 'goods_in.posted');
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({ entity_id: d.data!.id, correlation_id: k, actor_user_id: MANAGER, venue_id: VENUE });
+    expect(audit[0].after_state).toMatchObject({ document_number: 'RN-1001', net_minor: 10500, vat_minor: 1785, gross_minor: 12285, cost_basis: 'net' });
+    expect(JSON.stringify(audit[0].after_state)).not.toMatch(/phone|email/);
+
+    expect((await postReceipt(MANAGER, d.data!.id, k)).data).toMatchObject({ id: d.data!.id, status: 'posted', replayed: true });
+    expect((await postReceipt(MANAGER, d.data!.id)).error?.message).toMatch(/already posted/);
+    expect(await audits(db, 'goods_in.posted')).toHaveLength(1);
+    expect(num((await ingredient(coffee)).on_hand)).toBe(5000);
+  });
+
+  it('with no stock, or less than none, the purchase cost is the new average', async () => {
+    const milk = await newIngredient('Milk', 'l', 100);
+    await setStock(milk, -300, 0.1);                     // 300 ml more was sold than bought
+    const d = await draft([{ ingredient_id: milk, quantity: 10, unit: 'l', unit_cost_minor: 180 }]);
+    await postReceipt(MANAGER, d.data!.id);
+    const after = await ingredient(milk);
+    expect(num(after.on_hand)).toBe(9700);
+    expect(num(after.cost)).toBeCloseTo(0.18, 8);
+    const fresh = await newIngredient('Cream', 'l', 500);
+    const d2 = await draft([{ ingredient_id: fresh, quantity: 2, unit: 'l', unit_cost_minor: 620 }], { document_number: 'RN-1002' });
+    await postReceipt(MANAGER, d2.data!.id);
+    expect(num((await ingredient(fresh)).cost)).toBeCloseTo(0.62, 8);
+  });
+
+  it('a restaurant outside the VAT system averages what it pays, VAT included', async () => {
+    await db.exec(`INSERT INTO public.inventory_settings(venue_id, cost_basis) VALUES ('${VENUE}', 'gross')`);
+    const flour = await newIngredient('Flour', 'kg', 100);
+    const d = await draft([{ ingredient_id: flour, quantity: 20, unit: 'kg', unit_cost_minor: 100 }]);   // 1.00 net, 1.17 with 17 % VAT
+    const posted = await postReceipt(MANAGER, d.data!.id);
+    expect(posted.data).toMatchObject({ cost_basis: 'gross', net_minor: 2000, vat_minor: 340, gross_minor: 2340 });
+    expect(num((await ingredient(flour)).cost)).toBeCloseTo(0.117, 8);
+    expect((await card(flour))[0]).toMatchObject({ q: '20000.0000', value: '2340' });
+  });
+
+  it('refuses to post what has no document number or no lines, and the same document twice', async () => {
+    const coffee = await newIngredient('Coffee beans', 'kg', 2800);
+    const a = (await saveSupplier(MANAGER, { name: 'Supplier A' })).data!.id;
+    const b = (await saveSupplier(MANAGER, { name: 'Supplier B' })).data!.id;
+    const line = { ingredient_id: coffee, quantity: 1, unit: 'kg', unit_cost_minor: 2800 };
+    const noNumber = await draft([line], { document_number: '' });
+    expect((await postReceipt(MANAGER, noNumber.data!.id)).error?.message).toMatch(/Enter the supplier's document number/);
+    const empty = await draft([]);
+    expect((await postReceipt(MANAGER, empty.data!.id)).error?.message).toMatch(/Add at least one ingredient/);
+
+    const first = await draft([line], { supplier_id: a, document_number: ' rn-77 ' });
+    await postReceipt(MANAGER, first.data!.id);
+    const dup = await draft([line], { supplier_id: a, document_number: 'RN-77' });
+    expect((await postReceipt(MANAGER, dup.data!.id)).error?.message).toMatch(/Document RN-77 from this supplier is already posted/);
+    const other = await draft([line], { supplier_id: b, document_number: 'RN-77' });
+    expect((await postReceipt(MANAGER, other.data!.id)).error).toBeNull();
+    // After a reversal the number can be entered again.
+    await reverseReceipt(MANAGER, first.data!.id, 'Entered with the wrong price');
+    expect((await postReceipt(MANAGER, dup.data!.id)).error).toBeNull();
+    expect(num((await ingredient(coffee)).on_hand)).toBe(2000);         // two of three posted documents stand: 1 kg + 1 kg
+  });
+
+  it('a posted goods-in is never edited, even by a direct write; a draft can be thrown away, a posted one cannot', async () => {
+    const coffee = await newIngredient('Coffee beans', 'kg', 2800);
+    const line = { ingredient_id: coffee, quantity: 1, unit: 'kg', unit_cost_minor: 2800 };
+    const d = await draft([line]);
+    const posted = await postReceipt(MANAGER, d.data!.id);
+    expect((await saveReceipt(MANAGER, { id: d.data!.id, document_number: 'RN-1001', document_date: TODAY, lines: [{ ...line, quantity: 9 }] })).error?.message)
+      .toMatch(/A posted goods-in is never edited/);
+    await expect(db.query(`UPDATE public.goods_receipts SET note = 'x' WHERE id = $1`, [d.data!.id])).rejects.toThrow(/never edited/);
+    await expect(db.query(`UPDATE public.goods_receipts SET gross_minor = 1 WHERE id = $1`, [d.data!.id])).rejects.toThrow(/never edited/);
+    await expect(db.query(`UPDATE public.goods_receipt_lines SET quantity = 9 WHERE receipt_id = $1`, [d.data!.id])).rejects.toThrow(/never edited/);
+    await expect(db.query(`INSERT INTO public.goods_receipt_lines(receipt_id, venue_id, ingredient_id, quantity, unit, quantity_base, unit_cost_minor, net_minor, vat_minor, gross_minor)
+                           VALUES ($1, $2, $3, 1, 'kg', 1000, 1, 1, 0, 1)`, [d.data!.id, VENUE, coffee])).rejects.toThrow(/never edited/);
+    expect((await deleteReceipt(MANAGER, posted.data!.id)).error?.message).toMatch(/cannot be deleted: reverse it/);
+
+    const scrap = await draft([line], { document_number: 'RN-2000' });
+    const k = key();
+    expect((await deleteReceipt(MANAGER, scrap.data!.id, k)).data).toMatchObject({ id: scrap.data!.id, deleted: true });
+    expect((await deleteReceipt(MANAGER, scrap.data!.id, k)).data).toMatchObject({ replayed: true });
+    expect((await deleteReceipt(MANAGER, scrap.data!.id)).error?.message).toMatch(/Goods-in not found/);
+    expect(await audits(db, 'goods_in.deleted')).toHaveLength(1);
+  });
+
+  it('reverses with a storno: stock out again, the average undone, both documents kept, a reason required', async () => {
+    const coffee = await newIngredient('Coffee beans', 'kg', 3000);
+    await setStock(coffee, 2000, 3);
+    const d = await draft([{ ingredient_id: coffee, quantity: 3, unit: 'kg', unit_cost_minor: 3500 }]);
+    await postReceipt(MANAGER, d.data!.id);
+    expect(num((await ingredient(coffee)).cost)).toBeCloseTo(3.3, 6);
+
+    expect((await reverseReceipt(MANAGER, d.data!.id, '  ')).error?.message).toMatch(/Say why you are reversing it/);
+    const k = key();
+    const r = await reverseReceipt(MANAGER, d.data!.id, 'Wrong supplier on the note', k);
+    expect(r.error).toBeNull();
+    expect(r.data!.reversed).toMatchObject({ status: 'reversed', kind: 'receipt', gross_minor: 12285 });
+    expect(r.data!.storno).toMatchObject({ status: 'posted', kind: 'storno', document_number: 'Storno RN-1001', reversal_of: d.data!.id,
+      net_minor: -10500, vat_minor: -1785, gross_minor: -12285 });
+    expect(r.data!.storno.lines.map((l) => [l.quantity, l.net_minor])).toEqual([[-3, -10500]]);
+    expect(r.data!.reversed.reversed_by).toBe(r.data!.storno.id);
+
+    const after = await ingredient(coffee);
+    expect(num(after.on_hand)).toBe(2000);
+    expect(num(after.cost)).toBeCloseTo(3.0, 6);          // (5000 x 3.3 - 3000 x 3.5) / 2000
+    expect(await card(coffee)).toEqual([
+      { kind: 'goods_in', q: '3000.0000', value: '10500', balance: '5000.0000', note: 'RN-1001', reason_code: null },
+      { kind: 'goods_in_storno', q: '-3000.0000', value: '-10500', balance: '2000.0000', note: 'Storno of RN-1001', reason_code: 'Wrong supplier on the note' },
+    ]);
+    const audit = await audits(db, 'goods_in.reversed');
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({ entity_id: d.data!.id, correlation_id: k });
+    expect((await db.query<{ reason: string }>(`SELECT reason FROM public.audit_log WHERE action = 'goods_in.reversed'`)).rows[0].reason).toBe('Wrong supplier on the note');
+
+    expect((await reverseReceipt(MANAGER, d.data!.id, 'again')).error?.message).toMatch(/Only a posted goods-in that has not been reversed/);
+    expect((await reverseReceipt(MANAGER, r.data!.storno.id, 'undo the storno')).error?.message).toMatch(/Only a posted goods-in that has not been reversed/);
+    expect((await reverseReceipt(MANAGER, d.data!.id, 'Wrong supplier on the note', k)).data).toMatchObject({ replayed: true });
+    expect((await reverseReceipt(MANAGER, d.data!.id, 'Another reason', k)).error?.message).toBe('idempotency_conflict');
+    await expect(db.query(`UPDATE public.goods_receipts SET note = 'x' WHERE id = $1`, [r.data!.storno.id])).rejects.toThrow(/never edited/);
+    expect(num((await ingredient(coffee)).on_hand)).toBe(2000);
+  });
+
+  it('a reversal that finds the stock already used leaves the average and takes the stock below zero', async () => {
+    const lemons = await newIngredient('Lemons', 'kg', 300);
+    const d = await draft([{ ingredient_id: lemons, quantity: 4, unit: 'kg', unit_cost_minor: 300 }]);
+    await postReceipt(MANAGER, d.data!.id);
+    await db.query(`SELECT public.inv_move($1, 'sale', -3500, NULL, NULL, NULL, NULL, NULL, NULL, NULL)`, [lemons]);     // 3.5 kg used
+    await reverseReceipt(MANAGER, d.data!.id, 'Never arrived');
+    const after = await ingredient(lemons);
+    expect(num(after.on_hand)).toBe(-3500);
+    expect(num(after.cost)).toBeCloseTo(0.3, 8);
+  });
+
+  it('a new average changes the dishes that use the ingredient', async () => {
+    const beef = await newIngredient('Beef', 'kg', 2000);
+    await saveRecipe(MANAGER, BURGER, [{ ingredient_id: beef, quantity: 100, unit: 'g' }]);
+    expect(await dish(BURGER)).toEqual({ food_cost: '2.00', source: 'recipe' });
+    const d = await draft([{ ingredient_id: beef, quantity: 10, unit: 'kg', unit_cost_minor: 2600 }]);     // no stock yet: 2.6 a gram
+    await postReceipt(MANAGER, d.data!.id);
+    expect(await dish(BURGER)).toEqual({ food_cost: '2.60', source: 'recipe' });
+    await reverseReceipt(MANAGER, d.data!.id, 'Entered twice');
+    expect(num((await ingredient(beef)).on_hand)).toBe(0);
+  });
+
+  it('is for this restaurant\'s managers only: waiter, guest, another restaurant\'s manager', async () => {
+    const coffee = await newIngredient('Coffee beans', 'kg', 2800);
+    const line = { ingredient_id: coffee, quantity: 1, unit: 'kg', unit_cost_minor: 2800 };
+    const receipt = { document_number: 'RN-1', document_date: TODAY, lines: [line] };
+    expect((await saveReceipt(WAITER, receipt)).error?.message).toMatch(/Only a manager of this restaurant/);
+    expect((await saveReceipt(null, receipt)).error?.message).toMatch(/Sign in first/);
+    expect((await saveReceipt(OTHER_MANAGER, receipt)).error?.message).toMatch(/Line 1: pick an ingredient from your list/);
+    const d = await draft([line]);
+    for (const who of [WAITER, OTHER_MANAGER]) {
+      expect((await postReceipt(who, d.data!.id)).error?.message, who).toMatch(/Only a manager|Goods-in not found/);
+      expect((await deleteReceipt(who, d.data!.id)).error?.message, who).toMatch(/Only a manager|Goods-in not found/);
+    }
+    await postReceipt(MANAGER, d.data!.id);
+    expect((await reverseReceipt(OTHER_MANAGER, d.data!.id, 'mine now')).error?.message).toMatch(/Goods-in not found/);
+    expect((await reverseReceipt(WAITER, d.data!.id, 'no')).error?.message).toMatch(/Only a manager/);
+    for (const sql of [`SELECT public.admin_save_goods_receipt('{}'::jsonb, 'anon-key-0020')`, `SELECT public.admin_post_goods_receipt(gen_random_uuid(), 'anon-key-0021')`,
+                       `SELECT public.admin_reverse_goods_receipt(gen_random_uuid(), 'x', 'anon-key-0022')`, `SELECT public.admin_delete_goods_receipt(gen_random_uuid(), 'anon-key-0023')`,
+                       `SELECT * FROM public.goods_receipts`]) {
+      await db.exec('SET ROLE anon');
+      try { await expect(db.query(sql)).rejects.toThrow(/permission denied/); } finally { await db.exec('RESET ROLE'); }
+    }
+    // Read by this restaurant's manager only.
+    const read = async (who: string) => {
+      await db.query(`SELECT set_config('request.jwt.claim.sub', $1, false)`, [who]);
+      await db.exec('SET ROLE authenticated');
+      try { return (await db.query<{ id: string }>(`SELECT id FROM public.goods_receipts`)).rows.length; }
+      finally { await db.exec('RESET ROLE'); await db.query(`SELECT set_config('request.jwt.claim.sub', '', false)`); }
+    };
+    expect(await read(MANAGER)).toBe(1);
+    expect(await read(WAITER)).toBe(0);
+    expect(await read(OTHER_MANAGER)).toBe(0);
+  });
+});

@@ -1801,6 +1801,177 @@ export type Database = {
           },
         ]
       }
+      goods_receipt_lines: {
+        Row: {
+          gross_minor: number
+          id: string
+          ingredient_id: string
+          net_minor: number
+          quantity: number
+          quantity_base: number
+          receipt_id: string
+          sort_order: number
+          unit: string
+          unit_cost_minor: number
+          vat_minor: number
+          vat_rate_bp: number
+          venue_id: string
+        }
+        Insert: {
+          gross_minor: number
+          id?: string
+          ingredient_id: string
+          net_minor: number
+          quantity: number
+          quantity_base: number
+          receipt_id: string
+          sort_order?: number
+          unit: string
+          unit_cost_minor: number
+          vat_minor: number
+          vat_rate_bp?: number
+          venue_id?: string
+        }
+        Update: {
+          gross_minor?: number
+          id?: string
+          ingredient_id?: string
+          net_minor?: number
+          quantity?: number
+          quantity_base?: number
+          receipt_id?: string
+          sort_order?: number
+          unit?: string
+          unit_cost_minor?: number
+          vat_minor?: number
+          vat_rate_bp?: number
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "goods_receipt_lines_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "ingredients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "goods_receipt_lines_receipt_id_fkey"
+            columns: ["receipt_id"]
+            isOneToOne: false
+            referencedRelation: "goods_receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "goods_receipt_lines_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      goods_receipts: {
+        Row: {
+          cost_basis: string | null
+          created_at: string
+          created_by: string | null
+          currency: string
+          document_date: string
+          document_number: string | null
+          gross_minor: number
+          id: string
+          kind: string
+          net_minor: number
+          note: string | null
+          posted_at: string | null
+          posted_by: string | null
+          reason: string | null
+          reversal_of: string | null
+          reversed_by: string | null
+          status: string
+          supplier_id: string | null
+          updated_at: string
+          vat_minor: number
+          venue_id: string
+        }
+        Insert: {
+          cost_basis?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          document_date: string
+          document_number?: string | null
+          gross_minor?: number
+          id?: string
+          kind?: string
+          net_minor?: number
+          note?: string | null
+          posted_at?: string | null
+          posted_by?: string | null
+          reason?: string | null
+          reversal_of?: string | null
+          reversed_by?: string | null
+          status?: string
+          supplier_id?: string | null
+          updated_at?: string
+          vat_minor?: number
+          venue_id?: string
+        }
+        Update: {
+          cost_basis?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          document_date?: string
+          document_number?: string | null
+          gross_minor?: number
+          id?: string
+          kind?: string
+          net_minor?: number
+          note?: string | null
+          posted_at?: string | null
+          posted_by?: string | null
+          reason?: string | null
+          reversal_of?: string | null
+          reversed_by?: string | null
+          status?: string
+          supplier_id?: string | null
+          updated_at?: string
+          vat_minor?: number
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "goods_receipts_reversal_of_fkey"
+            columns: ["reversal_of"]
+            isOneToOne: false
+            referencedRelation: "goods_receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "goods_receipts_reversed_by_fkey"
+            columns: ["reversed_by"]
+            isOneToOne: false
+            referencedRelation: "goods_receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "goods_receipts_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_suppliers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "goods_receipts_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       guest_profiles: {
         Row: {
           client_id: string
@@ -6663,8 +6834,16 @@ export type Database = {
         Args: { _daypart_id: string; _idempotency_key: string }
         Returns: Json
       }
+      admin_delete_goods_receipt: {
+        Args: { _idempotency_key: string; _receipt_id: string }
+        Returns: Json
+      }
       admin_delete_menu_entry: {
         Args: { _id: string; _kind: string }
+        Returns: Json
+      }
+      admin_post_goods_receipt: {
+        Args: { _idempotency_key: string; _receipt_id: string }
         Returns: Json
       }
       admin_publish_daily_menu: {
@@ -6690,6 +6869,10 @@ export type Database = {
         Args: { _delivery_id: string; _idempotency_key: string }
         Returns: Json
       }
+      admin_reverse_goods_receipt: {
+        Args: { _idempotency_key: string; _reason: string; _receipt_id: string }
+        Returns: Json
+      }
       admin_save_combo: {
         Args: { _combo_item_id: string; _slots: Json }
         Returns: Json
@@ -6704,6 +6887,10 @@ export type Database = {
       }
       admin_save_daypart: {
         Args: { _daypart: Json; _idempotency_key: string }
+        Returns: Json
+      }
+      admin_save_goods_receipt: {
+        Args: { _idempotency_key: string; _receipt: Json }
         Returns: Json
       }
       admin_save_ingredient: {
@@ -8196,6 +8383,10 @@ export type Database = {
         Returns: boolean
       }
       inv_admin_venue: { Args: never; Returns: string }
+      inv_after_stock_change: {
+        Args: { _ingredients: string[] }
+        Returns: undefined
+      }
       inv_default_options: { Args: { _menu_item_id: string }; Returns: Json }
       inv_dishes_using: { Args: { _ingredients: string[] }; Returns: string[] }
       inv_ingredient_used_in: { Args: { _ingredient: string }; Returns: string }
@@ -8234,6 +8425,7 @@ export type Database = {
           waste_pct: number
         }[]
       }
+      inv_receipt_json: { Args: { _receipt_id: string }; Returns: Json }
       inv_recipe_cost_minor: {
         Args: { _menu_item_id: string }
         Returns: number
