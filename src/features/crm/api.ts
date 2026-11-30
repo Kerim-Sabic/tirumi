@@ -248,8 +248,11 @@ export interface LoyaltyProgram {
   reward_kind: 'item' | 'amount';
   reward_item_id: string | null;
   reward_amount_minor: number;
+  /** The venue's own text; empty: worded from the dish or amount. */
   reward_label: string | null;
+  /** Optional translations, like menu_items.name_bs / name_ar; empty: guests read reward_label. */
   reward_label_bs: string | null;
+  reward_label_ar: string | null;
   daily_cap: number;
   reward_valid_days: number;
   is_active: boolean;
@@ -353,10 +356,13 @@ export const guestGrant = (a: { guestToken: string; channel: ConsentChannel; tex
 export const verifyEmail = (guestToken: string, code: string) =>
   call<{ status: 'verified' | 'already' | 'expired' | 'unknown_code' }>('crm_verify_email', { _guest_token: guestToken, _code: code });
 
-export const guestPage = (guestToken: string) => call<GuestPage>('crm_guest_page', { _guest_token: guestToken });
+/** The guest's page, worded in `language` (the phone's language now); null: the language saved on the card. */
+export const guestPage = (guestToken: string, language: GuestLanguage | null = null) =>
+  call<GuestPage>('crm_guest_page', { _guest_token: guestToken, _language: language });
 
-export const guestUpdate = (guestToken: string, patch: { first_name?: string | null; language?: GuestLanguage; birthday_md?: string | null; email?: string | null }) =>
-  call<GuestPage>('crm_guest_update', { _guest_token: guestToken, _patch: patch });
+export const guestUpdate = (guestToken: string, patch: { first_name?: string | null; language?: GuestLanguage; birthday_md?: string | null; email?: string | null },
+  language: GuestLanguage | null = null) =>
+  call<GuestPage>('crm_guest_update', { _guest_token: guestToken, _patch: patch, _language: language });
 
 export const guestExport = (guestToken: string) => call<Record<string, unknown>>('crm_guest_export', { _guest_token: guestToken });
 

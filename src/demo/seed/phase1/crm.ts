@@ -65,9 +65,9 @@ BEGIN
    WHERE venue_id = v_venue AND (name ILIKE '%espresso%' OR name ILIKE '%coffee%' OR name ILIKE '%kafa%' OR name ILIKE '%macchiato%')
    ORDER BY price LIMIT 1;
   INSERT INTO public.loyalty_programs(venue_id, stamps_required, head_start, min_order_minor, reward_kind, reward_item_id,
-                                     reward_amount_minor, reward_label, reward_label_bs, daily_cap, reward_valid_days, is_active)
+                                     reward_amount_minor, reward_label, reward_label_bs, reward_label_ar, daily_cap, reward_valid_days, is_active)
   VALUES (v_venue, 6, 1, 300, CASE WHEN v_coffee IS NULL THEN 'amount' ELSE 'item' END, v_coffee,
-          CASE WHEN v_coffee IS NULL THEN 300 ELSE 0 END, 'A free coffee', 'Besplatna kafa', 2, 90, true)
+          CASE WHEN v_coffee IS NULL THEN 300 ELSE 0 END, 'A free coffee', 'Besplatna kafa', 'قهوة مجانية', 2, 90, true)
   ON CONFLICT (venue_id) DO NOTHING;
 
   FOR m IN SELECT * FROM (VALUES

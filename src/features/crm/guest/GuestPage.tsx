@@ -27,7 +27,7 @@ import {
   guestDelete, guestExport, guestGrant, guestPage, guestUpdate, verifyEmail, withdrawConsent,
   type GuestPage as GuestPageData, type MarketingChannel,
 } from '../api';
-import { allGuestTokens, forgetGuestToken, fromBirthdayMd, guestToken, shortDate, stampSlots, toBirthdayMd } from '../guest-model';
+import { allGuestTokens, forgetGuestToken, fromBirthdayMd, guestToken, rewardWords, shortDate, stampSlots, stampsLeft, toBirthdayMd } from '../guest-model';
 import { useCrmText } from '../strings';
 
 const panel = 'rounded-3xl border border-border/70 bg-card p-4 shadow-[0_1px_2px_rgba(20,30,25,0.04)]';
@@ -38,6 +38,8 @@ const LANGS: { id: Locale; label: string }[] = [{ id: 'bs', label: 'Bosanski' },
 
 function Details({ page, token, onSaved }: { page: GuestPageData; token: string; onSaved: (p: GuestPageData) => void }) {
   const ct = useCrmText();
+  // The page answers in the language the phone shows now, not the one saved on the card.
+  const locale = useLanguageStore((s) => s.locale);
   const g = page.guest!;
   const [first, setFirst] = useState(g.first_name ?? '');
   const [lang, setLang] = useState<Locale>(g.language);
@@ -51,7 +53,7 @@ function Details({ page, token, onSaved }: { page: GuestPageData; token: string;
     try {
       const patch: Record<string, unknown> = { first_name: first, language: lang, birthday_md: birthday ? toBirthdayMd(birthday) : null };
       if ((g.email ?? '') !== email.trim()) patch.email = email.trim();
-      onSaved(await guestUpdate(token, patch));
+      onSaved(await guestUpdate(token, patch, locale));
       toast.success(ct('saved'));
     } catch (err) {
       toast.error((err as Error).message || ct('error_generic'));
@@ -63,7 +65,7 @@ function Details({ page, token, onSaved }: { page: GuestPageData; token: string;
     const r = await verifyEmail(token, emailCode).catch(() => null);
     if (r?.status === 'verified' || r?.status === 'already') {
       toast.success(ct('email_confirmed'));
-      onSaved(await guestPage(token));
+      onSaved(await guestPage(token, locale));
     } else toast.error(ct('error_generic'));
   };
   const field = 'mt-1 h-11 rounded-xl';
@@ -198,7 +200,9 @@ export default function GuestPage() {
   }, [linkToken, venue.dbId]);
   const [deleting, setDeleting] = useState(false);
   const [deleted, setDeleted] = useState(false);
-  const query = useQuery({ queryKey: ['crm', 'guest-page', token], queryFn: () => guestPage(token as string), enabled: !!token && !deleted, retry: false });
+  // Worded in the phone's language now (consent wording, the reward's name); a language switch asks again.
+  const pageKey = ['crm', 'guest-page', token, locale];
+  const query = useQuery({ queryKey: pageKey, queryFn: () => guestPage(token as string, locale), enabled: !!token && !deleted, retry: false });
   const page = query.data;
   const reload = () => void qc.invalidateQueries({ queryKey: ['crm', 'guest-page', token] });
 
@@ -280,10 +284,13 @@ export default function GuestPage() {
                     <span key={i} className={`h-8 w-8 rounded-full border-2 ${on ? 'border-primary bg-primary' : 'border-dashed border-border'}`} />
                   ))}
                 </div>
+                <p className="mt-2 text-sm text-muted-foreground" data-crm-page-reward>
+                  {ct('card_left', { left: stampsLeft(page.stamps ?? 0, loyalty.stamps_required), reward: rewardWords(loyalty, locale) })}
+                </p>
               </section>
             )}
             <Choices page={page} token={token} onChanged={reload} unsubscribe={unsubscribe} />
-            <Details page={page} token={token} onSaved={(p) => qc.setQueryData(['crm', 'guest-page', token], p)} />
+            <Details page={page} token={token} onSaved={(p) => qc.setQueryData(pageKey, p)} />
             <section className={panel} aria-labelledby="crm-visits">
               <h2 id="crm-visits" className="font-serif text-lg font-semibold">{ct('section_visits')}</h2>
               {page.visits?.length ? (

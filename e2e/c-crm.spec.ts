@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect, seedSession } from './fixtures';
-import { TEXTS, TOKEN, installCrmStubs, type CrmStub } from './c-crm-fixtures';
+import { REWARD, TEXTS, TOKEN, installCrmStubs, type CrmStub } from './c-crm-fixtures';
 
 /**
  * The guest card (phase 1, workstream C), end to end on the guest's phone.
@@ -69,7 +69,7 @@ test.describe('guest card on the guest phone', () => {
 
   for (const [lang, wording, reward, join] of [
     ['bs', /putem WhatsAppa\. Imam najmanje 16 godina/, 'Besplatna kafa nakon 5 posjeta.', 'Pridruži se'],
-    ['ar', /عبر واتساب\. عمري 16 عامًا أو أكثر/, 'A free coffee بعد 5 زيارات.', 'انضم'],
+    ['ar', /عبر واتساب\. عمري 16 عامًا أو أكثر/, 'قهوة مجانية بعد 5 زيارات.', 'انضم'],
   ] as const) {
     test(`in ${lang} the consent wording follows the guest's language, and the tick records that wording`, async ({ page }) => {
       await page.addInitScript((l) => localStorage.setItem('zb-lang', l), lang);
@@ -82,7 +82,7 @@ test.describe('guest card on the guest phone', () => {
       await expect(card).toBeVisible();
       await expect(page.locator('html')).toHaveAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
       await expect(card.getByText(wording)).toBeVisible();
-      // The reward's name stays as the restaurant wrote it; the sentence around it is the guest's language.
+      // The reward's name is the one the restaurant wrote for this language, inside a sentence in the same language.
       await expect(card).toContainText(reward);
       await expect(card).not.toContainText(/I want to receive/);
 
@@ -143,4 +143,26 @@ test.describe('guest card on the guest phone', () => {
     await expect(page.getByText(/Your guest card is deleted|Vaša kartica gosta je izbrisana/).first()).toBeVisible();
     expect(calls(s, 'crm_guest_delete')).toHaveLength(1);
   });
+
+  for (const lang of ['en', 'bs', 'ar'] as const) {
+    test(`the guest page of a Bosnian card opened in ${lang} words the switched-off channel and the reward in ${lang}`, async ({ page }) => {
+      if (lang !== 'en') await page.addInitScript((l) => localStorage.setItem('zb-lang', l), lang);
+      s.member = { verified: true, stamps: 3, rewards: [], marketing: false };
+      await page.goto(`/guest/me?t=${TOKEN}`);
+      await expect(page.locator('html')).toHaveAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+      const choices = page.locator('section[aria-labelledby="crm-choices"]');
+      await expect(choices.getByText(TEXTS[lang].whatsapp.body)).toBeVisible();
+      await expect(choices.getByText(TEXTS[lang].email.body)).toBeVisible();
+      for (const other of (['en', 'bs', 'ar'] as const).filter((l) => l !== lang)) {
+        await expect(choices).not.toContainText(TEXTS[other].whatsapp.body);
+      }
+      await expect(page.locator('[data-crm-page-reward]')).toContainText(REWARD[lang]);
+      expect(calls(s, 'crm_guest_page').at(-1)?.body).toMatchObject({ _guest_token: TOKEN, _language: lang });
+
+      // Ticking records the wording that was on the screen: this language's own text row.
+      await page.locator('[data-consent-switch="whatsapp"]').click();
+      await expect.poll(() => calls(s, 'crm_guest_grant').length).toBe(1);
+      expect(calls(s, 'crm_guest_grant')[0].body).toMatchObject({ _channel: 'whatsapp', _purpose: 'marketing', _text_id: TEXTS[lang].whatsapp.id });
+    });
+  }
 });

@@ -26,10 +26,11 @@ export const TEXTS: Record<Lang, { whatsapp: ReturnType<typeof text>; email: Ret
 };
 export const WA = TEXTS.bs.whatsapp;
 export const MAIL = TEXTS.bs.email;
-/** The reward's name is the venue's own: it wrote one in English and one in Bosnian (loyalty_programs.reward_label, reward_label_bs). */
-const loyalty = (lang: Lang) => ({ stamps_required: 6, head_start: 1, min_order_minor: 300, reward_kind: 'item', reward_amount_minor: 0, daily_cap: 2, reward_label: lang === 'bs' ? 'Besplatna kafa' : 'A free coffee', currency: 'BAM' });
+/** The reward's name as the venue wrote it in each language (loyalty_programs.reward_label, reward_label_bs, reward_label_ar). */
+export const REWARD: Record<Lang, string> = { en: 'A free coffee', bs: 'Besplatna kafa', ar: 'قهوة مجانية' };
+const loyalty = (lang: Lang) => ({ stamps_required: 6, head_start: 1, min_order_minor: 300, reward_kind: 'item', reward_amount_minor: 0, daily_cap: 2, reward_label: REWARD[lang], currency: 'BAM' });
 export const LOYALTY = loyalty('bs');
-/** The language a call asks for, the way crm_guest_state reads _language: Bosnian when none is named. */
+/** The language a call asks for, the way crm_guest_state and crm_guest_page read _language: the card's (Bosnian) when none is named. */
 const langOf = (body: Record<string, unknown>): Lang => (body._language === 'en' || body._language === 'ar' ? body._language : 'bs');
 
 export interface CrmStub {
@@ -55,15 +56,16 @@ function guestState(s: CrmStub, lang: Lang = 'bs') {
   };
 }
 
-function guestPage(s: CrmStub) {
+/** The guest page of a card saved in Bosnian, worded in the language the call asks for. */
+function guestPage(s: CrmStub, lang: Lang = 'bs') {
   return {
     verified: true, venue_name: 'Zelena Bašta', privacy_contact: 'privatnost@zelenabasta.example',
     guest: { guest_id: 'guest-1', first_name: 'Amina', language: 'bs', birthday_md: null, phone: '+38761000020', email: null, email_verified: false, created_at: '2026-11-01T10:00:00Z', holdout: false },
     consents: { whatsapp: { marketing: !!s.member?.marketing, loyalty_service: true }, email: { marketing: false } },
     consent_history: [{ channel: 'whatsapp', purpose: 'marketing', action: 'granted', method: 'checkbox', occurred_at: '2026-11-01T10:01:00Z', text_version: 1 }],
-    stamps: s.member?.stamps ?? 0, loyalty: LOYALTY, rewards: [],
+    stamps: s.member?.stamps ?? 0, loyalty: loyalty(lang), rewards: [],
     visits: [{ at: '2026-11-20T19:00:00Z', total_minor: 2350, stamp_status: 'earned' }],
-    channels: ['whatsapp', 'email'], texts: { marketing: { whatsapp: WA, email: MAIL } },
+    channels: ['whatsapp', 'email'], texts: { marketing: TEXTS[lang] },
   };
 }
 
@@ -84,7 +86,10 @@ export async function installCrmStubs(page: Page, s: CrmStub) {
         return json(route, { code: '481516', code_expires_at: new Date(Date.now() + 600_000).toISOString() });
       case 'crm_guest_redeem_code':
         return json(route, { adjustment_id: 'adj-1', amount_minor: 235, due_minor: 2115, label: 'JESEN10' });
-      case 'crm_guest_page': return json(route, guestPage(s));
+      case 'crm_guest_page': return json(route, guestPage(s, langOf(body)));
+      case 'crm_guest_grant':
+        if (s.member) s.member.marketing = true;
+        return json(route, { granted: true, changed: true });
       case 'crm_withdraw':
         if (s.member) s.member.marketing = false;
         return json(route, { withdrawn: true, changed: true });

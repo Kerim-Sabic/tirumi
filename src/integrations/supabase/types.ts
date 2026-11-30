@@ -1918,6 +1918,7 @@ export type Database = {
           reward_item_id: string | null
           reward_kind: string
           reward_label: string | null
+          reward_label_ar: string | null
           reward_label_bs: string | null
           reward_valid_days: number
           stamps_required: number
@@ -1934,6 +1935,7 @@ export type Database = {
           reward_item_id?: string | null
           reward_kind?: string
           reward_label?: string | null
+          reward_label_ar?: string | null
           reward_label_bs?: string | null
           reward_valid_days?: number
           stamps_required?: number
@@ -1950,6 +1952,7 @@ export type Database = {
           reward_item_id?: string | null
           reward_kind?: string
           reward_label?: string | null
+          reward_label_ar?: string | null
           reward_label_bs?: string | null
           reward_valid_days?: number
           stamps_required?: number
@@ -6917,9 +6920,12 @@ export type Database = {
         }
         Returns: Json
       }
-      crm_guest_page: { Args: { _guest_token: string }; Returns: Json }
+      crm_guest_page: {
+        Args: { _guest_token: string; _language?: string }
+        Returns: Json
+      }
       crm_guest_page_json: {
-        Args: { _guest: string; _venue: string }
+        Args: { _guest: string; _language: string; _venue: string }
         Returns: Json
       }
       crm_guest_redeem_code: {
@@ -6958,7 +6964,7 @@ export type Database = {
         }[]
       }
       crm_guest_update: {
-        Args: { _guest_token: string; _patch: Json }
+        Args: { _guest_token: string; _language?: string; _patch: Json }
         Returns: Json
       }
       crm_holdout_for: {

@@ -54,7 +54,7 @@ const report: CampaignReport = {
 
 const loyalty: LoyaltyProgram = {
   stamps_required: 6, head_start: 1, min_order_minor: 300, reward_kind: 'item', reward_item_id: 'm-coffee', reward_amount_minor: 0,
-  reward_label: null, reward_label_bs: null, daily_cap: 2, reward_valid_days: 30, is_active: true,
+  reward_label: null, reward_label_bs: null, reward_label_ar: null, daily_cap: 2, reward_valid_days: 30, is_active: true,
 };
 
 const misuse: MisuseReport = {

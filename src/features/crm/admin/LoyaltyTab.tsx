@@ -110,7 +110,7 @@ const ProgramForm = ({ initial, fresh }: { initial: LoyaltyProgram; fresh: boole
   const save = async () => {
     setTried(true);
     if (problems.length) return;
-    const payload = { ...program, reward_label: program.reward_label?.trim() || null, reward_label_bs: program.reward_label_bs?.trim() || null };
+    const payload = { ...program, reward_label: program.reward_label?.trim() || null, reward_label_bs: program.reward_label_bs?.trim() || null, reward_label_ar: program.reward_label_ar?.trim() || null };
     await run({
       intent: `loyalty:${JSON.stringify(payload)}`,
       work: (key) => saveLoyalty(payload, key),
@@ -177,6 +177,9 @@ const ProgramForm = ({ initial, fresh }: { initial: LoyaltyProgram; fresh: boole
               </Field>
               <Field id="crm-l-label-bs" label="What guests read (Bosnian)" optional>
                 <Input id="crm-l-label-bs" value={p.reward_label_bs ?? ''} maxLength={60} onChange={(e) => set({ reward_label_bs: e.target.value })} className={INPUT} placeholder="npr. Besplatna kafa" />
+              </Field>
+              <Field id="crm-l-label-ar" label="What guests read (Arabic)" optional help="Empty: Arabic guests read the English text.">
+                <Input id="crm-l-label-ar" value={p.reward_label_ar ?? ''} maxLength={60} onChange={(e) => set({ reward_label_ar: e.target.value })} className={INPUT} dir="rtl" lang="ar" placeholder="مثلاً: قهوة مجانية" />
               </Field>
             </div>
           </fieldset>

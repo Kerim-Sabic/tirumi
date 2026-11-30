@@ -404,6 +404,7 @@ export const LOYALTY_DEFAULTS: LoyaltyProgram = {
   reward_amount_minor: 0,
   reward_label: null,
   reward_label_bs: null,
+  reward_label_ar: null,
   daily_cap: 2,
   reward_valid_days: 30,
   is_active: false,

@@ -727,3 +727,98 @@ describe('staff views (masked numbers, permissions, wrong venue)', () => {
     expect(s).toMatchObject({ members: 1, member_visits: 1 });
   });
 });
+
+describe('languages (20261216000100): the guest page in the phone\'s language, the reward\'s name per language', () => {
+  type Text = { id: string; version: number; body: string };
+  type Page = { texts: { marketing: { whatsapp: Text; email: Text } }; loyalty: { reward_label: string | null }; guest: { language: string } };
+  const LANGS = ['en', 'bs', 'ar'] as const;
+  const REWARD = { en: 'A free coffee', bs: 'Besplatna kafa', ar: 'قهوة مجانية' };
+  const current = async (channel: string, lang: string) =>
+    (await db.query<{ id: string; language: string; version: number }>(
+      `SELECT (t).id, (t).language, (t).version FROM (SELECT public.crm_current_text($1, $2, 'marketing', $3) AS t) x`, [VENUE, channel, lang])).rows[0];
+  const ledger = async () => (await db.query(`SELECT * FROM public.crm_consent_events ORDER BY occurred_at, id`)).rows;
+  const saveLabels = (labels: { reward_label: string | null; reward_label_bs: string | null; reward_label_ar: string | null }) =>
+    as<Record<string, unknown>>(MANAGER, `SELECT public.admin_crm_save_loyalty($1::jsonb, $2) AS r`, [JSON.stringify({
+      stamps_required: 4, head_start: 1, min_order_minor: 300, reward_kind: 'item', reward_item_id: COFFEE, reward_amount_minor: 0,
+      daily_cap: 2, reward_valid_days: 30, is_active: true, ...labels }), key()]);
+  const stateLabel = async (lang: string) =>
+    (await sys<{ loyalty: { reward_label: string } }>(`SELECT public.crm_guest_state($1, 'tok-1', NULL, $2) AS r`, [S1, lang])).loyalty.reward_label;
+
+  it('the owner saves an optional Arabic name; each language reads its own, an empty one falls back to the venue\'s text', async () => {
+    const saved = await saveLabels({ reward_label: 'A free coffee', reward_label_bs: 'Besplatna kafa', reward_label_ar: ' قهوة مجانية ' });
+    expect(saved).toMatchObject({ reward_label: 'A free coffee', reward_label_bs: 'Besplatna kafa', reward_label_ar: 'قهوة مجانية' });
+    expect(await as<Record<string, unknown>>(MANAGER, `SELECT public.admin_crm_loyalty() AS r`)).toMatchObject({ reward_label_ar: 'قهوة مجانية' });
+    for (const lang of LANGS) expect(await stateLabel(lang)).toBe(REWARD[lang]);
+    await saveLabels({ reward_label: 'A free coffee', reward_label_bs: null, reward_label_ar: '' });
+    expect(await stateLabel('ar')).toBe('A free coffee');
+    expect(await stateLabel('bs')).toBe('A free coffee');
+    await saveLabels({ reward_label: null, reward_label_bs: 'Besplatna kafa', reward_label_ar: null });
+    expect(await stateLabel('ar')).toBe('Besplatna kafa');
+    expect(await stateLabel('en')).toBe('Besplatna kafa');
+  });
+
+  it('crm_guest_page without a language still answers in the card\'s language; with one, every wording is in that language', async () => {
+    await saveLabels({ reward_label: REWARD.en, reward_label_bs: REWARD.bs, reward_label_ar: REWARD.ar });
+    const j = await member(S1, { marketing: false });   // joined in Bosnian
+    const before = await ledger();
+
+    const old = await sys<Page>(`SELECT public.crm_guest_page($1) AS r`, [j.guest_token]);
+    expect(old.guest.language).toBe('bs');
+    expect(old.texts.marketing.whatsapp.id).toBe((await current('whatsapp', 'bs')).id);
+    expect(old.texts.marketing.email.id).toBe((await current('email', 'bs')).id);
+    expect(old.loyalty.reward_label).toBe(REWARD.bs);
+    // No language, an unknown one or an empty one: the old behaviour.
+    for (const odd of [null, 'fr', '']) {
+      const p = await sys<Page>(`SELECT public.crm_guest_page($1, $2) AS r`, [j.guest_token, odd]);
+      expect(p.texts.marketing.whatsapp.id).toBe(old.texts.marketing.whatsapp.id);
+      expect(p.loyalty.reward_label).toBe(REWARD.bs);
+    }
+
+    const ids = new Set<string>();
+    for (const lang of LANGS) {
+      const p = await sys<Page>(`SELECT public.crm_guest_page($1, $2) AS r`, [j.guest_token, lang]);
+      for (const channel of ['whatsapp', 'email'] as const) {
+        const cur = await current(channel, lang);
+        expect(cur.language).toBe(lang);
+        expect(p.texts.marketing[channel].id).toBe(cur.id);
+        ids.add(p.texts.marketing[channel].id);
+      }
+      expect(p.loyalty.reward_label).toBe(REWARD[lang]);
+      expect(p.guest.language).toBe('bs');   // reading does not change the card's saved language
+    }
+    expect(ids.size).toBe(6);
+
+    // crm_guest_update answers in the language asked for, else in the card's.
+    const upd = await sys<Page>(`SELECT public.crm_guest_update($1, $2::jsonb, 'ar') AS r`, [j.guest_token, JSON.stringify({ first_name: 'Amina' })]);
+    expect(upd.texts.marketing.whatsapp.id).toBe((await current('whatsapp', 'ar')).id);
+    expect(upd.loyalty.reward_label).toBe(REWARD.ar);
+    const updOld = await sys<Page>(`SELECT public.crm_guest_update($1, $2::jsonb) AS r`, [j.guest_token, JSON.stringify({ first_name: 'Amina' })]);
+    expect(updOld.texts.marketing.whatsapp.id).toBe((await current('whatsapp', 'bs')).id);
+    // Reading the page in any language writes nothing to the consent ledger.
+    expect(await ledger()).toEqual(before);
+  });
+
+  it('the ledger records the exact wording shown: a Bosnian card ticked on an English page keeps the English text and its version', async () => {
+    const j = await member(S1, { marketing: false });
+    const shown = (await sys<Page>(`SELECT public.crm_guest_page($1, 'en') AS r`, [j.guest_token])).texts.marketing.whatsapp;
+    await sys(`SELECT public.crm_guest_grant($1, 'whatsapp', 'marketing', $2, true) AS r`, [j.guest_token, shown.id]);
+    const rows = await db.query<{ text_id: string; language: string; version: number; method: string }>(
+      `SELECT e.text_id, t.language, t.version, e.method FROM public.crm_consent_events e JOIN public.crm_consent_texts t ON t.id = e.text_id
+        WHERE e.guest_id = $1 AND e.purpose = 'marketing' AND e.action = 'granted'`, [j.guest_id]);
+    expect(rows.rows).toEqual([{ text_id: shown.id, language: 'en', version: shown.version, method: 'guest_page' }]);
+    // The page in another language shows that same version in the history; the ledger stays append-only.
+    const again = await sys<{ consent_history: { text_version: number; action: string; purpose: string }[] }>(
+      `SELECT public.crm_guest_page($1, 'ar') AS r`, [j.guest_token]);
+    expect(again.consent_history.find((h) => h.purpose === 'marketing')).toMatchObject({ action: 'granted', text_version: shown.version });
+    await expect(db.query(`UPDATE public.crm_consent_events SET method = 'edited' WHERE guest_id = $1`, [j.guest_id])).rejects.toThrow();
+  });
+
+  it('the new signatures keep the old grants: the guest\'s phone may call them, the page builder stays internal', async () => {
+    const can = (role: string, fn: string) => scalar<boolean>(`SELECT has_function_privilege($1, $2, 'EXECUTE') AS v`, [role, fn]);
+    expect(await can('anon', 'public.crm_guest_page(text, text)')).toBe(true);
+    expect(await can('anon', 'public.crm_guest_update(text, jsonb, text)')).toBe(true);
+    expect(await can('anon', 'public.crm_guest_page_json(uuid, uuid, text)')).toBe(false);
+    expect(await can('authenticated', 'public.crm_guest_page_json(uuid, uuid, text)')).toBe(false);
+    expect(await scalar<number>(`SELECT count(*)::int AS v FROM pg_proc WHERE proname IN ('crm_guest_page', 'crm_guest_update', 'crm_guest_page_json')`)).toBe(3);
+  });
+});
