@@ -29,6 +29,7 @@ import EndOfDayTables from '@/components/staff/EndOfDayTables';
 import MenuOnlyNotice from '@/components/staff/MenuOnlyNotice';
 import { TONE, toneGlow, type StaffTone } from '@/components/staff/status-tone';
 import FloorView, { type FloorOrder } from '@/components/monitor/FloorView';
+import { useFloorPlan } from '@/features/floor/api';
 import type { FloorTileData } from '@/components/monitor/FloorTile';
 import { floorStatus } from '@/components/monitor/floor-state';
 import { outstandingFor } from '@/lib/staff-api';
@@ -99,9 +100,12 @@ const WaiterMonitor = () => {
   const now = useNow();
   const sortNow = useNowBucketed(60_000);
   const [mode, setMode] = useState<'rail' | 'mine' | 'all'>('rail');
-  const [order, setOrderState] = useState<FloorOrder>(() => {
-    try { return localStorage.getItem(ORDER_KEY) === 'urgency' ? 'urgency' : 'table'; } catch { return 'table'; }
+  // The room as drawn (src/features/floor): when a manager has drawn one, it is the floor until someone picks another order.
+  const floorPlan = useFloorPlan();
+  const [orderChoice, setOrderState] = useState<FloorOrder | null>(() => {
+    try { const v = localStorage.getItem(ORDER_KEY); return v === 'urgency' || v === 'table' || v === 'plan' ? v : null; } catch { return null; }
   });
+  const order: FloorOrder = orderChoice ?? (floorPlan.hasDrawn ? 'plan' : 'table');
   const setOrder = (next: FloorOrder) => {
     setOrderState(next);
     try { localStorage.setItem(ORDER_KEY, next); } catch { /* not remembered */ }
@@ -574,6 +578,7 @@ const WaiterMonitor = () => {
                   now={sortNow}
                   onOpen={setOpenTableId}
                   emptyText=""
+                  plan={floorPlan.sections}
                 />
               </div>
             )}
@@ -590,6 +595,7 @@ const WaiterMonitor = () => {
             showWaiter
             now={sortNow}
             onOpen={setOpenTableId}
+            plan={floorPlan.sections}
           />
         )}
 
@@ -604,6 +610,7 @@ const WaiterMonitor = () => {
             showWaiter={false}
             now={sortNow}
             onOpen={setOpenTableId}
+            plan={floorPlan.sections}
           />
         )}
       </main>

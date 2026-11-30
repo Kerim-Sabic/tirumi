@@ -92,8 +92,9 @@ test('the demo opens the website, the menu, the kitchen, the waiter and the admi
     // "Tables 1–14, each with its own code": never 0–14.
     await expect(page.getByText(/Tables 1.\d+, each with its own code/)).toBeVisible();
     await open(page, '/waiter/monitor');
-    await expect(page.locator('[aria-label^="Table 1 "]').first()).toBeAttached();
-    await expect(page.locator('[aria-label^="Table 0 "]')).toHaveCount(0);
+    // The monitor opens on the drawn room (its tables read "Table 1. Wants bill, ...") or the list ("Table 1 — ..."): both start "Table 1".
+    await expect(page.locator('[aria-label^="Table 1"]').first()).toBeAttached();
+    await expect(page.locator('[aria-label^="Table 0"]')).toHaveCount(0);
 
     await open(page, '/admin/features');
     await page.getByRole('switch', { name: 'Take-away and pickup' }).click();

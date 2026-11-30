@@ -3,9 +3,9 @@
  * table's check on the right (one or the other on a phone), the shift on top.
  * At /till for the bar's tablet and in the admin at /admin/till.
  */
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, BellRing, Loader2, WifiOff } from 'lucide-react';
+import { ArrowLeft, BellRing, LayoutGrid, List, Loader2, WifiOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -15,6 +15,10 @@ import CheckPanel from './CheckPanel';
 import ShiftBar from './ShiftBar';
 import { km } from './format';
 import { TILL_KEYS } from './keys';
+import { useFloorPlan } from '../floor/api';
+import { useMinuteNow } from '../floor/adapters';
+import PlanView from '../floor/PlanView';
+import { ageOf, initialsOf, type PlanTileInfo } from '../floor/state';
 
 
 export default function TillScreen({ venueName }: { venueName: string }) {
@@ -30,6 +34,33 @@ export default function TillScreen({ venueName }: { venueName: string }) {
   const refresh = useCallback(() => { void qc.invalidateQueries({ queryKey: ['till'] }); }, [qc]);
   const list = checks.data ?? [];
 
+  // The open tables as a list, or as the room (src/features/floor): the same tap opens the same check.
+  const floor = useFloorPlan();
+  const now = useMinuteNow();
+  const [view, setView] = useState<'list' | 'plan'>('list');
+  const planInfo = useMemo(() => {
+    const byTable = new Map(list.map((c) => [c.table_id, c]));
+    const info = new Map<string, PlanTileInfo>();
+    for (const s of floor.sections) {
+      for (const t of s.tables) {
+        const c = byTable.get(t.id);
+        if (!c) { info.set(t.id, { kind: 'free', interactive: false }); continue; }
+        const kind = c.bill_requested ? 'bill' : c.due_minor > 0 ? 'owes' : 'seated';
+        info.set(t.id, {
+          kind,
+          word: kind === 'seated' ? (c.gross_minor > 0 ? 'Paid' : 'Seated') : undefined,
+          // At the till the number that matters is the money; with nothing owed, how long they have sat.
+          age: c.due_minor > 0 ? km(c.due_minor) : ageOf(new Date(c.opened_at).getTime(), now),
+          initials: initialsOf(c.waiter),
+          owes: c.due_minor > 0 ? km(c.due_minor) : null,
+          interactive: true,
+        });
+      }
+    }
+    return info;
+  }, [list, floor.sections, now]);
+  const openFromPlan = (tableId: string) => { const c = list.find((x) => x.table_id === tableId); if (c) setSelected(c.check_id); };
+
   return (
     <div className="mx-auto flex h-full max-w-6xl flex-col gap-3 p-3 sm:p-4">
       {/* Said at once, not after a payment fails: the till records nothing while it is offline. */}
@@ -40,9 +71,21 @@ export default function TillScreen({ venueName }: { venueName: string }) {
         </p>
       )}
       <ShiftBar shift={shift.data ?? null} tillOn={settings.data?.tillOn ?? false} onChanged={refresh} />
-      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
+      <div className={cn('grid min-h-0 flex-1 gap-4', view === 'plan' ? 'lg:grid-cols-[500px_minmax(0,1fr)]' : 'lg:grid-cols-[320px_minmax(0,1fr)]')}>
         <section aria-label="Open tables" className={cn('min-h-0 overflow-y-auto', selected && 'hidden lg:block')}>
-          {checks.isLoading ? (
+          {floor.sections.length > 0 && (
+            <div role="group" aria-label="Show the tables as" className="mb-2 inline-flex rounded-full border border-border bg-card p-1" data-testid="till-view">
+              {([['list', 'List', List], ['plan', 'Plan', LayoutGrid]] as const).map(([id, text, Icon]) => (
+                <button key={id} type="button" aria-pressed={view === id} data-testid={`till-view-${id}`} onClick={() => setView(id)}
+                  className={cn('inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors lg:min-h-[40px]', view === id ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground')}>
+                  <Icon className="h-4 w-4" aria-hidden /> {text}
+                </button>
+              ))}
+            </div>
+          )}
+          {view === 'plan' && floor.sections.length > 0 ? (
+            <PlanView sections={floor.sections} info={planInfo} onOpen={openFromPlan} mode="tabs" minCell={22} maxCell={36} legendKinds={['free', 'seated', 'owes', 'bill']} />
+          ) : checks.isLoading ? (
             <div className="space-y-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[72px] rounded-2xl" />)}</div>
           ) : list.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-border p-6 text-center text-muted-foreground">No table is open.</p>
