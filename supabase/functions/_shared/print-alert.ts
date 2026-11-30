@@ -9,6 +9,8 @@
  * Pure: unit-tested in src/features/print-safety/print-alert.test.ts.
  */
 
+import { ticketClock } from './ticket-layout.ts';
+
 export type PrintFailureKind = 'printer_error' | 'no_printer' | 'no_ack';
 
 /** public.print_failures, with the table session of its order, as notify-staff reads it. */
@@ -22,6 +24,11 @@ export interface PrintFailureRow {
   status: string;
   created_at: string;
   table_session_id: string | null;
+  /** A take-away order (20261224000200): its guest's name, collection time and whether it is "as soon as possible". */
+  is_pickup?: boolean;
+  pickup_name?: string | null;
+  pickup_at?: string | null;
+  pickup_asap?: boolean;
 }
 
 /** An alert goes out for a failure written in the last fifteen minutes, once (as every other alert). */
@@ -55,13 +62,20 @@ export interface PrintFailureMessage {
   at: string;
 }
 
+/** "Pickup order 047 (Amra, 12:30) did not print": the code, then the guest's name and the collection time when there are any. */
+export function pickupTitle(row: Pick<PrintFailureRow, 'order_code' | 'pickup_name' | 'pickup_at' | 'pickup_asap'>): string {
+  const time = row.pickup_at ? ticketClock(row.pickup_at) : '';
+  const detail = [row.pickup_name?.trim() || null, time ? `${row.pickup_asap ? 'ASAP ' : ''}${time}` : null].filter(Boolean).join(', ');
+  return `Pickup order${row.order_code ? ` ${row.order_code}` : ''}${detail ? ` (${detail})` : ''} did not print`;
+}
+
 export function describePrintFailure(row: PrintFailureRow, ctx: { venueName: string; now?: number }): PrintFailureMessage {
   // No table, or a table number of 0 or less (a take-away order): just the ticket, with its code.
   const table = row.table_number != null && row.table_number > 0 ? ` · Table ${row.table_number}` : '';
   const code = row.order_code ? ` · #${row.order_code}` : '';
   return {
     kind: 'print_failed',
-    title: `Ticket did not print${table}${code}`,
+    title: row.is_pickup ? pickupTitle(row) : `Ticket did not print${table}${code}`,
     body: [printFailureAdvice(String(row.kind), row.station), ctx.venueName].filter(Boolean).join(' · '),
     tag: `print_failures:${row.id}`,
     url: '/waiter',

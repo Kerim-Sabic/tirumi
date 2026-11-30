@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { TONE } from '@/components/staff/status-tone';
 import { cn } from '@/lib/utils';
-import { isReprinting, type FailureInfo } from './model';
+import { isReprinting, pickupRef, type FailureInfo } from './model';
 import { usePrintActions } from './api';
 import { usePrintText, type PrintStringKey } from './strings';
 
@@ -25,7 +25,11 @@ export default function FailureRow({ failure, compact = false }: { failure: Fail
   const station = say(failure.station === 'bar' ? 'station_bar' : 'station_kitchen');
   // A take-away order has no table (its table number is 0 or less): the alert then says only that a ticket did not print, with its code.
   const hasTable = failure.table_number != null && failure.table_number > 0;
-  const title = hasTable ? say('alert_title', { table: failure.table_number as number }) : say('alert_title_no_table');
+  // A pickup order says what it is, with its guest and time: "Pickup order 047 (Amra, 12:30) did not print"; its code is then in the title.
+  const ref = failure.is_pickup ? pickupRef(failure, say('pickup_asap')) : '';
+  const title = failure.is_pickup
+    ? (ref ? say('alert_title_pickup', { ref }) : say('alert_title_pickup_bare'))
+    : hasTable ? say('alert_title', { table: failure.table_number as number }) : say('alert_title_no_table');
 
   const onReprint = async () => {
     try {
@@ -56,7 +60,7 @@ export default function FailureRow({ failure, compact = false }: { failure: Fail
       <div className="min-w-0 flex-1 basis-56">
         <p className={cn('font-sans text-sm font-bold leading-snug', TONE.late.text)}>
           {title}
-          {failure.order_code && <span className="ms-2 whitespace-nowrap font-semibold text-muted-foreground">{say('alert_order', { code: failure.order_code })}</span>}
+          {failure.order_code && !failure.is_pickup && <span className="ms-2 whitespace-nowrap font-semibold text-muted-foreground">{say('alert_order', { code: failure.order_code })}</span>}
         </p>
         <p className="mt-0.5 font-sans text-xs leading-snug text-foreground/80">
           {reprinting ? say('reprinting') : say(ADVICE[failure.kind], { station })}

@@ -121,6 +121,21 @@ and what needs attention.
 Staff screens are English by default; the print-safety words follow the device's language: English, Bosnian (standard, ijekavian) and
 Arabic (right to left) (`strings.ts`). The lock-screen text is English.
 
+### Take-away (pickup) orders
+
+A take-away order (`src/features/pickup`) sits on the restaurant's hidden take-away table (table number 0 or below, `tables.is_takeaway`) and is
+held until its fire time; when it is released it has its kitchen ticket like any other. Every print path shows it the same way:
+
+```
+          PICKUP 12:30 Amra          <- double size; "PICKUP ASAP 12:25 Kenan" for as soon as possible
+              #047   12:11
+```
+
+* **Network printers** (`cloudprnt`): the endpoint reads the live order with its `pickup_orders` row (`_shared/ticket-order.ts`, a pure mapper that is unit-tested) and the shared layout prints PICKUP, the time on the restaurant's clock and the guest's name. A batched strip (`print-batch.ts`) keeps each order's own block, so a table order and a pickup order can share one strip. A reprint, and a ticket moved to the fallback printer, are rendered by the same endpoint, so they are the same.
+* **The browser and tablet path** (`ticket-export.ts`, the kitchen display) already did this (Pickup, `kitchen-pickups.ts`).
+* **No path prints "TABLE 0".** The shared layout (`ticket-layout.ts`) prints PICKUP for any table number of 0 or below, even when a guest's details cannot be read (the name is cleared by the 90-day retention job; a missing row leaves "PICKUP" alone).
+* **Print safety applies as to any ticket**: tracked, retried, moved to the fallback, reprinted once. The alert names the order: **"Pickup order 047 (Amra, 12:30) did not print"** (with ASAP before the time of an as-soon-as-possible order), on the kitchen display, the waiter's phone, the admin and the lock screen, in English, Bosnian and Arabic. The details are read from Pickup's table by a trigger when the alert opens (`20261224000200_print_safety_pickup.sql`), and `print_state()` returns them.
+
 ## 7. Casa Demo
 
 The demo control's **"The bar printer goes offline"** unplugs the simulated bar printer for 100 seconds and sends a table's drinks order to

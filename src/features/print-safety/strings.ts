@@ -18,6 +18,14 @@ export const PRINT_STRINGS = {
     ar: 'لم تتم طباعة تذكرة الطاولة {table}',
   },
   alert_title_no_table: { en: 'A ticket did not print', bs: 'Tiket nije odštampan', ar: 'لم تتم طباعة إحدى التذاكر' },
+  /** A take-away order: its order code, then the guest's name and collection time: "Pickup order 047 (Amra, 12:30) did not print". */
+  alert_title_pickup: {
+    en: 'Pickup order {ref} did not print',
+    bs: 'Narudžba za preuzimanje {ref} nije odštampana',
+    ar: 'لم تتم طباعة طلب الاستلام {ref}',
+  },
+  alert_title_pickup_bare: { en: 'A pickup order did not print', bs: 'Narudžba za preuzimanje nije odštampana', ar: 'لم تتم طباعة طلب استلام' },
+  pickup_asap: { en: 'ASAP', bs: 'što prije', ar: 'في أقرب وقت' },
   alert_order: { en: 'Order {code}', bs: 'Narudžba {code}', ar: 'الطلب {code}' },
   station_kitchen: { en: 'Kitchen', bs: 'Kuhinja', ar: 'المطبخ' },
   station_bar: { en: 'Bar', bs: 'Šank', ar: 'البار' },

@@ -15,6 +15,8 @@ export interface StubFailure {
   id: string; ticket_id: string; order_id: string; station: 'kitchen' | 'bar'; printer: string | null;
   kind: 'printer_error' | 'no_printer' | 'no_ack'; reason: string | null; table_number: number | null; order_code: string | null;
   created_at: string; reprint_requested_at: string | null; ticket_status: string;
+  /** A take-away order: no table; its guest, collection time and ASAP flag name it. */
+  is_pickup?: boolean; pickup_name?: string | null; pickup_at?: string | null; pickup_asap?: boolean;
 }
 
 export interface StubPrinter {
@@ -48,7 +50,7 @@ export interface PrintBoard {
 export const aFailure = (over: Partial<StubFailure> = {}): StubFailure => ({
   id: 'f-1', ticket_id: 't-1', order_id: 'o-1', station: 'kitchen', printer: 'Kitchen printer', kind: 'printer_error',
   reason: 'The printer reported 511 cover open', table_number: 5, order_code: '047', created_at: minutesAgo(1),
-  reprint_requested_at: null, ticket_status: 'failed', ...over,
+  reprint_requested_at: null, ticket_status: 'failed', is_pickup: false, pickup_name: null, pickup_at: null, pickup_asap: false, ...over,
 });
 
 export const aPrinter = (over: Partial<StubPrinter> = {}): StubPrinter => ({

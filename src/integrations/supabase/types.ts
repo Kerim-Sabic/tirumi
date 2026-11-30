@@ -4916,9 +4916,13 @@ export type Database = {
           handled_at: string | null
           handled_by: string | null
           id: string
+          is_pickup: boolean
           kind: string
           order_code: string | null
           order_id: string
+          pickup_asap: boolean
+          pickup_at: string | null
+          pickup_name: string | null
           printer_name: string | null
           reason: string | null
           reprint_requested_at: string | null
@@ -4935,9 +4939,13 @@ export type Database = {
           handled_at?: string | null
           handled_by?: string | null
           id?: string
+          is_pickup?: boolean
           kind: string
           order_code?: string | null
           order_id: string
+          pickup_asap?: boolean
+          pickup_at?: string | null
+          pickup_name?: string | null
           printer_name?: string | null
           reason?: string | null
           reprint_requested_at?: string | null
@@ -4954,9 +4962,13 @@ export type Database = {
           handled_at?: string | null
           handled_by?: string | null
           id?: string
+          is_pickup?: boolean
           kind?: string
           order_code?: string | null
           order_id?: string
+          pickup_asap?: boolean
+          pickup_at?: string | null
+          pickup_name?: string | null
           printer_name?: string | null
           reason?: string | null
           reprint_requested_at?: string | null

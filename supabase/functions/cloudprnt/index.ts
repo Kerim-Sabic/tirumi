@@ -25,6 +25,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { handleCloudPrint, type CloudPrintBackend, type ClaimedTicket, type CloudPrinter } from "../_shared/cloud-print.ts";
 import type { TicketOrder } from "../_shared/ticket-layout.ts";
+import { TICKET_ORDER_SELECT, ticketOrderFromRow } from "../_shared/ticket-order.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { autoRefreshToken: false, persistSession: false },
@@ -59,54 +60,17 @@ const backend: CloudPrintBackend = {
   // shared layout turns a combo part made at the printer's station into its
   // own line, the same rule enqueue_order_ticket uses for the payload.
   loadOrder: async (orderId): Promise<TicketOrder | null> => {
-    const { data, error } = await admin
-      .from("orders")
-      .select("id, order_code, created_at, released_to_kitchen_at, guest_name, notes, payment_method, payment_status, total, tip_amount, table_sessions(assigned_waiter_id, tables(table_number, sections(name))), order_items(*, menu_items(name, allergens))")
-      .eq("id", orderId)
-      .maybeSingle();
+    const { data, error } = await admin.from("orders").select(TICKET_ORDER_SELECT).eq("id", orderId).maybeSingle();
     if (error || !data) return null;
-    const order = rec(data);
-    const session = rec(order.table_sessions);
-    const table = rec(session.tables);
-    const section = rec(table.sections);
 
     let waiter: string | null = null;
-    if (typeof session.assigned_waiter_id === "string") {
-      const { data: w } = await admin.from("waiters").select("display_name").eq("id", session.assigned_waiter_id).maybeSingle();
+    const waiterId = rec(rec(data).table_sessions).assigned_waiter_id;
+    if (typeof waiterId === "string") {
+      const { data: w } = await admin.from("waiters").select("display_name").eq("id", waiterId).maybeSingle();
       waiter = typeof w?.display_name === "string" ? w.display_name : null;
     }
-
-    const items = (Array.isArray(order.order_items) ? order.order_items : []).map(rec)
-      .map((item) => {
-        const menu = rec(item.menu_items);
-        return {
-          quantity: Number(item.quantity ?? 1),
-          menu_item_name: String(menu.name ?? "Item"),
-          notes: typeof item.notes === "string" ? item.notes : null,
-          station: typeof item.station === "string" ? item.station : "kitchen",
-          allergens: Array.isArray(menu.allergens) ? (menu.allergens as string[]) : null,
-          components: Array.isArray(item.components) ? (item.components as TicketOrder["items"][number]["components"]) : null,
-          modifiers: Array.isArray(item.modifiers) ? (item.modifiers as TicketOrder["items"][number]["modifiers"]) : null,
-          unit_price: item.unit_price == null ? null : Number(item.unit_price),
-        };
-      });
-
-    return {
-      id: String(order.id),
-      order_code: typeof order.order_code === "string" ? order.order_code : null,
-      table_number: Number(table.table_number ?? 0) || "?",
-      created_at: String(order.created_at),
-      released_to_kitchen_at: typeof order.released_to_kitchen_at === "string" ? order.released_to_kitchen_at : null,
-      guest_name: typeof order.guest_name === "string" ? order.guest_name : null,
-      section_name: typeof section.name === "string" ? section.name : null,
-      waiter_name: waiter,
-      notes: typeof order.notes === "string" ? order.notes : null,
-      payment_method: typeof order.payment_method === "string" ? order.payment_method : null,
-      payment_status: typeof order.payment_status === "string" ? order.payment_status : null,
-      total: order.total == null ? null : Number(order.total),
-      tip_amount: order.tip_amount == null ? null : Number(order.tip_amount),
-      items,
-    };
+    // The shared mapper (../_shared/ticket-order.ts, unit-tested): a take-away order prints PICKUP, its time and the guest's name.
+    return ticketOrderFromRow(data, waiter);
   },
 
   // A combo part's own allergens. order_items.components stores the part's

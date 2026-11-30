@@ -385,7 +385,9 @@ export function buildTicket(order: TicketOrder, options: TicketOptions = {}): Ti
   }
 
   // 2 + 3. Table (or PICKUP, the guest's name and time for a take-away order), code, time.
-  const where = order.pickup ? `PICKUP ${order.pickup.asap ? 'ASAP ' : ''}${order.pickup.time} ${order.pickup.name ?? ''}`.trim() : `TABLE ${order.table_number}`;
+  // A table number of 0 or below is the take-away table's: whatever happened to its details, it never prints "TABLE 0".
+  const takeaway = !order.pickup && order.table_number !== '?' && Number(order.table_number) <= 0;
+  const where = order.pickup ? `PICKUP ${order.pickup.asap ? 'ASAP ' : ''}${order.pickup.time} ${order.pickup.name ?? ''}`.trim() : takeaway ? 'PICKUP' : `TABLE ${order.table_number}`;
   for (const l of wrapText(where, bigCols)) push({ text: center(l, bigCols), size: 2, bold: true, kind: 'table' });
   const code = order.order_code ? `#${order.order_code}` : `#${String(order.id).slice(0, 6).toUpperCase()}`;
   const at = order.released_to_kitchen_at ?? order.created_at;

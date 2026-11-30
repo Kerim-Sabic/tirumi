@@ -61,7 +61,7 @@ const backend: NotifyBackend = {
   // A ticket that did not print (20261224000100_print_safety.sql), with the table session of its order.
   loadPrintFailure: async (id) => {
     const row = rec(must("print failure", await admin.from("print_failures")
-      .select("id, venue_id, station, kind, table_number, order_code, status, created_at, orders(table_session_id)").eq("id", id).maybeSingle()));
+      .select("id, venue_id, station, kind, table_number, order_code, status, created_at, is_pickup, pickup_name, pickup_at, pickup_asap, orders(table_session_id)").eq("id", id).maybeSingle()));
     if (!row.id) return null;
     const session = rec(row.orders).table_session_id;
     return { ...(row as unknown as PrintFailureRow), table_session_id: typeof session === "string" ? session : null };

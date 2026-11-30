@@ -57,6 +57,11 @@ export interface FailureInfo {
   reprint_requested_at: string | null;
   /** The ticket's own state: 'failed' needs a person; 'queued' or 'claimed' is a reprint on its way. */
   ticket_status: string;
+  /** A take-away order (20261224000200): it has no table; its guest's name, collection time and "as soon as possible" say which one. */
+  is_pickup?: boolean;
+  pickup_name?: string | null;
+  pickup_at?: string | null;
+  pickup_asap?: boolean;
 }
 
 export interface PrintState {
@@ -82,6 +87,26 @@ export const LIMITS = {
   ack_timeout_seconds: { min: 30, max: 600, step: 30 },
   max_retries: { min: 0, max: 5, step: 1 },
 } as const;
+
+/** The restaurant's clock, as a take-away order's collection time is printed ("12:30"). */
+const PICKUP_ZONE = 'Europe/Sarajevo';
+
+/** The collection time of a take-away order, "12:30" on the restaurant's clock; '' when there is none. */
+export function pickupClock(iso: string | null | undefined): string {
+  const t = iso ? new Date(iso) : null;
+  if (!t || Number.isNaN(t.getTime())) return '';
+  return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: PICKUP_ZONE }).format(t);
+}
+
+/**
+ * What names a take-away order in an alert: "047 (Amra, 12:30)", or "047 (Amra)", "047", "" when nothing is known.
+ * `asapWord` is "ASAP" in the device's language, put before the time of an as-soon-as-possible order.
+ */
+export function pickupRef(f: Pick<FailureInfo, 'order_code' | 'pickup_name' | 'pickup_at' | 'pickup_asap'>, asapWord: string): string {
+  const time = pickupClock(f.pickup_at);
+  const detail = [f.pickup_name?.trim() || null, time ? `${f.pickup_asap ? `${asapWord} ` : ''}${time}` : null].filter(Boolean).join(', ');
+  return [f.order_code || null, detail ? `(${detail})` : null].filter(Boolean).join(' ');
+}
 
 /** A failure that is still waiting for a person, as opposed to a reprint already on its way. */
 export const needsPerson = (f: FailureInfo): boolean => f.ticket_status === 'failed';

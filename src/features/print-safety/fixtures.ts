@@ -18,7 +18,7 @@ export const printer = (over: Partial<PrinterInfo> = {}): PrinterInfo => ({
 export const failure = (over: Partial<FailureInfo> = {}): FailureInfo => ({
   id: 'f-1', ticket_id: 't-1', order_id: 'o-1', station: 'kitchen', printer: 'Kitchen printer', kind: 'printer_error',
   reason: 'The printer reported 511', table_number: 5, order_code: '047', created_at: minutesAgo(1),
-  reprint_requested_at: null, ticket_status: 'failed', ...over,
+  reprint_requested_at: null, ticket_status: 'failed', is_pickup: false, pickup_name: null, pickup_at: null, pickup_asap: false, ...over,
 });
 
 export const state = (over: Partial<PrintState> = {}): PrintState => ({
