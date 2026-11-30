@@ -121,6 +121,8 @@ export function areaForPath(pathname: string): DemoArea | null {
   if (/^\/kitchen(\/|$)/.test(pathname)) return 'kitchen';
   if (/^\/waiter\/monitor(\/|$)/.test(pathname)) return 'monitor';
   if (/^\/waiter(\/|$)/.test(pathname)) return 'waiter';
+  // The till on the bar's tablet is for any member of staff: the demo opens it as the waiter.
+  if (/^\/till(\/|$)/.test(pathname)) return 'waiter';
   return null;
 }
 

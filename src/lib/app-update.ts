@@ -37,7 +37,7 @@ import { TV_PATH } from './tv-board';
 
 const CHECK_EVERY_MS = 5 * 60_000;
 const STAFF_IDLE_MS = 90_000;
-const STAFF_PATH = /^\/(admin|kitchen|waiter)(\/|$)/;
+const STAFF_PATH = /^\/(admin|kitchen|waiter|till)(\/|$)/;
 /**
  * Screens left running that never change page: the kitchen tablet, the floor
  * monitor, and the TV menu board at the entrance (src/pages/TvMenu.tsx),

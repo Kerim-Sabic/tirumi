@@ -39,11 +39,11 @@ export function initialLocale(): Locale {
 }
 
 /**
- * Staff screens (kitchen, waiter, admin) are English-only by design. The guest
- * language must never reach them: an Arabic phone used to turn the kitchen
+ * Staff screens (kitchen, waiter, till, admin) are English-only by design. The
+ * guest language must never reach them: an Arabic phone used to turn the kitchen
  * display right-to-left because this module set `dir` globally on load.
  */
-export const isStaffPath = (path: string) => /^\/(admin|kitchen|waiter)(\/|$)/.test(path);
+export const isStaffPath = (path: string) => /^\/(admin|kitchen|waiter|till)(\/|$)/.test(path);
 
 /**
  * `lang` matters for every locale, not just Arabic: screen readers pick the

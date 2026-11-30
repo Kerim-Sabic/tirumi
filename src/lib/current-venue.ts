@@ -30,7 +30,7 @@ const STAFF_KEY = `${pack.storagePrefix}.staff-venue`;
 
 const SLUG = /^[a-z0-9-]{1,40}$/;
 const GUEST_PATHS = /^\/(cart|tab|table|start)(\/|$)/;
-const STAFF_PATHS = /^\/(admin|kitchen|waiter)(\/|$)/;
+const STAFF_PATHS = /^\/(admin|kitchen|waiter|till)(\/|$)/;
 /** The pack's other restaurants: each has its website at /<slug>/ (the default restaurant's is the root). */
 const SITE_SLUGS = Object.keys(pack.venues).filter((slug) => slug !== pack.defaultVenue);
 /** A restaurant's own website, /<slug>/. Matches nothing in a pack with one restaurant. */

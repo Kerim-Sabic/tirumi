@@ -34,6 +34,7 @@ describe('which restaurant a request is about', () => {
     chooseStaffVenue('stari-mlin');
     expect(venueForPath('/admin/orders')).toBe('stari-mlin');
     expect(venueForPath('/waiter')).toBe('stari-mlin');
+    expect(venueForPath('/till')).toBe('stari-mlin');
     chooseStaffVenue(null);
     expect(venueForPath('/admin')).toBeNull();
   });

@@ -135,6 +135,7 @@ describe('staff screens stay English and left-to-right', () => {
     expect(isStaffPath('/kitchen')).toBe(true);
     expect(isStaffPath('/admin/orders')).toBe(true);
     expect(isStaffPath('/waiter')).toBe(true);
+    expect(isStaffPath('/till')).toBe(true);
     expect(isStaffPath('/menu')).toBe(false);
     expect(isStaffPath('/administrator')).toBe(false);
   });

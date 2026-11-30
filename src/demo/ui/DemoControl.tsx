@@ -1,11 +1,14 @@
 /**
- * The presenter's remote (demo mode only): a small mark in the corner of
+ * The presenter's remote (demo mode only): a small tab on the edge of
  * every screen that keeps a live presentation moving. It sends in new guests,
  * makes a table call the waiter, or puts the data back to its starting point.
  *
- * Closed, it is one translucent monogram, bottom left, out of the way of the
- * screen being shown. Open, it is a dark panel in the demo's own look (the
- * hub's), so it reads as the presenter's layer and not part of the product.
+ * Closed, it is one slim translucent tab on the edge of the screen, half way
+ * up: no wider than a page's own margin, so it never sits on a button, a
+ * price or a row of the screen being shown (a round mark in the corner used
+ * to cover the waiter's order bar and the admin's "Take the tour"). Open, it
+ * is a dark panel in the demo's own look (the hub's), so it reads as the
+ * presenter's layer and not part of the product.
  * Shift+D opens and closes it; Escape or a click elsewhere closes it.
  *
  * Hidden inside the side-by-side stage's frames, on the demo's own pages,
@@ -90,9 +93,11 @@ const DemoControl = () => {
   const area = areaForPath(pathname);
 
   return (
-    <div ref={root} className="fixed bottom-24 start-3 z-[70] font-sans antialiased print:hidden" data-demo-control>
+    <div ref={root} className="fixed start-0 top-1/2 z-[70] font-sans antialiased print:hidden" data-demo-control>
       <AnimatePresence>
         {open && (
+          // Placed by this wrapper, so the panel's own transform stays free for its animation.
+          <div className="absolute start-7 top-0 -translate-y-1/2">
           <motion.div
             role="dialog"
             aria-label="Demo controls"
@@ -100,8 +105,7 @@ const DemoControl = () => {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 6 }}
             transition={{ duration: 0.2, ease: EASE }}
-            style={{ transformOrigin: 'bottom left' }}
-            className="absolute bottom-12 start-0 w-[18.5rem] max-w-[calc(100vw-1.5rem)] rounded-[24px] bg-[#1F2A3B]/[0.97] p-2 text-[#FFF7EE] shadow-[0_24px_60px_-20px_rgba(31,42,59,0.7)] ring-1 ring-white/10 backdrop-blur-xl"
+            className="max-h-[calc(100dvh-1.5rem)] w-[18.5rem] max-w-[calc(100vw-2.5rem)] origin-[center_left] overflow-y-auto rounded-[24px] bg-[#1F2A3B]/[0.97] p-2 text-[#FFF7EE] shadow-[0_24px_60px_-20px_rgba(31,42,59,0.7)] ring-1 ring-white/10 backdrop-blur-xl rtl:origin-[center_right]"
           >
             <div className="flex items-center gap-3 px-2.5 pb-2.5 pt-1.5">
               <TirumiLogo size={28} withWord={false} />
@@ -173,19 +177,20 @@ const DemoControl = () => {
               <span className={TILE}><RotateCcw className="h-4 w-4" aria-hidden /></span> Reset the demo data
             </button>
           </motion.div>
+          </div>
         )}
       </AnimatePresence>
 
-      {/* Closed, one small mark: there for the presenter, quiet for everyone watching. */}
+      {/* Closed, one slim tab on the edge: there for the presenter, quiet for everyone watching. */}
       <button
         type="button"
         onClick={() => setOpen((on) => !on)}
         aria-label={open ? 'Close the demo controls' : 'Open the demo controls'}
         aria-expanded={open}
         title="Demo controls (Shift+D)"
-        className={`relative flex h-10 w-10 items-center justify-center rounded-full bg-[#1F2A3B]/85 shadow-[0_10px_30px_-10px_rgba(31,42,59,0.6)] ring-1 ring-white/15 backdrop-blur-md transition duration-200 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C23E1C] active:scale-95 ${open ? 'opacity-100' : 'opacity-55'}`}
+        className={`absolute start-0 top-0 flex h-14 w-[18px] -translate-y-1/2 items-center justify-center rounded-e-2xl bg-[#1F2A3B]/85 shadow-[0_10px_30px_-10px_rgba(31,42,59,0.6)] ring-1 ring-white/15 backdrop-blur-md transition duration-200 after:absolute after:-inset-y-1 after:-end-2.5 after:start-0 after:content-[''] hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C23E1C] ${open ? 'opacity-100' : 'opacity-60'}`}
       >
-        {open ? <X className="h-4 w-4 text-[#FFF7EE]" aria-hidden /> : <TirumiLogo size={24} withWord={false} />}
+        {open ? <X className="h-3 w-3 text-[#FFF7EE]" aria-hidden /> : <TirumiLogo size={13} withWord={false} />}
         {auto && !open && <span aria-hidden className="absolute -end-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[#3E9A6F] ring-2 ring-[#1F2A3B]" />}
       </button>
     </div>

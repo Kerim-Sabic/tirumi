@@ -19,6 +19,7 @@ describe('which demo account a page belongs to', () => {
     expect(areaForPath('/waiter')).toBe('waiter');
     expect(areaForPath('/waiter/login')).toBe('waiter');
     expect(areaForPath('/waiter/monitor')).toBe('monitor');
+    expect(areaForPath('/till')).toBe('waiter');
     for (const path of ['/', '/menu/casademo/', '/cart', '/tab', '/table/5', '/tv', '/reserve', '/demo/stage']) {
       expect(areaForPath(path)).toBeNull();
     }
