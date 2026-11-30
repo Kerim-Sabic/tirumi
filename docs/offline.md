@@ -69,7 +69,7 @@ to an *owner* (`venue|user id`). Only the owner's intents are sent, as that sign
 6. **A refused intent is never re-sent with a new key by itself.** Only a person, from the conflict
    card ("Send without the sold-out dish", "Record 4.00 instead"), makes a new intent, with a new key.
 7. **Kitchen moves are forward-only on the server.** `offline_bump_items` and
-   `offline_set_order_status` (migration `20261225900100_offline_replay.sql`) never move a line or an
+   `offline_set_order_status` (migration `20261226000100_offline_replay.sql`) never move a line or an
    order backwards: a "start" replayed after another screen already marked the dish ready is answered
    `already`, not applied (the plain `staff_bump_order_item` would have walked it back inside the
    undo window).
@@ -162,7 +162,7 @@ successful check (same user, less than 12 hours old). The pass is deleted at sig
 
 ## 7. Files
 
-- `supabase/migrations/20261225900100_offline_replay.sql`: `offline_bump_items`,
+- `supabase/migrations/20261226000100_offline_replay.sql`: `offline_bump_items`,
   `offline_set_order_status`, `offline_alert` (keyed, forward-only wrappers; nothing replaced).
 - `src/features/offline/`: `model.ts` (pure rules), `store.ts` (IndexedDB), `queue.ts` (the engine),
   `senders.ts` (one sender per intent kind), `read-cache.ts`, `runtime.ts` (owner, sign-out, hooks),

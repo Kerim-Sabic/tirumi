@@ -5,7 +5,7 @@
  *
  * The argument shapes are the same as the screens' own wrappers (src/features/waiter/api.ts,
  * src/features/till/api.ts, src/features/menu-time/api.ts); the keyed kitchen and floor
- * wrappers are 20261225900100_offline_replay.sql.
+ * wrappers are 20261226000100_offline_replay.sql.
  */
 import { supabase } from '@/integrations/supabase/client';
 import { RpcError, type AdjustmentArgs, type Intent, type IntentKind, type PaymentArgs, type VoidArgs } from './model';

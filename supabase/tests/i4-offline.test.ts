@@ -5,7 +5,7 @@
  * an outage applies once per idempotency key. For each one: the same key twice
  * is one effect (the second answer is the first, `replayed: true`), and the
  * same key with a different request is `idempotency_conflict`. The kitchen
- * and floor wrappers of 20261225900100_offline_replay.sql never move anything
+ * and floor wrappers of 20261226000100_offline_replay.sql never move anything
  * backwards when a replay arrives late.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
