@@ -207,7 +207,7 @@ function DishRow({ row, actions, choosing, onChoose }: {
           <p className="break-words font-sans text-base font-semibold text-foreground">
             {dish.name}
             {status.dailyMenu && (
-              <span className="ml-2 rounded-full bg-muted px-2 py-0.5 align-middle font-sans text-xs font-medium text-muted-foreground">Daily menu</span>
+              <span className="ml-2 whitespace-nowrap rounded-full bg-muted px-2 py-0.5 align-middle font-sans text-xs font-medium text-muted-foreground">Daily menu</span>
             )}
           </p>
           <div className="flex flex-wrap items-center gap-x-2 font-sans text-sm">
