@@ -99,8 +99,9 @@ const DishCostEditor = ({ rows, onChanged }: {
     const { data, error: failed } = await supabase.from('menu_items').select('id, name, price, food_cost').order('name');
     if (failed) { setError(failed.message); return; }
     setError(null);
-    const fromRecipe = await supabase.from('menu_items').select('id').eq('food_cost_source', 'recipe');
-    setComputed(new Set(fromRecipe.error ? [] : (fromRecipe.data ?? []).map((d) => d.id)));
+    const fromRecipe = await supabase.from('menu_items').select('id, food_cost_source').eq('food_cost_source', 'recipe');
+    // Only a row that says so counts: an answer that ignored the filter must not switch every dish off.
+    setComputed(new Set(fromRecipe.error ? [] : (fromRecipe.data ?? []).filter((d) => d.food_cost_source === 'recipe').map((d) => d.id)));
     setDishes(((data ?? []) as unknown as Dish[]).map((d) => ({
       ...d, price: Number(d.price), food_cost: d.food_cost === null || d.food_cost === undefined ? null : Number(d.food_cost),
     })));
