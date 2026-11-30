@@ -112,6 +112,21 @@ test('the demo opens the website, the menu, the kitchen, the waiter and the admi
     await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
     expect(errors).toEqual([]);
   });
+
+  // The detailed reports run the real report functions (supabase/migrations/20261225000100_reports.sql) on the
+  // demo's seeded history: every tab must answer, with no error shown and none in the console.
+  await test.step('the detailed reports in the admin, every tab, on the demo database', async () => {
+    await open(page, '/admin/detailed-reports');
+    await expect(page.getByRole('heading', { level: 1, name: 'Detailed reports' })).toBeVisible();
+    for (const name of ['Busy hours', 'Sales', 'Voids & discounts', 'Tips', 'Tables', 'Take-away vs table', 'Accountant']) {
+      await page.getByRole('tab', { name, exact: true }).click();
+      await expect(page.getByRole('tab', { name, exact: true })).toHaveAttribute('data-state', 'active');
+      await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 30_000 });
+      await expect(page.getByRole('alert')).toHaveCount(0);
+      await expect(page.getByText(/Not a fiscal document/).first()).toBeVisible();
+    }
+    expect(errors).toEqual([]);
+  });
 });
 
 test('the demo shows menu times, today\'s daily menu and the sold-out sheet (workstream D)', async ({ page }) => {

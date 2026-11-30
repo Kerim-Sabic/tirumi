@@ -10855,6 +10855,39 @@ export type Database = {
         }
         Returns: undefined
       }
+      reports_accountant: {
+        Args: { _from: string; _to: string }
+        Returns: Json
+      }
+      reports_channels: { Args: { _from: string; _to: string }; Returns: Json }
+      reports_check_range: {
+        Args: { _from: string; _max?: number; _to: string }
+        Returns: undefined
+      }
+      reports_exceptions: {
+        Args: { _from: string; _to: string }
+        Returns: Json
+      }
+      reports_heat: { Args: { _weeks?: number }; Returns: Json }
+      reports_log_export: {
+        Args: {
+          _format: string
+          _from: string
+          _idempotency_key?: string
+          _kind: string
+          _to: string
+        }
+        Returns: Json
+      }
+      reports_minor: { Args: { _amount: number }; Returns: number }
+      reports_person: {
+        Args: { _user: string; _venue: string }
+        Returns: string
+      }
+      reports_sales: { Args: { _from: string; _to: string }; Returns: Json }
+      reports_tables: { Args: { _from: string; _to: string }; Returns: Json }
+      reports_tips: { Args: { _from: string; _to: string }; Returns: Json }
+      reports_venue: { Args: never; Returns: string }
       requeue_stale_ticket_prints: {
         Args: { _older_than_seconds?: number }
         Returns: number
