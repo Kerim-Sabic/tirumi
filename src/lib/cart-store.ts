@@ -140,7 +140,7 @@ interface CartStore {
   setTable: (tableNumber: number, token: string) => void;
   setSessionId: (id: string) => void;
   setSession: (id: string, token: string) => void;
-  setGuestName: (name: string) => void;
+  setGuestName: (name: string | null) => void;
   setLastOrderTime: () => void;
   setPendingPayment: (pending: PendingPayment | null) => void;
   /**

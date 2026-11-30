@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
-import type { BrowserContext, Page, Route } from '@playwright/test';
+import { expect, type BrowserContext, type Page, type Route } from '@playwright/test';
 import { sessionPayload } from '../src/demo/backend/auth';
 import { buildSchema } from '../src/demo/backend/bootstrap';
 import { DemoBackend } from '../src/demo/backend/router';
@@ -139,9 +139,17 @@ export async function startSharedBackend(): Promise<SharedBackend> {
   };
 }
 
-/** A guest's phone sits down at the table: scans its code and gives a name. */
+/**
+ * A guest's phone sits down at the table: scans its code. The first phone at a free table, or
+ * at one the waiter opened, goes straight to the menu (its name is asked at its first send);
+ * a phone joining a table another phone opened gives its name, so the table knows who it is.
+ */
 export async function sitDown(page: Page, name: string, table: { number: number; token: string } = TABLE) {
   await page.goto(`/table/${table.number}?token=${table.token}`);
-  await page.getByPlaceholder(/Your name|Vaše ime/).fill(name);
-  await page.getByRole('button', { name: /Continue|Nastavi/ }).click();
+  const nameBox = page.getByPlaceholder(/Your name|Vaše ime/);
+  await expect.poll(async () => /\/menu/.test(page.url()) || await nameBox.isVisible(), { timeout: 30_000 }).toBe(true);
+  if (await nameBox.isVisible()) {
+    await nameBox.fill(name);
+    await page.getByRole('button', { name: /Ask to join|Zatraži pridruživanje|Continue|Nastavi/ }).click();
+  }
 }

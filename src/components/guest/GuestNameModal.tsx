@@ -13,10 +13,19 @@ interface Props {
   onSubmit: (name: string) => void | Promise<void>;
   /** The table the guest scanned, said back to them: "Casa Demo · Table 5". */
   table?: string;
+  /**
+   * Someone else at the table opened it first: this phone asks to join, by name. (The first
+   * phone at a free table never sees this screen; it is asked its name at its first send.)
+   */
+  joining?: boolean;
+  /** The name this phone gave last time, ready to send. */
+  initialName?: string;
+  /** "Just browse the menu": look without joining. */
+  onBrowse?: () => void;
 }
 
-const GuestNameModal = ({ onSubmit, table }: Props) => {
-  const [name, setName] = useState('');
+const GuestNameModal = ({ onSubmit, table, joining = false, initialName = '', onBrowse }: Props) => {
+  const [name, setName] = useState(initialName);
   const [error, setError] = useState('');
   // A double tap on Continue used to start two table sessions.
   const [busy, setBusy] = useState(false);
@@ -64,14 +73,19 @@ const GuestNameModal = ({ onSubmit, table }: Props) => {
         </motion.div>
 
         <motion.p {...rise(0)} className="text-[11px] font-sans font-semibold uppercase tracking-[0.22em] rtl:tracking-normal text-muted-foreground">
-          {venue.name}{table ? ` · ${t('table_n', { n: table })}` : ''}
+          {venue.name}{table && !joining ? ` · ${t('table_n', { n: table })}` : ''}
         </motion.p>
-        <motion.h2 {...rise(1)} className="mt-3 font-serif text-[2rem] leading-tight tracking-tight font-bold text-foreground">{t('welcome')}</motion.h2>
-        <motion.p {...rise(2)} className="text-muted-foreground font-sans text-[15px] mt-1.5">{t('enter_your_name')}</motion.p>
+        <motion.h2 {...rise(1)} className="mt-3 font-serif text-[2rem] leading-tight tracking-tight font-bold text-foreground">
+          {joining && table ? t('join_name_title', { n: table }) : t('welcome')}
+        </motion.h2>
+        <motion.p {...rise(2)} id="guest-name-sub" className="text-muted-foreground font-sans text-[15px] mt-1.5 leading-relaxed">
+          {joining ? t('join_name_sub') : t('enter_your_name')}
+        </motion.p>
 
         <motion.div {...rise(3)} className="mt-8 space-y-3">
           <Input
-            aria-label={t('enter_your_name')}
+            aria-label={t('name_placeholder')}
+            aria-describedby="guest-name-sub"
             placeholder={t('name_placeholder')}
             value={name}
             onChange={(e) => { setName(e.target.value); setError(''); }}
@@ -88,9 +102,18 @@ const GuestNameModal = ({ onSubmit, table }: Props) => {
             aria-disabled={!ready || busy}
             className={`w-full h-14 rounded-2xl bg-primary text-primary-foreground font-sans font-semibold text-base gap-2 transition-all duration-200 hover:bg-sage-dark active:scale-[0.98] ${ready ? 'shadow-[0_12px_28px_-14px_hsl(var(--primary)/0.8)]' : 'opacity-60'}`}
           >
-            {t('continue')}
+            {joining ? t('ask_to_join') : t('continue')}
             <ArrowRight className={`w-4 h-4 rtl:rotate-180 transition-transform duration-200 ${ready ? 'translate-x-0' : '-translate-x-0.5'}`} aria-hidden />
           </Button>
+          {onBrowse && (
+            <button
+              type="button"
+              onClick={onBrowse}
+              className="min-h-[44px] w-full rounded-2xl text-sm font-sans text-muted-foreground underline underline-offset-4 hover:text-foreground"
+            >
+              {t('browse_menu')}
+            </button>
+          )}
         </motion.div>
       </div>
     </div>

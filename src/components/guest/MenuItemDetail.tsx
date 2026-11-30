@@ -525,7 +525,9 @@ const MenuItemDetail = ({ item, onClose, onAdded, canOrder = true, unavailableLa
         {/* Quantity and Add stay on screen while the body scrolls, including
             when the keyboard is open for a note. */}
         {orderable && (
-          <div className="shrink-0 border-t border-border/60 bg-card px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center gap-3">
+          // Wraps only with large text (200 %): the Add button then takes its own line instead of
+          // shrinking to an empty circle.
+          <div className="shrink-0 border-t border-border/60 bg-card px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-1 bg-muted rounded-full p-0.5" role="group" aria-label={localizedName}>
               <button
                 onClick={() => { haptic('tick'); setQuantity(Math.max(1, quantity - 1)); }}
@@ -551,7 +553,7 @@ const MenuItemDetail = ({ item, onClose, onAdded, canOrder = true, unavailableLa
               onClick={handleAdd}
               // The label on one side, the price on the other. Where "Add to order" and the
               // price do not both fit (360 px, or Bosnian), the label becomes "Add"; never "Add t…".
-              className="flex-1 min-w-0 px-5 h-12 rounded-full bg-primary text-primary-foreground font-sans font-semibold text-[15px] hover:bg-sage-dark hover:shadow-lg hover:shadow-primary/30 transition-all duration-200 tap tabular-nums"
+              className="flex-1 min-w-[9rem] px-5 h-12 rounded-full bg-primary text-primary-foreground font-sans font-semibold text-[15px] hover:bg-sage-dark hover:shadow-lg hover:shadow-primary/30 transition-all duration-200 tap tabular-nums"
             >
               {combo && missing.length > 0 ? (
                 <span className="truncate min-w-0">{t('combo_choose_slot', { slot: slotLabel(missing[0], locale) })}</span>
@@ -562,7 +564,7 @@ const MenuItemDetail = ({ item, onClose, onAdded, canOrder = true, unavailableLa
                   <span className="sr-only">{`${t('add_to_order')} · ${price(Math.round(unit * 100) * quantity / 100)}`}</span>
                   <span aria-hidden className="flex w-full min-w-0 items-center justify-between gap-3">
                     <FitLabel full={t('add_to_order')} short={t('add')} />
-                    <span className="shrink-0 whitespace-nowrap border-s border-primary-foreground/25 ps-3 text-sm opacity-90">
+                    <span className="shrink-0 whitespace-nowrap border-s border-primary-foreground/25 ps-3 text-sm">
                       {price(Math.round(unit * 100) * quantity / 100)}
                     </span>
                   </span>

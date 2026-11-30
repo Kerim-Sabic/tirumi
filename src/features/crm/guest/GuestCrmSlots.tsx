@@ -38,7 +38,7 @@ function GuestCard({ sessionId, sessionToken, compact }: { sessionId: string; se
   if (state.join_offered && !dismissed) {
     return (
       <JoinCard
-        state={state} sessionId={sessionId} sessionToken={sessionToken} onDismiss={dismiss}
+        state={state} sessionId={sessionId} sessionToken={sessionToken} onDismiss={dismiss} startCollapsed
         onJoined={(t) => { remember(t); toast.success(ct('joined_toast')); void refresh(); }}
       />
     );

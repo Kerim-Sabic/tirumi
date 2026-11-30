@@ -29,7 +29,8 @@ export const CRM_STRINGS = {
     ar: 'انضم ليتم التعرف عليك في المرة القادمة وتبقى اختياراتك في مكان واحد.',
   },
   phone_label: { en: 'Your mobile number', bs: 'Vaš broj mobitela', ar: 'رقم هاتفك المحمول' },
-  phone_placeholder: { en: '061 234 567', bs: '061 234 567', ar: '061 234 567' },
+  // A format, not a number that could be somebody's.
+  phone_placeholder: { en: '06x xxx xxx', bs: '06x xxx xxx', ar: '06x xxx xxx' },
   phone_invalid: { en: 'Please check the number.', bs: 'Provjerite broj.', ar: 'يرجى التحقق من الرقم.' },
   email_invalid: { en: 'Please check the e-mail address.', bs: 'Provjerite e-mail adresu.', ar: 'يرجى التحقق من البريد الإلكتروني.' },
   join_notice: {

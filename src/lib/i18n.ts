@@ -225,6 +225,17 @@ const translations: Record<string, Record<Locale, string>> = {
   'name_placeholder': { en: 'Your name', bs: 'Vaše ime', ar: 'اسمك' },
   'continue': { en: 'Continue', bs: 'Nastavi', ar: 'متابعة' },
   'name_required': { en: 'Please enter your name', bs: 'Molimo unesite svoje ime', ar: 'يرجى إدخال اسمك' },
+  // Asked once, when the first order is sent (not before the menu), and remembered on the phone.
+  'name_sheet_title': { en: 'Who’s ordering?', bs: 'Ko naručuje?', ar: 'من يطلب؟' },
+  'name_sheet_sub': { en: 'Your first name, so the waiter knows whose order it is. This phone remembers it.', bs: 'Vaše ime, da konobar zna čija je narudžba. Ovaj telefon ga pamti.', ar: 'اسمك الأول، ليعرف النادل لمن هذا الطلب. يتذكره هذا الهاتف.' },
+  // Someone at the table opened it first: they let the newcomer in by name.
+  'join_name_title': { en: 'Join table {n}', bs: 'Pridružite se stolu {n}', ar: 'انضم إلى الطاولة {n}' },
+  'join_name_sub': { en: 'This table is already open. Your name, so everyone at it knows who’s joining.', bs: 'Ovaj sto je već otvoren. Vaše ime, da svi za njim znaju ko se pridružuje.', ar: 'هذه الطاولة مفتوحة بالفعل. اكتب اسمك ليعرف الجالسون من ينضم إليهم.' },
+  'your_name_for_table': { en: 'Your name, so they see whose dishes are whose (optional)', bs: 'Vaše ime, da vide čija su koja jela (neobavezno)', ar: 'اسمك، ليعرفوا أي الأطباق لمن (اختياري)' },
+  'ask_to_join': { en: 'Ask to join', bs: 'Zatraži pridruživanje', ar: 'اطلب الانضمام' },
+  // Shown on every guest screen while the phone has no connection.
+  'offline_notice': { en: 'You’re offline. Your order is kept on this phone; send it once you’re back online.', bs: 'Niste na internetu. Narudžba ostaje na ovom telefonu; pošaljite je kad se veza vrati.', ar: 'أنت غير متصل. طلبك محفوظ على هذا الهاتف؛ أرسله عند عودة الاتصال.' },
+  'offline_send': { en: 'Offline: can’t send yet', bs: 'Nema veze: još ne može', ar: 'غير متصل: لا يمكن الإرسال بعد' },
 
   // Session expired
   'session_expired': { en: 'Your session has expired. Please scan the QR code again.', bs: 'Vaša sesija je istekla. Skenirajte QR kod ponovo.', ar: 'انتهت جلستك. يرجى مسح رمز QR مرة أخرى.' },

@@ -93,6 +93,21 @@
 
   <body>
     <div id="root"></div>
+    <!--
+      Until the app's code has arrived (most of two seconds for a guest scanning on a slow
+      network), a thin line glides along the top instead of a blank page; the same line the
+      app shows between screens (RouteFallback in src/App.tsx). It hides itself the moment
+      anything is drawn into #root, prerendered pages included, so it never shows twice.
+    -->
+    <div id="boot" role="status" aria-label="Loading"><div></div></div>
+    <style>
+      #boot { position: fixed; inset: 0 0 auto 0; height: 2px; overflow: hidden; opacity: 0; animation: boot-in .3s ease-out .4s forwards; }
+      #boot > div { height: 100%; width: 33%; background: %PACK_THEME_COLOR%; animation: boot-slide 1.1s ease-in-out infinite; }
+      #root:not(:empty) + #boot { display: none; }
+      @keyframes boot-in { to { opacity: .7; } }
+      @keyframes boot-slide { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+      @media (prefers-reduced-motion: reduce) { #boot > div { animation: none; width: 100%; } }
+    </style>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

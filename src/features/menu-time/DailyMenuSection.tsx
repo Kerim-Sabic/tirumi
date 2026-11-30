@@ -107,7 +107,9 @@ const DailyRow = ({ entry, row, label, now, onOpen, printed }: {
         whileTap={{ scale: PRESS_SCALE }}
         disabled={!row}
         onClick={() => row && onOpen(row)}
-        className={`flex w-full min-h-[72px] items-center gap-3 text-start ${printed ? 'py-4' : 'px-4 py-3'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring`}
+        // flex-wrap + the name's minimum width: with large text (200 %) the price goes under the name
+        // instead of squeezing the name to one letter per line; at normal sizes nothing moves.
+        className={`flex flex-wrap w-full min-h-[72px] items-center gap-3 text-start ${printed ? 'py-4' : 'px-4 py-3'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring`}
       >
         <SmartImage
           src={image || undefined}
@@ -120,7 +122,7 @@ const DailyRow = ({ entry, row, label, now, onOpen, printed }: {
           wrapperClassName={`w-14 h-14 shrink-0 ${printed ? 'rounded-[3px]' : 'rounded-xl'} ${label ? 'opacity-45 saturate-50' : ''}`}
           fallbackText={name}
         />
-        <span className="min-w-0 flex-1">
+        <span className="min-w-[5.5rem] flex-1">
           <span className={`block font-serif text-[15px] font-semibold leading-snug break-words ${label ? 'text-muted-foreground' : 'text-foreground'}`}>{name}</span>
           {label ? (
             <span className="mt-1 inline-flex px-2 py-0.5 rounded-full bg-foreground/80 text-[11px] font-sans font-semibold text-background">{label}</span>
@@ -128,7 +130,7 @@ const DailyRow = ({ entry, row, label, now, onOpen, printed }: {
             <span className="block text-xs text-muted-foreground font-sans line-clamp-1">{description}</span>
           ) : null}
         </span>
-        <span className={`shrink-0 text-sm font-sans font-semibold ${label ? 'text-muted-foreground' : 'text-foreground'}`}>
+        <span className={`shrink-0 ms-auto text-sm font-sans font-semibold ${label ? 'text-muted-foreground' : 'text-foreground'}`}>
           {/* On a phone the menu price goes under the price for the day, so the dish's name keeps its width. */}
           <PriceTag price={price} regular={regular} className="flex-col !items-end !gap-0 sm:flex-row sm:!items-baseline sm:!gap-1.5" />
         </span>

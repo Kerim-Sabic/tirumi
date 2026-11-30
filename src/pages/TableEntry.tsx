@@ -10,6 +10,7 @@ import BrandEmblem from '@/components/BrandEmblem';
 import { useT } from '@/lib/i18n';
 import { menuPath, menuHome } from '@/lib/venues';
 import { guestVenue, rememberGuestVenue } from '@/lib/current-venue';
+import { realGuestName, rememberedGuestName, rememberGuestName } from '@/lib/guest-name';
 import {
   autoApproveJoinRequest,
   getJoinRequest,
@@ -45,15 +46,51 @@ const TableEntry = () => {
 
   const token = searchParams.get('token');
 
-  const enterMenu = useCallback((sid: string, sessionToken: string, name: string) => {
+  /** `name`: the guest's own name, or null until they give it (at their first send). */
+  const enterMenu = useCallback((sid: string, sessionToken: string, name: string | null) => {
     if (!tableNumber || !token) return;
     setTable(Number.parseInt(tableNumber, 10), token);
     setSession(sid, sessionToken);
-    setGuestName(name);
+    setGuestName(realGuestName(name));
     startHeartbeat();
     const params = new URLSearchParams({ table: tableNumber, token });
     navigate(menuHome(params), { replace: true });
   }, [navigate, setGuestName, setSession, setTable, startHeartbeat, tableNumber, token]);
+
+  // openTable is declared before createJoinRequest (below) and reaches it through this ref.
+  const createJoinRequestRef = useRef<(sid: string, name: string) => Promise<void>>(async () => undefined);
+
+  /**
+   * Open the table for this phone. With no name the server stores its placeholder and the
+   * guest is asked for their name at their first send. If another phone opened the table a
+   * moment earlier, this phone asks to join: by name, so that table knows who it is letting in.
+   */
+  const openTable = useCallback(async (name: string | null) => {
+    const parsedTable = tableNumber ? Number.parseInt(tableNumber, 10) : Number.NaN;
+    if (!tableNumber || !token || Number.isNaN(parsedTable)) { setError(t('invalid_qr')); setPhase('error'); return; }
+
+    try {
+      const result = await startTableSession(parsedTable, token, clientId, name ?? '');
+      if (result.status === 'invalid') { setError(t('qr_expired')); setPhase('error'); return; }
+      if ((result.status === 'created' || result.status === 'returning') && result.session_id && result.session_token) {
+        enterMenu(result.session_id, result.session_token, result.guest_name ?? name);
+        return;
+      }
+      if (result.status === 'join_required' && result.session_id) {
+        setLocalSessionId(result.session_id);
+        setRole('joiner');
+        if (name) { nameRef.current = name; await createJoinRequestRef.current(result.session_id, name); }
+        else setPhase('name');
+        return;
+      }
+      setError(t('session_failed'));
+      setPhase('error');
+    } catch (err) {
+      console.error('Session start error:', err);
+      setError(t('session_failed'));
+      setPhase('error');
+    }
+  }, [clientId, enterMenu, t, tableNumber, token]);
 
   // 1. Validate QR and resolve whether this device is host / returning / joiner.
   useEffect(() => {
@@ -86,19 +123,29 @@ const TableEntry = () => {
         setTable(parsedTable, token);
 
         if (entry.status === 'empty') {
+          // The first phone at a free table goes straight to the menu, as with me&u and
+          // sunday: the name is asked when the first order is sent (CartPage), not here.
           setRole('host');
-          setPhase('name');
+          await openTable(rememberedGuestName());
           return;
         }
 
         if (entry.status === 'returning' && entry.session_id && entry.session_token) {
-          enterMenu(entry.session_id, entry.session_token, entry.guest_name || t('new_guest'));
+          enterMenu(entry.session_id, entry.session_token, entry.guest_name ?? null);
           return;
         }
 
         if (entry.status === 'join_required' && entry.session_id) {
           setLocalSessionId(entry.session_id);
           setRole('joiner');
+          // The waiter opened this table and no phone is at it: this phone is let in at once,
+          // so it is not asked for a name first (it is asked at its first send).
+          if (entry.first_phone === true) {
+            const known = rememberedGuestName();
+            nameRef.current = known ?? '';
+            await createJoinRequestRef.current(entry.session_id, known ?? '');
+            return;
+          }
           setPhase('name');
           return;
         }
@@ -111,7 +158,7 @@ const TableEntry = () => {
       }
     })();
     return () => { cancelled = true; };
-  }, [clearCart, clientId, enterMenu, navigate, setTable, t, tableNumber, token]);
+  }, [clearCart, clientId, enterMenu, navigate, openTable, setTable, t, tableNumber, token]);
 
   const createJoinRequest = useCallback(async (sid: string, name: string) => {
     if (!tableNumber || !token) { setError(t('invalid_qr')); setPhase('error'); return; }
@@ -141,38 +188,15 @@ const TableEntry = () => {
     }
   }, [clientId, enterMenu, t, tableNumber, token]);
 
+
+  createJoinRequestRef.current = createJoinRequest;
+
+  /** The name screen is only for a phone joining a table someone else opened. */
   const handleNameSubmit = async (name: string) => {
     nameRef.current = name;
-
-    if (role === 'joiner') {
-      if (!sessionId) { setError(t('table_not_active')); setPhase('error'); return; }
-      await createJoinRequest(sessionId, name);
-      return;
-    }
-
-    const parsedTable = tableNumber ? Number.parseInt(tableNumber, 10) : Number.NaN;
-    if (!tableNumber || !token || Number.isNaN(parsedTable)) { setError(t('invalid_qr')); setPhase('error'); return; }
-
-    try {
-      const result = await startTableSession(parsedTable, token, clientId, name);
-      if (result.status === 'invalid') { setError(t('qr_expired')); setPhase('error'); return; }
-      if ((result.status === 'created' || result.status === 'returning') && result.session_id && result.session_token) {
-        enterMenu(result.session_id, result.session_token, result.guest_name || name);
-        return;
-      }
-      if (result.status === 'join_required' && result.session_id) {
-        setLocalSessionId(result.session_id);
-        setRole('joiner');
-        await createJoinRequest(result.session_id, name);
-        return;
-      }
-      setError(t('session_failed'));
-      setPhase('error');
-    } catch (err) {
-      console.error('Session start error:', err);
-      setError(t('session_failed'));
-      setPhase('error');
-    }
+    rememberGuestName(name);
+    if (role === 'joiner' && sessionId) { await createJoinRequest(sessionId, name); return; }
+    await openTable(name);
   };
 
   // 2. While waiting: listen for approval/decline + auto-approve fallback.
@@ -242,7 +266,15 @@ const TableEntry = () => {
   }
 
   if (phase === 'name') {
-    return <GuestNameModal onSubmit={handleNameSubmit} table={tableNumber} />;
+    return (
+      <GuestNameModal
+        onSubmit={handleNameSubmit}
+        table={tableNumber}
+        joining={role === 'joiner'}
+        initialName={rememberedGuestName() ?? ''}
+        onBrowse={() => navigate(menuPath())}
+      />
+    );
   }
 
   if (phase === 'waiting') {

@@ -51,7 +51,7 @@ const PayOption = ({ icon, title, subtitle, primary, busy, disabled, onClick }: 
     </span>
     <span className="flex-1 min-w-0">
       <span className="block font-sans font-semibold">{title}</span>
-      <span className={`block text-xs ${primary ? 'text-primary-foreground/75' : 'text-muted-foreground'}`}>{subtitle}</span>
+      <span className={`block text-xs ${primary ? 'text-primary-foreground/90' : 'text-muted-foreground'}`}>{subtitle}</span>
     </span>
     {busy
       ? <Loader2 className="w-5 h-5 animate-spin" aria-hidden />
@@ -193,7 +193,7 @@ const CheckoutSheet = ({ open, total, submitting, onlineCardEnabled, cardTipsAll
               </div>
             )}
 
-            <p className="text-[11px] text-muted-foreground/80 font-sans mt-3 text-center leading-relaxed">
+            <p className="text-xs text-muted-foreground font-sans mt-3 text-center leading-relaxed">
               {t('terms_accept')}{' '}
               <Link to="/privacy/" className="underline hover:text-primary">{t('terms_link')}</Link>.
             </p>

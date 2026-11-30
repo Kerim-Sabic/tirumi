@@ -12,6 +12,11 @@ export interface GuestSessionResult {
   session_id?: string;
   session_token?: string | null;
   guest_name?: string | null;
+  /**
+   * 'join_required' only: the waiter opened this table and no phone is at it yet, so
+   * guest_request_join lets this phone in at once (20261222000100_ux_first_phone.sql).
+   */
+  first_phone?: boolean;
 }
 
 export interface GuestJoinResult {

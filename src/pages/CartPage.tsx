@@ -16,6 +16,9 @@ import { fadeUpCapped, useCountUp } from '@/lib/motion';
 import { haptic } from '@/lib/haptics';
 import RollingNumber from '@/components/guest/RollingNumber';
 import CheckoutSheet from '@/components/guest/CheckoutSheet';
+import NameSheet from '@/components/guest/NameSheet';
+import { saveGuestName } from '@/lib/guest-name';
+import { useOnline } from '@/hooks/useOnline';
 import MonriCardForm from '@/components/guest/MonriCardForm';
 import PaymentStatus, { type PaymentPhase } from '@/components/guest/PaymentStatus';
 import CartSuggestion from '@/components/guest/CartSuggestion';
@@ -55,6 +58,9 @@ const CartPage = () => {
 
   const [submitting, setSubmitting] = useState<PaymentMethod | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  /** The name question, at the first send (the menu opened without one). */
+  const [nameOpen, setNameOpen] = useState(false);
+  const online = useOnline();
   const [phase, setPhase] = useState<PaymentPhase | null>(null);
   /**
    * The order the status screen is talking about.
@@ -246,7 +252,7 @@ const CartPage = () => {
       if (!isActive) { toast.error(t('session_expired')); return; }
 
       const order = await placeGuestOrder(
-        sessionId, sessionToken, guestName, method,
+        sessionId, sessionToken, useCartStore.getState().guestName ?? guestName, method,
         items.map((item) => ({
           menu_item_id: item.menuItemId ?? item.id,
           quantity: item.quantity,
@@ -393,6 +399,13 @@ const CartPage = () => {
     }
   };
 
+  /** Send as the restaurant takes it: in one tap when there is nothing to choose, else the pay sheet. */
+  const send = () => {
+    track('checkout_opened', { item_count: itemCount(), one_tap: oneTapSend });
+    if (oneTapSend) void placeOrder('cash', 0);
+    else setCheckoutOpen(true);
+  };
+
   const isLargeOrder = itemCount() > LARGE_ORDER_THRESHOLD;
   const amountLabel = `${price((resolvedOrder?.total ?? pendingPayment?.total ?? total()))}`;
 
@@ -502,7 +515,7 @@ const CartPage = () => {
               const name = getLocalizedName(item, locale);
               const onSale = item.regularPrice != null && Math.round(item.regularPrice * 100) > Math.round(item.price * 100);
               return (
-              <motion.div key={item.id} variants={fadeUpCapped} custom={index} className={`flex items-center gap-3.5 px-4 py-3.5 ${blocked ? 'bg-destructive/5' : ''}`}>
+              <motion.div key={item.id} variants={fadeUpCapped} custom={index} className={`flex flex-wrap items-center gap-3.5 px-4 py-3.5 ${blocked ? 'bg-destructive/5' : ''}`}>
                 {item.image_url ? (
                   <SmartImage
                     src={item.image_url}
@@ -517,7 +530,8 @@ const CartPage = () => {
                 ) : (
                   <div className="w-[60px] h-[60px] rounded-xl bg-muted flex-shrink-0" aria-hidden />
                 )}
-                <div className="flex-1 min-w-0">
+                {/* A minimum width: with large text the stepper wraps under the dish instead of covering its name. */}
+                <div className="flex-1 min-w-[4.5rem]">
                   <h3 className="font-serif text-base font-semibold text-foreground leading-snug">{name}</h3>
                   {item.combo && item.combo.components.length > 0 && (
                     // What is in it, as the kitchen will read it.
@@ -553,7 +567,7 @@ const CartPage = () => {
                 </div>
                 {/* At one, the minus becomes a bin: removing is the same gesture
                     as lowering, and Undo is right there if it was a slip. */}
-                <div className="flex items-center h-11 rounded-full border border-border bg-background shrink-0">
+                <div className="flex items-center h-11 rounded-full border border-border bg-background shrink-0 ms-auto">
                   <button
                     onClick={() => { haptic('tick'); if (item.quantity <= 1) removeWithUndo(item); else updateQuantity(item.id, item.quantity - 1); }}
                     aria-label={item.quantity <= 1 ? t('remove_item', { name }) : t('decrease_item', { name })}
@@ -602,19 +616,19 @@ const CartPage = () => {
             )}
             <Button
               onClick={() => {
-                track('checkout_opened', { item_count: itemCount(), one_tap: oneTapSend });
-                if (oneTapSend) void placeOrder('cash', 0);
-                else setCheckoutOpen(true);
+                // The first send asks who is ordering; after that it is one tap.
+                if (!useCartStore.getState().guestName) { setNameOpen(true); return; }
+                send();
               }}
-              disabled={!sessionId || !sessionToken || orderingPaused || noWayToPay || blockedLines.length > 0 || submitting !== null}
+              disabled={!sessionId || !sessionToken || orderingPaused || noWayToPay || blockedLines.length > 0 || submitting !== null || !online}
               aria-busy={submitting !== null}
-              className="w-full h-14 rounded-2xl bg-primary text-primary-foreground font-sans font-semibold text-base hover:bg-sage-dark hover:shadow-lg hover:shadow-primary/30 disabled:opacity-50 transition-all duration-200 tap"
+              className="w-full h-auto min-h-14 py-3 whitespace-normal rounded-2xl bg-primary text-primary-foreground font-sans font-semibold text-base hover:bg-sage-dark hover:shadow-lg hover:shadow-primary/30 disabled:opacity-50 transition-all duration-200 tap"
             >
-              <span className="flex items-center gap-2">
+              <span className="flex items-center gap-2 text-center">
                 {submitting !== null && oneTapSend
                   ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
                   : <Send className="w-4 h-4 rtl:-scale-x-100" aria-hidden />}
-                {t('send_order')} · {price(displayTotal)}
+                {online ? `${t('send_order')} · ${price(displayTotal)}` : t('offline_send')}
               </span>
             </Button>
             {oneTapSend && !noWayToPay && (
@@ -624,6 +638,19 @@ const CartPage = () => {
               <p className="text-xs text-destructive text-center mt-2 font-sans">{t('scan_qr_again')}</p>
             )}
           </div>
+
+          <NameSheet
+            open={nameOpen}
+            sendLabel={`${t('send_order')} · ${price(total())}`}
+            busy={submitting !== null}
+            onClose={() => setNameOpen(false)}
+            onSubmit={(name) => {
+              useCartStore.getState().setGuestName(name);
+              void saveGuestName(name);
+              setNameOpen(false);
+              send();
+            }}
+          />
 
           <CheckoutSheet
             open={checkoutOpen}
