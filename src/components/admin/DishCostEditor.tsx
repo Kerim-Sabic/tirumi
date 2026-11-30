@@ -70,7 +70,7 @@ const Row = ({ dish, estimate, computed, onSaved }: { dish: Dish; estimate: numb
         <span className="text-xs font-sans text-muted-foreground">{CURRENCY.label}</span>
       </div>
       <p className={`w-full sm:w-44 text-xs font-sans tabular-nums ${invalid || tooDear ? 'text-destructive' : 'text-muted-foreground'}`} aria-live="polite">
-        {computed && cost !== null && cost !== undefined ? <>From its recipe (Inventory → Recipes) · Keeps {withCurrency((dish.price - cost).toFixed(2), ' ')} · {marginPct(dish.price, cost)}%</>
+        {computed && cost !== null && cost !== undefined ? <>From its recipe · Keeps {withCurrency((dish.price - cost).toFixed(2), ' ')} · {marginPct(dish.price, cost)}%</>
           : invalid ? 'A number like 3,20'
           : tooDear ? 'More than its price: it loses money on every portion'
             : cost !== null && cost !== undefined

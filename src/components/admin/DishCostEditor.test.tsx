@@ -32,7 +32,7 @@ describe('what each dish costs you', () => {
     render(<DishCostEditor rows={null} />);
     const computed = await screen.findByLabelText(/Ingredient cost of Cappuccino/);
     expect(computed).toBeDisabled();
-    expect(screen.getByText(/From its recipe \(Inventory → Recipes\)/)).toBeInTheDocument();
+    expect(screen.getByText(/From its recipe · Keeps/)).toBeInTheDocument();
     expect(screen.getByLabelText(/Ingredient cost of Tea/)).toBeEnabled();
   });
 
