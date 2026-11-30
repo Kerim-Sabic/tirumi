@@ -44,9 +44,15 @@ export const isPersisted = (queryKey: QueryKey): boolean => PERSISTED_QUERY_PREF
 export class ReadCache {
   private owner: string | null = null;
   private readonly now: () => number;
+  /** Resolves once the owner is known: answers that arrive earlier wait for it instead of being dropped. */
+  private ready: Promise<void> = Promise.resolve();
 
   constructor(private readonly table: Table<{ key: string } & Record<string, unknown>>, now: () => number = Date.now) {
     this.now = now;
+  }
+
+  setReady(ready: Promise<void>): void {
+    this.ready = ready.catch(() => undefined);
   }
 
   setOwner(owner: string | null): void {
@@ -62,8 +68,11 @@ export class ReadCache {
   }
 
   async put(name: string, data: unknown, queryKey: QueryKey | null = null): Promise<void> {
-    if (!this.owner || data === undefined) return;
-    const entry: Entry = { key: this.id(name), owner: this.owner, name, queryKey, data, at: this.now() };
+    if (data === undefined) return;
+    const at = this.now();
+    await this.ready;
+    if (!this.owner) return;
+    const entry: Entry = { key: this.id(name), owner: this.owner, name, queryKey, data, at };
     try {
       await this.table.put(entry);
     } catch {

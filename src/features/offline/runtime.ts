@@ -110,6 +110,8 @@ export function createOfflineRuntime(opts: RuntimeOptions = {}): OfflineRuntime 
   })();
 
   const auth = (supabase as { auth?: typeof supabase.auth }).auth;
+  reads.setReady(ready);
+
   if (opts.wire && typeof window !== 'undefined') {
     auth?.onAuthStateChange?.((event, session) => {
       if (event === 'SIGNED_OUT') { void wipe(); return; }
@@ -272,10 +274,9 @@ export function useOfflineReads(): void {
     let unsubscribe: (() => void) | null = null;
     // What the queue sent changed the server: every screen on show asks again.
     const offSent = rt.queue.onSent(() => { void client.invalidateQueries(); });
-    void rt.ready.then(async () => {
-      await hydrateQueries(client, rt.reads);
-      unsubscribe = persistQueries(client, rt.reads, (at) => rt.queue.markSynced(at), () => rt.queue.markUnreachable());
-    });
+    // Recording starts now (answers wait for the owner); the kept ones come back once it is known.
+    unsubscribe = persistQueries(client, rt.reads, (at) => rt.queue.markSynced(at), () => rt.queue.markUnreachable());
+    void rt.ready.then(() => hydrateQueries(client, rt.reads));
     return () => {
       // The client lives as long as the app; a remount does not install twice.
       unsubscribe?.();
