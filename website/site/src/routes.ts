@@ -102,18 +102,20 @@ export const routes: Record<RouteId, RouteDef> = {
   'venue-hotel': { template: 'venue', index: true, parent: 'home', slugs: { en: 'hotels-and-coast', bs: 'hoteli-i-turisticka-mjesta', hr: 'hoteli-i-obala', sr: 'hoteli-i-turisticka-mesta' } },
 
   // Comparison hub and one page per competitor.
-  compare: { template: 'compare-hub', index: true, parent: 'home', slugs: { en: 'compare', bs: 'poredjenje', hr: 'usporedba', sr: 'poredjenje' } },
-  'vs-qody': { template: 'compare', index: true, parent: 'compare', slugs: { en: 'compare/tirumi-vs-qody', bs: 'poredjenje/tirumi-vs-qody', hr: 'usporedba/tirumi-vs-qody', sr: 'poredjenje/tirumi-vs-qody' } },
-  'vs-doxmenu': { template: 'compare', index: true, parent: 'compare', slugs: { en: 'compare/tirumi-vs-doxmenu', bs: 'poredjenje/tirumi-vs-doxmenu', hr: 'usporedba/tirumi-vs-doxmenu', sr: 'poredjenje/tirumi-vs-doxmenu' } },
-  'vs-taplito': { template: 'compare', index: true, parent: 'compare', slugs: { en: 'compare/tirumi-vs-taplito', bs: 'poredjenje/tirumi-vs-taplito', hr: 'usporedba/tirumi-vs-taplito', sr: 'poredjenje/tirumi-vs-taplito' } },
-  'vs-remaris': { template: 'compare', index: true, parent: 'compare', slugs: { en: 'compare/tirumi-vs-remaris', bs: 'poredjenje/tirumi-vs-remaris', hr: 'usporedba/tirumi-vs-remaris', sr: 'poredjenje/tirumi-vs-remaris' } },
+  compare: { template: 'compare-hub', index: false, parent: 'home', slugs: { en: 'compare', bs: 'poredjenje', hr: 'usporedba', sr: 'poredjenje' } },
+  'vs-qody': { template: 'compare', index: false, parent: 'compare', slugs: { en: 'compare/tirumi-vs-qody', bs: 'poredjenje/tirumi-vs-qody', hr: 'usporedba/tirumi-vs-qody', sr: 'poredjenje/tirumi-vs-qody' } },
+  'vs-doxmenu': { template: 'compare', index: false, parent: 'compare', slugs: { en: 'compare/tirumi-vs-doxmenu', bs: 'poredjenje/tirumi-vs-doxmenu', hr: 'usporedba/tirumi-vs-doxmenu', sr: 'poredjenje/tirumi-vs-doxmenu' } },
+  'vs-taplito': { template: 'compare', index: false, parent: 'compare', slugs: { en: 'compare/tirumi-vs-taplito', bs: 'poredjenje/tirumi-vs-taplito', hr: 'usporedba/tirumi-vs-taplito', sr: 'poredjenje/tirumi-vs-taplito' } },
+  'vs-remaris': { template: 'compare', index: false, parent: 'compare', slugs: { en: 'compare/tirumi-vs-remaris', bs: 'poredjenje/tirumi-vs-remaris', hr: 'usporedba/tirumi-vs-remaris', sr: 'poredjenje/tirumi-vs-remaris' } },
 
+  // Pages that name competitors (the comparison pages above, the cost and best-apps guides) are index: false
+  // until Kerim approves publishing them.
   // Guides. A guide exists only in the languages it was written for.
   // index: false = legal guide waiting for a lawyer's review (noindex, not in the sitemap or llms.txt).
   guides: { template: 'guides', index: true, parent: 'home', slugs: { en: 'guides', bs: 'vodici', hr: 'vodici', sr: 'vodici' } },
   'guide-fbih-fiscal': { template: 'guide', index: false, parent: 'guides', slugs: { en: 'guides/fbih-fiscalization-for-hospitality', bs: 'vodici/fiskalizacija-u-fbih-za-ugostitelje' } },
-  'guide-cost-bih': { template: 'guide', index: true, parent: 'guides', slugs: { bs: 'vodici/koliko-kosta-digitalni-meni-i-narucivanje-bih-2026' } },
-  'guide-best-apps-bih': { template: 'guide', index: true, parent: 'guides', slugs: { bs: 'vodici/najbolje-aplikacije-za-narucivanje-bih-2026' } },
+  'guide-cost-bih': { template: 'guide', index: false, parent: 'guides', slugs: { bs: 'vodici/koliko-kosta-digitalni-meni-i-narucivanje-bih-2026' } },
+  'guide-best-apps-bih': { template: 'guide', index: false, parent: 'guides', slugs: { bs: 'vodici/najbolje-aplikacije-za-narucivanje-bih-2026' } },
   'guide-pay-phone-fbih': { template: 'guide', index: false, parent: 'guides', slugs: { bs: 'vodici/moze-li-gost-platiti-mobitelom-u-fbih' } },
   'guide-hr-fiscal': { template: 'guide', index: false, parent: 'guides', slugs: { hr: 'vodici/fiskalizacija-racuna-u-hrvatskoj-2026' } },
 };
