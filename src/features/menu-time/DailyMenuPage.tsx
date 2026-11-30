@@ -241,27 +241,18 @@ export default function DailyMenuPage() {
                     const priceError = priceErrors[e.menu_item_id];
                     const regularMinor = dish ? Math.round(dish.price * 100) : 0;
                     return (
-                      <li key={e.menu_item_id} className="py-1.5 pe-1.5 ps-3">
-                        <div className="flex items-center gap-1.5">
-                          <span className="w-5 shrink-0 text-xs font-sans font-semibold text-muted-foreground tabular-nums" aria-hidden>{i + 1}</span>
-                          <span className="min-w-0 flex-1">
-                            <span className={cn('line-clamp-2 break-words text-sm font-sans font-medium leading-snug', !dish && 'text-muted-foreground')}>{name}</span>
-                            {dish && !dish.is_available && <span className="block text-xs font-sans text-muted-foreground">Sold out</span>}
-                          </span>
-                          <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={`Move ${name} up`} disabled={i === 0} onClick={() => set('entries', moveEntry(draft.entries, i, -1))}>
-                            <ArrowUp className="h-4 w-4" aria-hidden />
-                          </Button>
-                          <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={`Move ${name} down`} disabled={i === draft.entries.length - 1} onClick={() => set('entries', moveEntry(draft.entries, i, 1))}>
-                            <ArrowDown className="h-4 w-4" aria-hidden />
-                          </Button>
-                          <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 text-muted-foreground hover:text-destructive" aria-label={`Take ${name} off`} onClick={() => set('entries', toggleEntry(draft.entries, e.menu_item_id))}>
-                            <X className="h-4 w-4" aria-hidden />
-                          </Button>
-                        </div>
+                      // A phone: number, name and the three buttons on one line, "Price today" under the name.
+                      // A computer (lg): all on one line, the price between the name and the buttons.
+                      <li key={e.menu_item_id} className="grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-1.5 py-1.5 pe-1.5 ps-3 lg:grid-cols-[1.25rem_minmax(0,1fr)_auto_auto] lg:gap-x-4">
+                        <span className="text-xs font-sans font-semibold text-muted-foreground tabular-nums" aria-hidden>{i + 1}</span>
+                        <span className="min-w-0">
+                          <span className={cn('line-clamp-2 break-words text-sm font-sans font-medium leading-snug', !dish && 'text-muted-foreground')}>{name}</span>
+                          {dish && !dish.is_available && <span className="block text-xs font-sans text-muted-foreground">Sold out</span>}
+                        </span>
                         {dish && (
-                          <div className="mb-1.5 ms-[1.625rem] mt-1">
-                            <Label htmlFor={priceId} className="text-xs font-sans font-medium text-foreground">Price today</Label>
-                            <div className="mt-1 flex items-center gap-3">
+                          <div className="col-span-2 col-start-2 row-start-2 mb-1.5 mt-1 lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:my-0 lg:flex lg:items-center lg:gap-3">
+                            <Label htmlFor={priceId} className="text-xs font-sans font-medium text-foreground lg:shrink-0">Price today</Label>
+                            <div className="mt-1 flex items-center gap-3 lg:mt-0">
                               <div className="relative w-[7.5rem] shrink-0">
                                 <Input
                                   id={priceId}
@@ -278,7 +269,7 @@ export default function DailyMenuPage() {
                                 />
                                 <span aria-hidden className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-xs font-sans text-muted-foreground">{CURRENCY.label}</span>
                               </div>
-                              <p id={`${priceId}-note`} className="min-w-0 text-xs font-sans leading-snug text-muted-foreground">
+                              <p id={`${priceId}-note`} className="min-w-0 text-xs font-sans leading-snug text-muted-foreground lg:w-48">
                                 <span className="block tabular-nums">Menu price {moneyKM(dish.price)}</span>
                                 {priceError ? (
                                   <span className="mt-0.5 flex items-start gap-1 font-medium text-destructive" role="alert"><AlertCircle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />{priceError}</span>
@@ -289,6 +280,17 @@ export default function DailyMenuPage() {
                             </div>
                           </div>
                         )}
+                        <div className="col-start-3 row-start-1 flex items-center lg:col-start-4">
+                          <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={`Move ${name} up`} disabled={i === 0} onClick={() => set('entries', moveEntry(draft.entries, i, -1))}>
+                            <ArrowUp className="h-4 w-4" aria-hidden />
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={`Move ${name} down`} disabled={i === draft.entries.length - 1} onClick={() => set('entries', moveEntry(draft.entries, i, 1))}>
+                            <ArrowDown className="h-4 w-4" aria-hidden />
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 text-muted-foreground hover:text-destructive" aria-label={`Take ${name} off`} onClick={() => set('entries', toggleEntry(draft.entries, e.menu_item_id))}>
+                            <X className="h-4 w-4" aria-hidden />
+                          </Button>
+                        </div>
                       </li>
                     );
                   })}

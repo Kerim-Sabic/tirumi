@@ -207,7 +207,7 @@ staffTest.describe('admin: "Price today" on the daily menu', () => {
     await expect(price).toHaveValue('');
     const row = page.getByRole('listitem').filter({ has: price });
     await expect(row).toContainText(/Menu price 12[.,]00/);
-    await expect(row).toContainText('Empty: guests pay the menu price.');
+    await expect(row).toContainText('Empty: the menu price.');
 
     await price.fill('-9');
     await expect(row.getByRole('alert')).toHaveText('A price cannot be below zero.');
@@ -216,7 +216,7 @@ staffTest.describe('admin: "Price today" on the daily menu', () => {
     expect(calls(board, 'admin_publish_daily_menu')).toHaveLength(0);
 
     await price.fill('9,50');
-    await expect(row).toContainText(/2[.,]50 .*less than the menu price\./);
+    await expect(row).toContainText(/2[.,]50 .*less today\./);
     await page.getByRole('button', { name: 'Publish' }).click();
     await expect.poll(() => calls(board, 'admin_publish_daily_menu')).toHaveLength(1);
     const publish = calls(board, 'admin_publish_daily_menu')[0];

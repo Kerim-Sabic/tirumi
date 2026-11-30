@@ -129,7 +129,8 @@ const DailyRow = ({ entry, row, label, now, onOpen, printed }: {
           ) : null}
         </span>
         <span className={`shrink-0 text-sm font-sans font-semibold ${label ? 'text-muted-foreground' : 'text-foreground'}`}>
-          <PriceTag price={price} regular={regular} />
+          {/* On a phone the menu price goes under the price for the day, so the dish's name keeps its width. */}
+          <PriceTag price={price} regular={regular} className="flex-col !items-end !gap-0 sm:flex-row sm:!items-baseline sm:!gap-1.5" />
         </span>
         <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground rtl:rotate-180" aria-hidden />
       </motion.button>

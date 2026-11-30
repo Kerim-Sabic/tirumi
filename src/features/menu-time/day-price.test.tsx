@@ -222,10 +222,10 @@ describe('"Price today", as the admin types it', () => {
 
   it('says how it compares with the menu price', () => {
     const money = (m: number) => `${(m / 100).toFixed(2)} KM`;
-    expect(dayPriceNote(null, 850, money)).toBe('Empty: guests pay the menu price.');
-    expect(dayPriceNote(650, 850, money)).toBe('2.00 KM less than the menu price.');
+    expect(dayPriceNote(null, 850, money)).toBe('Empty: the menu price.');
+    expect(dayPriceNote(650, 850, money)).toBe('2.00 KM less today.');
     expect(dayPriceNote(850, 850, money)).toBe('The same as the menu price.');
-    expect(dayPriceNote(900, 850, money)).toBe('0.50 KM more than the menu price.');
+    expect(dayPriceNote(900, 850, money)).toBe('0.50 KM more today.');
   });
 });
 
@@ -263,7 +263,7 @@ describe('the daily menu editor', () => {
     expect(field).toHaveAttribute('placeholder', '8.50');
     const row = field.closest('li')!;
     expect(row).toHaveTextContent(/Menu price 8\.50/);
-    expect(row).toHaveTextContent('Empty: guests pay the menu price.');
+    expect(row).toHaveTextContent('Empty: the menu price.');
 
     // Below zero: said on the page, nothing sent.
     fireEvent.change(field, { target: { value: '-6' } });
@@ -274,7 +274,7 @@ describe('the daily menu editor', () => {
     expect(document.activeElement).toBe(field);
 
     fireEvent.change(field, { target: { value: '6,50' } });
-    expect(row).toHaveTextContent(/2\.00 .*less than the menu price\./);
+    expect(row).toHaveTextContent(/2\.00 .*less today\./);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Publish' })); });
     await waitFor(() => expect(rpc).toHaveBeenCalledWith('admin_publish_daily_menu', {
       _menu: {

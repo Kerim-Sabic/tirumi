@@ -385,14 +385,14 @@ export function dailyPriceErrors(d: DailyMenuDraft, currency = 'KM'): Record<str
 }
 
 /**
- * The line beside "Price today": how it compares with the menu price (both minor units), in words
- * with the currency written by `money` ("12.00 KM").
+ * The line under "Menu price 12.00 KM", beside "Price today": how today's price compares with it
+ * (both minor units), with the currency written by `money` ("2.50 KM").
  */
 export function dayPriceNote(minor: number | null, regularMinor: number, money: (minor: number) => string): string {
-  if (minor === null) return 'Empty: guests pay the menu price.';
+  if (minor === null) return 'Empty: the menu price.';
   if (minor === regularMinor) return 'The same as the menu price.';
-  if (minor > regularMinor) return `${money(minor - regularMinor)} more than the menu price.`;
-  return `${money(regularMinor - minor)} less than the menu price.`;
+  if (minor > regularMinor) return `${money(minor - regularMinor)} more today.`;
+  return `${money(regularMinor - minor)} less today.`;
 }
 
 /** 'YYYY-MM-DD' plus `n` days, on the calendar. */
