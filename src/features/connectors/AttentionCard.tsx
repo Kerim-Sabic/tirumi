@@ -22,7 +22,7 @@ export default function ConnectionsAttentionCard({ venueId }: SlotProps['admin.d
   return (
     <AdminCard>
       <AdminCardHeader icon={AlertTriangle} tone="accent" title="Connections need you" description={parts.join(' · ')}
-        action={<Button asChild size="sm" variant="outline"><Link to="/admin/connections">Open</Link></Button>} />
+        action={<Button asChild size="sm" variant="outline"><Link to="/admin/connections">Open connections</Link></Button>} />
       <AdminCardContent>
         <p className="text-[13px] text-muted-foreground">tirumi retried each one and stopped. Nothing is sent twice.</p>
       </AdminCardContent>

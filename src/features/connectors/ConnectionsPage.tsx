@@ -4,7 +4,7 @@
  * what needs a person: events a till never accepted (dead letters) and fiscal
  * receipts whose outcome is unknown.
  */
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { AlertTriangle, Cable, Check, Copy, Plug, Receipt, RotateCw, Server } from 'lucide-react';
 import { toast } from 'sonner';
@@ -33,12 +33,13 @@ const HEALTH_DOT: Record<string, string> = {
 
 function CopyField({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false);
+  const id = useId();
   return (
     <div className="space-y-1.5">
-      <Label className="text-xs text-muted-foreground">{label}</Label>
+      <Label htmlFor={id} className="text-xs text-muted-foreground">{label}</Label>
       <div className="flex gap-2">
-        <Input readOnly value={value} className="font-mono text-xs" onFocus={(e) => e.currentTarget.select()} />
-        <Button type="button" variant="outline" size="icon" aria-label={`Copy ${label}`}
+        <Input id={id} readOnly value={value} className="font-mono text-xs" onFocus={(e) => e.currentTarget.select()} />
+        <Button type="button" variant="outline" size="icon" aria-label="Copy" title="Copy"
           onClick={async () => { await navigator.clipboard?.writeText(value); setCopied(true); }}>
           {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
         </Button>

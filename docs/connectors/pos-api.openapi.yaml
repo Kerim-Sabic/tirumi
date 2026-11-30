@@ -1,0 +1,351 @@
+openapi: 3.1.0
+info:
+  title: tirumi open POS API
+  version: 1.0.0-phase1
+  summary: Connect any till to tirumi (orders at the table, kitchen display, payments).
+  description: |
+    Calls from a till to tirumi, and the signed webhooks tirumi sends to a till.
+    Guide: docs/connectors/pos-api.md. Money is always an integer in minor units
+    plus an ISO 4217 currency. Every write carries an Idempotency-Key kept across
+    retries of one intent. tirumi is not a fiscal device: in the Federation of BiH
+    and Brčko the receipt comes from the restaurant's certified device.
+servers:
+  - url: https://{project}.supabase.co/functions/v1/connector-api
+    variables:
+      project:
+        default: YOUR-PROJECT
+security:
+  - connectionToken: []
+
+paths:
+  /v1/checks:
+    post:
+      operationId: checkOpen
+      summary: check.open — the open check of a table, opened when there is none
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [table_number]
+              properties:
+                table_number: { type: integer, minimum: 1 }
+                covers: { type: integer, minimum: 1, maximum: 50 }
+      responses:
+        '200':
+          description: The table's check
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [check_id, table_number, opened]
+                properties:
+                  check_id: { type: string, format: uuid }
+                  table_number: { type: integer }
+                  opened: { type: boolean, description: true when this call opened it }
+                  replayed: { type: boolean }
+        default: { $ref: '#/components/responses/Error' }
+
+  /v1/checks/{check_ref}:
+    get:
+      operationId: checkGet
+      summary: check.get — a check with its orders, lines, payments and totals
+      parameters:
+        - name: check_ref
+          in: path
+          required: true
+          description: A check id, or table:<number> for the table's open check.
+          schema: { type: string, examples: ['table:7'] }
+      responses:
+        '200':
+          description: The check
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Check' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /v1/orders:
+    post:
+      operationId: orderPost
+      summary: order.post — a round from the till onto a table's check, sent to the kitchen
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [check_ref, items]
+              properties:
+                check_ref: { type: string, description: 'A check id or table:<number>' }
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items: { $ref: '#/components/schemas/OrderLineInput' }
+      responses:
+        '201':
+          description: The order was placed (200 with replayed true for a replay)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [order_id, check_id, total_minor, currency]
+                properties:
+                  order_id: { type: string, format: uuid }
+                  order_code: { type: [string, 'null'] }
+                  check_id: { type: string, format: uuid }
+                  total_minor: { type: integer }
+                  currency: { type: string, pattern: '^[A-Z]{3}$' }
+                  sent_to_kitchen: { type: boolean }
+                  replayed: { type: boolean }
+        default: { $ref: '#/components/responses/Error' }
+
+  /v1/menu/sync:
+    post:
+      operationId: menuSync
+      summary: menu.sync — map the till's items to tirumi's menu (nothing on the menu changes)
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  maxItems: 5000
+                  items:
+                    type: object
+                    required: [external_id, name]
+                    properties:
+                      external_id: { type: string, maxLength: 100 }
+                      name: { type: string }
+                      price_minor: { type: integer, minimum: 0 }
+                      available: { type: boolean }
+                      gtin: { type: string, pattern: '^[0-9]{8,14}$' }
+                      menu_item_id: { type: [string, 'null'], format: uuid }
+      responses:
+        '200':
+          description: What was mapped and what a person should review
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mapped: { type: integer }
+                  unmatched:
+                    type: array
+                    items: { type: object, properties: { external_id: { type: string }, name: { type: string } } }
+                  price_differences:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        external_id: { type: string }
+                        menu_item_id: { type: string, format: uuid }
+                        till_price_minor: { type: integer }
+                        tirumi_price_minor: { type: integer }
+        default: { $ref: '#/components/responses/Error' }
+
+  /v1/payments/{payment_id}/fiscal:
+    post:
+      operationId: fiscalConfirmed
+      summary: fiscal.confirmed — the receipt number the till's certified device printed for a payment
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - name: payment_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [receipt_number]
+              properties:
+                receipt_number: { type: string, maxLength: 100 }
+      responses:
+        '200':
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  fiscal_document_id: { type: string, format: uuid }
+                  payment_id: { type: string, format: uuid }
+                  receipt_number: { type: string }
+        default: { $ref: '#/components/responses/Error' }
+
+webhooks:
+  event:
+    post:
+      operationId: receiveEvent
+      summary: One tirumi event, signed, delivered at least once
+      description: |
+        Answer any 2xx within 10 seconds. Otherwise it is retried after 30 s, doubling,
+        capped at 6 hours, 12 attempts in all, then it becomes a dead letter the manager
+        can resend. Drop repeats by event_id; order is not guaranteed.
+      parameters:
+        - { name: X-Tirumi-Signature, in: header, required: true, description: 't=<unix seconds>,v1=<hex HMAC-SHA256(secret, "<t>.<raw body>")>', schema: { type: string } }
+        - { name: X-Tirumi-Event-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: X-Tirumi-Event-Type, in: header, required: true, schema: { $ref: '#/components/schemas/EventType' } }
+        - { name: X-Tirumi-Delivery-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: X-Tirumi-Attempt, in: header, required: true, schema: { type: integer, minimum: 1, maximum: 12 } }
+        - { name: Idempotency-Key, in: header, required: true, description: Equals event_id, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EventEnvelope' }
+      responses:
+        '2XX': { description: Accepted }
+
+components:
+  securitySchemes:
+    connectionToken:
+      type: http
+      scheme: bearer
+      description: The connection token shown once in Admin -> Connections. tirumi stores only its SHA-256.
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: One value (a UUID is best) per intent, kept across retries. Same key + other body = 409.
+      schema: { type: string, minLength: 8, maxLength: 128, pattern: '^[A-Za-z0-9._:-]+$' }
+  responses:
+    Error:
+      description: |
+        400 bad JSON or no Idempotency-Key; 401 token; 403 the restaurant switched the API off;
+        404 unknown check or item; 409 idempotency_conflict or in_progress; 422 invalid input;
+        500 retry with the same key.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error:
+                type: object
+                required: [code, message]
+                properties:
+                  code:
+                    type: string
+                    enum: [unauthorized, disabled, forbidden, not_found, invalid, conflict, idempotency_conflict, in_progress,
+                           idempotency_key_required, bad_json, method_not_allowed, server_error]
+                  message: { type: string }
+  schemas:
+    OrderLineInput:
+      type: object
+      required: [quantity]
+      description: Name the item by menu_item_id or by the external_id mapped with menu.sync.
+      properties:
+        menu_item_id: { type: string, format: uuid }
+        external_id: { type: string }
+        quantity: { type: integer, minimum: 1, maximum: 50 }
+        notes: { type: string, maxLength: 200 }
+        modifiers:
+          type: array
+          items:
+            type: object
+            required: [option_id]
+            properties:
+              option_id: { type: string, format: uuid }
+              quantity: { type: integer, minimum: 1 }
+        choices:
+          type: array
+          items: { type: object, properties: { slot_id: { type: string, format: uuid }, item_id: { type: string, format: uuid } } }
+        client_line_id: { type: string, format: uuid }
+        guest_label: { type: string, maxLength: 40 }
+    Check:
+      type: object
+      properties:
+        check_id: { type: string, format: uuid }
+        table_number: { type: integer }
+        opened_at: { type: string, format: date-time }
+        status: { type: string, enum: [open, closed] }
+        orders:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              order_code: { type: [string, 'null'] }
+              status: { type: string }
+              lines:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: string, format: uuid }
+                    menu_item_id: { type: string, format: uuid }
+                    name: { type: string }
+                    quantity: { type: integer }
+                    voided_quantity: { type: integer }
+                    unit_price_minor: { type: integer }
+                    modifiers: { type: array, items: { type: object } }
+                    notes: { type: [string, 'null'] }
+                    guest_label: { type: [string, 'null'] }
+                    added_via: { type: string, enum: [guest, waiter, till, connector] }
+                    status: { type: string }
+        payments: { type: array, items: { $ref: '#/components/schemas/Payment' } }
+        gross_minor: { type: integer }
+        adjustments_minor: { type: integer }
+        paid_minor: { type: integer }
+        due_minor: { type: integer }
+        currency: { type: string }
+    Payment:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        check_id: { type: string, format: uuid }
+        kind: { type: string, enum: [sale, refund] }
+        method: { type: string, enum: [cash, pos_terminal, card_online, bank_transfer, voucher, on_account] }
+        amount_minor: { type: integer, description: Always positive; includes the tip }
+        tip_minor: { type: integer }
+        currency: { type: string }
+        status: { type: string, enum: [recorded, voided] }
+        fiscal_receipt_number: { type: [string, 'null'] }
+        external_ref: { type: [string, 'null'] }
+        allocations:
+          type: array
+          items:
+            type: object
+            properties:
+              order_item_id: { type: string, format: uuid }
+              quantity: { type: number }
+              amount_minor: { type: integer }
+        created_at: { type: string, format: date-time }
+    EventType:
+      type: string
+      enum: [check.opened, check.closed, order.placed, order.status_changed, order.cancelled, line.voided,
+             adjustment.applied, adjustment.voided, payment.recorded, payment.voided, refund.recorded,
+             shift.opened, shift.closed, day.closed, menu.changed, item.availability_changed,
+             fiscal.requested, fiscal.issued, fiscal.failed, fiscal.unknown, guest.joined]
+    EventEnvelope:
+      type: object
+      required: [event_id, type, version, venue_id, occurred_at, aggregate, payload]
+      properties:
+        event_id: { type: string, format: uuid }
+        type: { $ref: '#/components/schemas/EventType' }
+        version: { type: integer, const: 1 }
+        venue_id: { type: string, format: uuid }
+        occurred_at: { type: string, format: date-time }
+        idempotency_key: { type: [string, 'null'] }
+        aggregate:
+          type: object
+          required: [type, id]
+          properties:
+            type: { type: string }
+            id: { type: string, format: uuid }
+        payload:
+          type: object
+          description: See the table in docs/connectors/pos-api.md section 3.2.

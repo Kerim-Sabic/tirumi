@@ -1,0 +1,213 @@
+asyncapi: 3.0.0
+info:
+  title: tirumi venue agent protocol
+  version: 1.0.0-phase1
+  description: |
+    The WebSocket between the venue agent (agent/, on the restaurant's PC) and tirumi.
+    The agent dials out; the first frame is hello with its token. Fiscal jobs in mode
+    'issue' are sent at most once per document; an outcome that cannot be confirmed is
+    reported as 'unknown' and resolved only by a 'status' job. Source of truth:
+    supabase/functions/connector-agent/protocol.ts. Guide: docs/connectors/pos-api.md section 5.
+
+servers:
+  cloud:
+    host: '{project}.supabase.co'
+    pathname: /functions/v1/connector-agent
+    protocol: wss
+    variables:
+      project:
+        default: YOUR-PROJECT
+
+channels:
+  agent:
+    address: /functions/v1/connector-agent
+    messages:
+      hello: { $ref: '#/components/messages/hello' }
+      ack: { $ref: '#/components/messages/ack' }
+      fiscalResult: { $ref: '#/components/messages/fiscalResult' }
+      heartbeat: { $ref: '#/components/messages/heartbeat' }
+      welcome: { $ref: '#/components/messages/welcome' }
+      deliveries: { $ref: '#/components/messages/deliveries' }
+      fiscalJobs: { $ref: '#/components/messages/fiscalJobs' }
+      error: { $ref: '#/components/messages/error' }
+
+operations:
+  agentSends:
+    action: send
+    channel: { $ref: '#/channels/agent' }
+    messages:
+      - $ref: '#/channels/agent/messages/hello'
+      - $ref: '#/channels/agent/messages/ack'
+      - $ref: '#/channels/agent/messages/fiscalResult'
+      - $ref: '#/channels/agent/messages/heartbeat'
+  agentReceives:
+    action: receive
+    channel: { $ref: '#/channels/agent' }
+    messages:
+      - $ref: '#/channels/agent/messages/welcome'
+      - $ref: '#/channels/agent/messages/deliveries'
+      - $ref: '#/channels/agent/messages/fiscalJobs'
+      - $ref: '#/channels/agent/messages/error'
+
+components:
+  messages:
+    hello:
+      summary: First frame, within 10 seconds. A wrong token closes with 4401.
+      payload:
+        type: object
+        required: [type, token, agent_version, protocol]
+        properties:
+          type: { const: hello }
+          token: { type: string, minLength: 32, maxLength: 200 }
+          agent_version: { type: string }
+          protocol: { const: 1 }
+    welcome:
+      payload:
+        type: object
+        required: [type, connector_id, venue_id, server_time, protocol]
+        properties:
+          type: { const: welcome }
+          connector_id: { type: string, format: uuid }
+          venue_id: { type: string, format: uuid }
+          server_time: { type: string, format: date-time }
+          protocol: { const: 1 }
+    deliveries:
+      summary: Events for the agent; sent again after 60 s until acknowledged, 12 times at most.
+      payload:
+        type: object
+        required: [type, items]
+        properties:
+          type: { const: deliveries }
+          items:
+            type: array
+            items:
+              type: object
+              required: [delivery_id, envelope]
+              properties:
+                delivery_id: { type: string, format: uuid }
+                envelope: { $ref: '#/components/schemas/EventEnvelope' }
+    ack:
+      payload:
+        type: object
+        required: [type, delivery_ids]
+        properties:
+          type: { const: ack }
+          delivery_ids: { type: array, maxItems: 500, items: { type: string, format: uuid } }
+    fiscalJobs:
+      payload:
+        type: object
+        required: [type, jobs]
+        properties:
+          type: { const: fiscal_jobs }
+          jobs:
+            type: array
+            items: { $ref: '#/components/schemas/FiscalJob' }
+    fiscalResult:
+      payload:
+        type: object
+        required: [type, document_id, mode, result]
+        properties:
+          type: { const: fiscal_result }
+          document_id: { type: string, format: uuid }
+          mode: { type: string, enum: [issue, status] }
+          result: { $ref: '#/components/schemas/FiscalResult' }
+    heartbeat:
+      summary: Every 30 seconds.
+      payload:
+        type: object
+        required: [type, queue_depth]
+        properties:
+          type: { const: heartbeat }
+          queue_depth: { type: integer, minimum: 0 }
+    error:
+      summary: A malformed frame; three close the socket with 4400.
+      payload:
+        type: object
+        required: [type, code, message]
+        properties:
+          type: { const: error }
+          code: { type: string }
+          message: { type: string }
+
+  schemas:
+    EventEnvelope:
+      type: object
+      required: [event_id, type, version, venue_id, occurred_at, aggregate, payload]
+      properties:
+        event_id: { type: string, format: uuid }
+        type: { type: string, description: 'One of the event types in pos-api.openapi.yaml (EventType)' }
+        version: { const: 1 }
+        venue_id: { type: string, format: uuid }
+        occurred_at: { type: string, format: date-time }
+        idempotency_key: { type: [string, 'null'] }
+        aggregate: { type: object, properties: { type: { type: string }, id: { type: string, format: uuid } } }
+        payload: { type: object }
+    FiscalJob:
+      type: object
+      required: [document_id, connector_id, adapter, mode, jurisdiction, config, flag_enabled, request]
+      properties:
+        document_id: { type: string, format: uuid }
+        connector_id: { type: string, format: uuid }
+        adapter: { type: string, enum: [manual, hr-cis, rs-esir-service, ba-srp-ofs, ba-fbih-tring] }
+        mode: { type: string, enum: [issue, status], description: "'issue' at most once per document" }
+        jurisdiction: { type: string, enum: [ba-fbih, ba-srp, ba-brcko, hr, rs, none], description: "'rs' is Serbia; Republika Srpska is 'ba-srp'" }
+        config: { type: object, description: Never holds a secret }
+        flag_enabled: { type: boolean }
+        legal_opinion_ref: { type: [string, 'null'] }
+        request: { $ref: '#/components/schemas/FiscalReceiptRequest' }
+    FiscalReceiptRequest:
+      type: object
+      required: [idempotency_key, venue_id, payment_id, kind, currency, issued_at, cashier_label, lines, payments]
+      properties:
+        idempotency_key: { type: string }
+        venue_id: { type: string, format: uuid }
+        payment_id: { type: string, format: uuid }
+        kind: { type: string, enum: [receipt, refund] }
+        refund_of_receipt: { type: string }
+        refund_of_issued_at: { type: string, format: date-time }
+        currency: { type: string }
+        issued_at: { type: string, format: date-time }
+        cashier_label: { type: string }
+        lines:
+          type: array
+          items:
+            type: object
+            required: [name, quantity, unit_price_minor, tax_rate_bp, discount_minor]
+            properties:
+              name: { type: string }
+              quantity: { type: number }
+              unit_price_minor: { type: integer, description: Including VAT }
+              tax_rate_bp: { type: integer, description: '1700 = 17 %' }
+              tax_label: { type: string }
+              discount_minor: { type: integer }
+              gtin: { type: string }
+        payments:
+          type: array
+          items:
+            type: object
+            properties:
+              method: { type: string, enum: [cash, pos_terminal, card_online, bank_transfer, voucher, on_account] }
+              amount_minor: { type: integer }
+        buyer_tax_id: { type: string }
+        sequence_no: { type: integer, description: Gap-free per connector and year, where the adapter numbers receipts (hr-cis) }
+    FiscalResult:
+      oneOf:
+        - type: object
+          required: [status, receipt_number]
+          properties:
+            status: { const: issued }
+            receipt_number: { type: string }
+            verification_url: { type: string }
+            qr: { type: string }
+            payload: {}
+        - type: object
+          required: [status, retryable, error]
+          properties:
+            status: { const: failed }
+            retryable: { type: boolean, description: true only when nothing reached the fiscal system }
+            error: { type: string }
+        - type: object
+          required: [status, error]
+          properties:
+            status: { const: unknown }
+            error: { type: string }
