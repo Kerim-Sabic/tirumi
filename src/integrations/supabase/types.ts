@@ -5531,6 +5531,7 @@ export type Database = {
           last_heartbeat_at: string
           last_served_at: string | null
           opened_at: string
+          opened_via: string
           staff_seen_at: string | null
           table_id: string
           token: string
