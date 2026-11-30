@@ -25,6 +25,7 @@
  * needs.
  */
 import { currentVenueSlug } from './current-venue';
+import { DEFAULT_VENUE, VENUES } from './venues';
 import { TV_PATH } from './tv-board';
 import { storageKey } from './pack-storage';
 
@@ -243,6 +244,24 @@ async function flush(): Promise<void> {
 }
 
 /**
+ * Countries whose electronic-communications law lets a site store or read
+ * anything on a guest's phone for analytics only with prior consent: Croatia
+ * (Zakon o elektroničkim komunikacijama, NN 76/22, Art 43(4)) and Serbia
+ * (Zakon o elektronskim komunikacijama, Sl. glasnik RS 35/2023, Art 160(5)).
+ * The guest app asks for no such consent, so it records no product analytics
+ * for a venue there. BiH has no such rule (its agency's cookie guidance of
+ * 18.11.2025 notes the ePrivacy Directive is not transposed); the privacy
+ * notice (src/lib/privacy.ts) describes what is recorded.
+ */
+const CONSENT_FIRST_COUNTRIES = new Set(['HR', 'RS']);
+
+/** Whether product analytics may be recorded for this restaurant (its country). */
+export function analyticsAllowedFor(slug: string | null): boolean {
+  const venue = (slug && VENUES[slug]) || VENUES[DEFAULT_VENUE];
+  return !venue || !CONSENT_FIRST_COUNTRIES.has((venue.country || '').toUpperCase());
+}
+
+/**
  * Record one product event. Non-blocking and failure-tolerant by design.
  *
  * Never from the TV menu board at the entrance (/tv): it shows the menu all
@@ -251,8 +270,10 @@ async function flush(): Promise<void> {
  */
 export function track(event: AnalyticsEvent, props: EventProps = {}): void {
   if (!enabled || typeof window === 'undefined' || TV_PATH.test(window.location.pathname)) return;
+  const venue = currentVenueSlug();
+  if (!analyticsAllowedFor(venue)) return;
 
-  buffer = cap([...buffer, { event, props: sanitize(props), at: new Date().toISOString(), venue: currentVenueSlug() }]);
+  buffer = cap([...buffer, { event, props: sanitize(props), at: new Date().toISOString(), venue }]);
 
   if (buffer.length >= MAX_BUFFER) {
     void flush();

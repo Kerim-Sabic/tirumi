@@ -45,6 +45,12 @@ describe('the guest privacy notice', () => {
     expect(text({ ...venue, country: 'RS' }, 'en')).toContain('poverenik.rs');
   });
 
+  it('mentions usage analytics only where the app records them (not in Croatia or Serbia)', () => {
+    expect(text(venue, 'en')).toContain('How the menu is used');
+    expect(text({ ...venue, country: 'HR' }, 'en')).not.toContain('How the menu is used');
+    expect(text({ ...venue, country: 'RS' }, 'bs')).not.toContain('Kako se meni koristi');
+  });
+
   it('names the registered business when the pack gives it', () => {
     const run = { ...venue, operator: { legalName: 'Primjer d.o.o. Sarajevo', idNumber: 'ID 4200000000000', email: 'privatnost@primjer.example' } };
     const en = text(run, 'en');

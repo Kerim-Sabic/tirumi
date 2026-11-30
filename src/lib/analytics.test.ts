@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { __analyticsInternals, __resetAnalyticsForTests, track } from '@/lib/analytics';
+import { __analyticsInternals, __resetAnalyticsForTests, analyticsAllowedFor, track } from '@/lib/analytics';
+import { VENUES } from '@/lib/venues';
 
 const { sanitize } = __analyticsInternals;
 
@@ -165,5 +166,26 @@ describe('analytics delivery', () => {
     expect(__analyticsInternals.isMissingFunction({ message: 'function public.x(text) does not exist' })).toBe(true);
     expect(__analyticsInternals.isMissingFunction({ code: 'PGRST202' })).toBe(true);
     expect(__analyticsInternals.isMissingFunction({ code: '42501', message: 'permission denied' })).toBe(false);
+  });
+});
+
+describe('analytics only where no prior consent is required', () => {
+  it('records for every venue in Bosnia and Herzegovina', () => {
+    for (const slug of Object.keys(VENUES)) expect(analyticsAllowedFor(slug)).toBe(VENUES[slug].country.toUpperCase() !== 'HR' && VENUES[slug].country.toUpperCase() !== 'RS');
+  });
+
+  it('records nothing for a venue in Croatia or Serbia (ZEK HR Art 43(4); ZEK RS Art 160(5))', () => {
+    const [slug, venue] = Object.entries(VENUES)[0];
+    const original = venue.country;
+    try {
+      venue.country = 'HR';
+      expect(analyticsAllowedFor(slug)).toBe(false);
+      venue.country = 'RS';
+      expect(analyticsAllowedFor(slug)).toBe(false);
+      venue.country = 'BA';
+      expect(analyticsAllowedFor(slug)).toBe(true);
+    } finally {
+      venue.country = original;
+    }
   });
 });

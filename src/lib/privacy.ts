@@ -93,7 +93,10 @@ export function privacyCopy(venue: Venue): PrivacyCopy {
   const who: L = op
     ? { en: `${op.legalName}${id}, which runs ${name},`, bs: `${op.legalName}${id}, koji vodi ${name},`, ar: `${op.legalName}${id}، التي تدير ${name}،` }
     : { en: name, bs: name, ar: name };
-  const authority = AUTHORITY[(venue.country || 'BA').toUpperCase()] ?? AUTHORITY.BA;
+  const country = (venue.country || 'BA').toUpperCase();
+  const authority = AUTHORITY[country] ?? AUTHORITY.BA;
+  // No product analytics where they would need prior consent (src/lib/analytics.ts).
+  const noAnalytics = country === 'HR' || country === 'RS';
   const days = TYPED_DETAILS_DAYS;
   const heading: L = { en: 'Trust, Privacy & Terms', bs: 'Povjerenje, privatnost i uslovi', ar: 'الثقة والخصوصية والشروط' };
   return {
@@ -133,11 +136,11 @@ export function privacyCopy(venue: Venue): PrivacyCopy {
           en: 'A random code kept on this phone (no cookie, no account): it remembers your table, your cart and your language while you order, and lets the people at your table share one bill. It says nothing about who you are. “Forget what this phone has ordered” removes it.',
           bs: 'Nasumičan kod sačuvan na ovom telefonu (bez kolačića i bez korisničkog računa): pamti vaš sto, korpu i jezik dok naručujete i omogućava da ljudi za vašim stolom dijele jedan račun. Ne govori ništa o tome ko ste. „Zaboravi šta je ovaj telefon naručio“ ga briše.',
           ar: 'رمز عشوائي محفوظ على هذا الهاتف (بلا ملفات تعريف ارتباط وبلا حساب): يتذكّر طاولتك وسلتك ولغتك أثناء الطلب، ويتيح لمن على طاولتك مشاركة فاتورة واحدة. لا يكشف شيئًا عن هويتك. يحذفه خيار «انسَ ما طلبه هذا الهاتف».',
-        }, {
+        }, ...(noAnalytics ? [] : [{
           en: 'How the menu is used: which pages and dishes are opened and which suggestions are shown, linked only to a random code for this visit, never to your name. The restaurant uses this in its legitimate interest of improving its menu and service. It is deleted after about 13 months.',
           bs: 'Kako se meni koristi: koje stranice i jela se otvaraju i koji prijedlozi se prikazuju, vezano samo za nasumičan kod ove posjete, nikad za vaše ime. Restoran to koristi u svom legitimnom interesu da poboljša meni i uslugu. Briše se nakon otprilike 13 mjeseci.',
           ar: 'كيفية استخدام القائمة: الصفحات والأطباق التي تُفتح والاقتراحات التي تُعرض، مرتبطة فقط برمز عشوائي لهذه الزيارة، وليس باسمك أبدًا. يستخدمها المطعم في إطار مصلحته المشروعة في تحسين قائمته وخدمته. تُحذف بعد نحو 13 شهرًا.',
-        }, {
+        }]), {
           en: 'Suggestions are worked out from what is in your cart, the time of day and what other guests order. They build no profile of you and decide nothing that affects you.',
           bs: 'Prijedlozi se računaju iz onoga što je u vašoj korpi, doba dana i onoga što naručuju drugi gosti. Ne prave vaš profil i ne odlučuju ništa što utiče na vas.',
           ar: 'تُحسب الاقتراحات ممّا في سلتك ووقت اليوم وما يطلبه الضيوف الآخرون. لا تُنشئ ملفًا عنك ولا تقرّر أي شيء يمسّك.',
@@ -164,9 +167,9 @@ export function privacyCopy(venue: Venue): PrivacyCopy {
         key: 'sharing',
         title: { en: 'Who else handles it', bs: 'Ko još radi s podacima', ar: 'من يتعامل معها أيضًا' },
         body: [{
-          en: 'The restaurant does not sell your data or use it for advertising. Besides its staff, only these handle it for the restaurant: tirumi (the app provider) and Supabase (hosting and database, in a data centre in the European Union).',
-          bs: 'Restoran ne prodaje vaše podatke i ne koristi ih za oglašavanje. Osim osoblja, s njima za restoran rade samo: tirumi (pružalac aplikacije) i Supabase (hosting i baza podataka, u data centru u Evropskoj uniji).',
-          ar: 'لا يبيع المطعم بياناتك ولا يستخدمها للإعلانات. إلى جانب طاقمه، لا يتعامل معها نيابةً عن المطعم سوى: tirumi (مزوّد التطبيق) وSupabase (الاستضافة وقاعدة البيانات، في مركز بيانات داخل الاتحاد الأوروبي).',
+          en: 'The restaurant does not sell your data or use it for advertising. Besides its staff, only these handle it for the restaurant: tirumi (the app provider) and Supabase (hosting and database, in a data centre in the European Union; its support staff outside the EU can reach it only under the EU standard contractual clauses).',
+          bs: 'Restoran ne prodaje vaše podatke i ne koristi ih za oglašavanje. Osim osoblja, s njima za restoran rade samo: tirumi (pružalac aplikacije) i Supabase (hosting i baza podataka, u data centru u Evropskoj uniji; njegovo osoblje za podršku izvan EU može im pristupiti samo uz standardne ugovorne klauzule EU).',
+          ar: 'لا يبيع المطعم بياناتك ولا يستخدمها للإعلانات. إلى جانب طاقمه، لا يتعامل معها نيابةً عن المطعم سوى: tirumi (مزوّد التطبيق) وSupabase (الاستضافة وقاعدة البيانات، في مركز بيانات داخل الاتحاد الأوروبي؛ ولا يصل إليها فريق الدعم لديه خارج الاتحاد إلا بموجب البنود التعاقدية القياسية للاتحاد الأوروبي).',
         }, {
           en: 'Only if you use them: Meta, for WhatsApp messages about your booking or guest card (under WhatsApp’s own terms, which can include processing outside the EU); the e-mail service that sends guest-card e-mails; and Monri, for card payment where the restaurant has switched it on. A review link takes you to Google’s own site.',
           bs: 'Samo ako ih koristite: Meta, za WhatsApp poruke o rezervaciji ili kartici gosta (po uslovima WhatsAppa, koji mogu uključivati obradu izvan EU); servis koji šalje e-mailove kartice gosta; i Monri, za plaćanje karticom gdje ga je restoran uključio. Link za recenziju vodi na Googleovu stranicu.',
