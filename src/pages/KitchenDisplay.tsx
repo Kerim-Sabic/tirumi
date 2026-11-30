@@ -60,6 +60,7 @@ import {
   updateOrderStatus as rpcUpdateOrderStatus, type KitchenLoadRow, type TicketType,
 } from '@/lib/staff-api';
 import type { Database } from '@/integrations/supabase/types';
+import { useKitchenPickups } from '@/features/pickup/kitchen-pickups';
 
 interface PrintConfig {
   print_enabled: boolean;
@@ -310,6 +311,8 @@ const KitchenDisplay = () => {
   useStaffDocument(venueName ? `Kitchen · ${venueName}` : 'Kitchen');
   useLearningHeartbeat();
   const [orders, setOrders] = useState<KitchenOrder[]>([]);
+  // Take-away orders: PICKUP, the guest's name and time on the card and the ticket (src/features/pickup).
+  const pickupOf = useKitchenPickups(orders);
   /** Latest board, for callbacks that must not be re-created on every refetch. */
   const ordersRef = useRef<KitchenOrder[]>([]);
   useEffect(() => { ordersRef.current = orders; }, [orders]);
@@ -514,10 +517,11 @@ const KitchenDisplay = () => {
    *     with a Reprint, rather than being silently counted as done.
    */
   const printTicket = useCallback((
-    order: KitchenOrder,
+    tableOrder: KitchenOrder,
     type: TicketType,
     reprintOf: string | null = null,
   ) => {
+    const order = { ...tableOrder, pickup: pickupOf(tableOrder.id) ?? null };
     const settings = {
       ...toPrintSettings(printConfig),
       // No settings row yet: head it with this restaurant's name, never another's.
@@ -558,7 +562,7 @@ const KitchenDisplay = () => {
         if (!outcome.ok) toast.error(`Table ${order.table_number}: ${outcome.reason}`);
       },
     });
-  }, [printConfig, venueName]);
+  }, [printConfig, venueName, pickupOf]);
 
   /**
    * Auto-print what the database has queued for this device's stations.
@@ -580,11 +584,13 @@ const KitchenDisplay = () => {
 
     for (const job of printJobs) {
       if (printedRef.current.has(job.key)) continue;
+      // A take-away ticket waits the moment it takes to read its name and time, so it never prints as "Table 0".
+      if (job.order.table_number <= 0 && pickupOf(job.order.id) === undefined) continue;
       if (!mine.has(job.type) || cloud.has(job.type)) continue;
       printedRef.current.add(job.key);
       printTicket(job.order, job.type, job.reprintOf);
     }
-  }, [printJobs, isPrinter, printConfig, btName, printTicket, ticketTypes, cloudPrinters]);
+  }, [printJobs, isPrinter, printConfig, btName, printTicket, ticketTypes, cloudPrinters, pickupOf]);
 
   /** Network printer health, every half minute. A dead printer must show before the next ticket. */
   useEffect(() => {
@@ -1363,7 +1369,7 @@ const KitchenDisplay = () => {
   const renderCard = (order: KitchenOrder, showStatus: boolean) => (
     <KitchenOrderCard
       key={order.id}
-      order={order}
+      order={order.table_number <= 0 ? { ...order, pickup: pickupOf(order.id) ?? null } : order}
       station={station}
       undoSeconds={undoSeconds}
       showStatus={showStatus}

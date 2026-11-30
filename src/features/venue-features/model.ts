@@ -69,6 +69,11 @@ export const FEATURE_COPY: Record<string, Copy> = {
     group: 'ordering',
     does: 'Everyone at a table adds to one cart and sends it together. Off, each phone orders on its own.',
   },
+  pickup: {
+    name: 'Take-away and pickup',
+    group: 'ordering',
+    does: 'Guests order from a take-away link or QR code, pick a time to collect, and pay at the counter when they collect it. The kitchen sees PICKUP with their name and time. Set the hours under Service → Take-away.',
+  },
   dayparts: {
     name: 'Menu times',
     group: 'menu',

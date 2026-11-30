@@ -37,6 +37,8 @@ export interface KitchenTicketOrder {
   section_name: string | null;
   /** Whoever has the table — the runner's first question after "which table". */
   waiter_name?: string | null;
+  /** A take-away order: PICKUP, the guest's name and time instead of the table. */
+  pickup?: { name: string | null; time: string; asap: boolean } | null;
   items: {
     quantity: number;
     notes: string | null;
@@ -144,6 +146,7 @@ export const toTicketOrder = (order: KitchenTicketOrder): TicketOrder => ({
   payment_status: order.payment_status ?? null,
   total: order.total,
   tip_amount: order.tip_amount ?? null,
+  pickup: order.pickup ?? null,
   items: order.items.map((item) => ({
     quantity: item.quantity,
     menu_item_name: item.menu_item_name,

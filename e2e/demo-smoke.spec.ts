@@ -73,6 +73,16 @@ test('the demo opens the website, the menu, the kitchen, the waiter and the admi
     expect(errors).toEqual([]);
   });
 
+  await test.step('take-away: the guest page and the counter list', async () => {
+    await open(page, '/pickup');
+    await expect(page.getByRole('heading', { level: 1, name: 'Take away' })).toBeVisible();
+    await expect(page.getByTestId('pickup-dish').first()).toBeVisible();
+    await open(page, '/waiter/pickup');
+    await expect(page.getByTestId('pickup-counter')).toBeVisible();
+    await expect(page.getByTestId('pickup-section-ready')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   await test.step('the admin', async () => {
     await open(page, '/admin');
     await expect(page).toHaveURL(/\/admin$/);

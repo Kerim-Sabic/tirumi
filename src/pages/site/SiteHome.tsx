@@ -12,6 +12,7 @@ import SiteFaq from '@/components/site/SiteFaq';
 import SiteVisit from '@/components/site/SiteVisit';
 import SiteFooter from '@/components/site/SiteFooter';
 import SiteDailyMenu from './SiteDailyMenu';
+import SitePickup from '@/features/pickup/SitePickup';
 import { useLanguageStore, type Locale } from '@/lib/i18n';
 import { SiteVenueContext, siteT, useSiteT, type SiteKey } from '@/lib/site-i18n';
 import { classicOf } from '@/lib/site-copy';
@@ -118,6 +119,7 @@ const SiteHome = ({ venueSlug = DEFAULT_VENUE, locale: pathLocale }: { venueSlug
         <main id="main" tabIndex={-1} className="outline-none">
           <SiteHero venue={venue} ordering={ordering && on.order} reservations={reservations && on.reserve} />
           <SiteDailyMenu venue={venue} />
+          {ordering && <SitePickup />}
           {on.story && <SiteStory />}
           {on.signatures && <SiteSignatures venue={venue} />}
           {on.menu && <SiteMenuCards venue={venue} />}
