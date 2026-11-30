@@ -111,6 +111,8 @@ export interface TicketOrder {
   payment_status?: string | null;
   total?: number | null;
   tip_amount?: number | null;
+  /** A take-away order (src/features/pickup): printed instead of the table. */
+  pickup?: { name: string | null; time: string; asap: boolean } | null;
   items: TicketItem[];
 }
 
@@ -382,8 +384,9 @@ export function buildTicket(order: TicketOrder, options: TicketOptions = {}): Ti
     push({ text: band('Check the pass before cooking', cols, 'center'), invert: true, kind: 'reprint' });
   }
 
-  // 2 + 3. Table, code, time.
-  for (const l of wrapText(`TABLE ${order.table_number}`, bigCols)) push({ text: center(l, bigCols), size: 2, bold: true, kind: 'table' });
+  // 2 + 3. Table (or PICKUP, the guest's name and time for a take-away order), code, time.
+  const where = order.pickup ? `PICKUP ${order.pickup.asap ? 'ASAP ' : ''}${order.pickup.time} ${order.pickup.name ?? ''}`.trim() : `TABLE ${order.table_number}`;
+  for (const l of wrapText(where, bigCols)) push({ text: center(l, bigCols), size: 2, bold: true, kind: 'table' });
   const code = order.order_code ? `#${order.order_code}` : `#${String(order.id).slice(0, 6).toUpperCase()}`;
   const at = order.released_to_kitchen_at ?? order.created_at;
   push({ text: center(`${code}   ${ticketClock(at)}`, cols), bold: true, tall: true, kind: 'code' });

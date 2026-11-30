@@ -8,6 +8,7 @@ import CallWaiterButton from '@/components/guest/CallWaiterButton';
 import { useCartStore } from '@/lib/cart-store';
 import CartBar from '@/components/guest/CartBar';
 import LanguageSelector from '@/components/guest/LanguageSelector';
+import PickupEntryLink from '@/features/pickup/PickupEntryLink';
 import SmartImage from '@/components/ui/SmartImage';
 import CategoryShowcase from '@/components/guest/CategoryShowcase';
 import { pickShowcase } from '@/lib/category-showcase';
@@ -324,6 +325,8 @@ const GuestMenu = () => {
           </div>
         )}
 
+        {/* No table: the restaurant's take-away, when it has switched it on (src/features/pickup). */}
+        {guard !== 'checking' && !hasSession && menuOnly === false && <PickupEntryLink />}
         {seated && <OrderingPausedNotice />}
 
         <MenuSearch canOrder={seated} onOpenItem={(id) => { void openById(id); }} />

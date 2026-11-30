@@ -691,6 +691,7 @@ BEGIN
   v_day_start := ((v_now AT TIME ZONE public.pickup_tz())::date)::timestamp AT TIME ZONE public.pickup_tz();
   RETURN jsonb_build_object(
     'enabled', public.feature_enabled(v_venue, 'pickup'),
+    'venue_id', v_venue,
     'now', v_now,
     'paused_until', CASE WHEN v_set.paused_until > v_now THEN v_set.paused_until END,
     'orders', COALESCE((
