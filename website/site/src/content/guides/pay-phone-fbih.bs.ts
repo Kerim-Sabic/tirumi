@@ -90,7 +90,7 @@ export const guide: GuidePage = {
       id: 'tirumi',
       h2: 'Kako je to u tirumiju',
       body: [
-        { p: 'U tirumiju gosti danas ne plaćaju telefonom: online plaćanje karticom je napravljeno, ali nije uključeno. Gost traži račun s telefona, a plaća za stolom gotovinom ili na POS terminalu lokala; fiskalni račun izdaje kasa lokala. tirumi ne izdaje fiskalne račune.' },
+        { p: 'U tirumiju gosti danas ne plaćaju telefonom: online plaćanje karticom nije uključeno i traži poseban ugovor s Monrijem. Gost traži račun s telefona, a plaća za stolom gotovinom ili na POS terminalu lokala; fiskalni račun izdaje kasa lokala. tirumi ne izdaje fiskalne račune.' },
       ],
     },
   ],

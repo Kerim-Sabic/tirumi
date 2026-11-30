@@ -19,7 +19,7 @@ export const toolEn: ToolPage = {
     submit: 'Check my website',
     checking: 'Checking…',
     noJs: 'The check needs JavaScript in your browser. Switch it on and reload the page, or book a demo and we will go through your website with you.',
-    privacy: 'We do not ask for your name or email. The result is kept for 24 hours so the same address is not checked twice; your IP address is not stored.',
+    privacy: 'We do not ask for your name or email. A result is reused for 24 hours so the same address is not checked twice. To limit checks per hour we keep an unreadable code (hash) of your IP address that changes every day.',
   },
   progress: {
     site: 'Reading your page, robots.txt and sitemap…',
@@ -75,17 +75,17 @@ export const toolEn: ToolPage = {
   },
   categories: {
     restaurant: { name: 'Restaurant info for Google and AI', text: 'Can Google and AI assistants read your address, hours, phone and menu?', guests: { good: 'Google and assistants can tell guests your address, hours and menu.', mid: 'Assistants know some facts about you, but may give guests the wrong hours or miss your menu.', bad: 'When guests ask Google or an assistant about you, they get little or nothing back.' } },
-    speed: { name: 'Speed on phones', text: 'Most guests open your site on a phone, often on mobile data.', guests: { good: 'Guests on a phone see your page almost at once.', mid: 'Guests wait a few seconds; some give up before they see the menu.', bad: 'Many guests leave before your page has even loaded.' } },
+    speed: { name: 'Speed on phones', text: 'Most guests open your site on a phone, often on mobile data.', guests: { good: 'Guests on a phone see your page almost at once.', mid: 'Guests wait a few seconds; some give up before they see the menu.', bad: 'Guests on a phone may leave before the page loads.' } },
     google: { name: 'Google basics', text: 'The tags and files search engines read first.', guests: { good: 'Search engines understand your page and can show it properly.', mid: 'Google may show your page with a weak title or text.', bad: 'Guests searching for you may not find this page at all.' } },
     phones: { name: 'Phones', text: 'Does the page fit the screen and work for everyone?', guests: { good: 'The page fits phone screens and works for everyone.', mid: 'Some guests find the page hard to read or tap on a phone.', bad: 'On a phone the page is hard to use.' } },
-    ai: { name: 'AI assistants', text: 'Can ChatGPT, Perplexity, Claude and search engines read the page?', guests: { good: 'ChatGPT, Perplexity, Claude and search engines can read your page.', mid: 'Some AI assistants can read only part of your page.', bad: 'AI assistants cannot read your page, so they do not recommend you.' } },
+    ai: { name: 'AI assistants', text: 'Can ChatGPT, Perplexity, Claude and search engines read the page?', guests: { good: 'ChatGPT, Perplexity, Claude and search engines can read your page.', mid: 'Some AI assistants can read only part of your page.', bad: 'AI assistants cannot read your page, so they may leave you out of their answers.' } },
     languages: { name: 'Languages for tourists', text: 'Does the page say its language and offer others?', guests: { good: 'Tourists get your page in their language or a translation.', mid: 'Tourists may not be offered a translation.', bad: 'Tourists get a page in a language they may not read.' } },
     security: { name: 'Security', text: 'Is the connection to your site private?', guests: { good: 'Guests see the padlock; the connection is private.', mid: 'Parts of the page are not secure; some browsers warn guests.', bad: 'Browsers tell guests your page is “Not secure”.' } },
   },
   checks: {
     'speed-score': {
       name: 'Overall speed on a phone',
-      why: 'Guests waiting for a slow page give up and pick the place next door.',
+      why: 'Some guests give up on a slow page.',
       pass: 'Fast: {value} out of 100 in Google’s mobile test.',
       improve: 'Average: {value} out of 100. Large photos are the usual cause: resize them and save them as WebP.',
       fail: 'Slow: {value} out of 100. Compress photos, remove sliders and pop-ups, and ask whoever made the site about caching.',
@@ -253,7 +253,7 @@ export const toolEn: ToolPage = {
     },
     'ai-bots': {
       name: 'Open to search and AI assistants',
-      why: 'More guests ask ChatGPT, Perplexity or Claude where to eat; if their search bots are blocked, you are not in the answer.',
+      why: 'Some guests ask ChatGPT, Perplexity or Claude where to eat; if their search bots are blocked, you are not in the answer.',
       pass: 'robots.txt lets Google, Bing and the AI search bots read the site.',
       improve: 'robots.txt blocks some search bots: {items}. Allow them unless you have a reason.',
       fail: 'robots.txt blocks: {items}. You are left out of their search and answers; allow them.',
@@ -314,12 +314,12 @@ export const toolEn: ToolPage = {
     contactHint: 'We send your result with it, so you do not have to explain anything.',
     send: 'Send',
     sending: 'Sending…',
-    privacy: 'We use these details only to contact you about your website.',
+    privacy: 'We use these details and your check result only to contact you about your website. See the privacy notice.',
     required: 'required',
   },
   method: {
     h2: 'How we grade',
-    intro: 'We check one page, the address you paste, the way Google and AI assistants see it: the HTML as it arrives, the site’s robots.txt and sitemap, and Google PageSpeed Insights on a simulated phone.',
+    intro: 'We check one page, the address you paste, the way Google and AI assistants see it: the HTML as it arrives, the site’s robots.txt and sitemap, and Google PageSpeed Insights on a simulated phone. Our checker identifies itself as “tirumi-site-check”.',
     tableCaption: 'Points per category, out of 100',
     colCategory: 'Category',
     colPoints: 'Points',
@@ -334,7 +334,7 @@ export const toolEn: ToolPage = {
     grades: [
       { grade: 'A', range: '90–100', text: 'Guests and search engines get what they need.' },
       { grade: 'B', range: '80–89', text: 'Good, with a few fixes worth doing.' },
-      { grade: 'C', range: '65–79', text: 'Works, but you are losing guests to better sites.' },
+      { grade: 'C', range: '65–79', text: 'Works, but a few fixes would help guests.' },
       { grade: 'D', range: '50–64', text: 'Several basics are missing.' },
       { grade: 'F', range: '0–49', text: 'Guests and Google struggle to use it.' },
     ],
@@ -358,12 +358,12 @@ export const toolEn: ToolPage = {
       a: 'Speed depends on the network and the server at that moment. When Google has enough real Chrome visitors for your site, we use their numbers, which are steadier than one test.',
     },
     {
-      q: 'Can I check a competitor’s website?',
-      a: 'Yes, any public website. The check reads the page the way a search engine does and changes nothing on it.',
+      q: 'Can I check any website?',
+      a: 'Yes, any public website. The check reads one page the way a search engine does and changes nothing on it. The grade is a snapshot for your own use, not a verdict on anyone’s business.',
     },
     {
       q: 'Do AI assistants really matter for a restaurant?',
-      a: 'More guests ask ChatGPT, Perplexity or Claude where to eat. Those assistants answer from pages they can read: your address, hours and menu as text, not hidden in a photo or blocked in robots.txt.',
+      a: 'Some guests ask ChatGPT, Perplexity or Claude where to eat. Those assistants answer from pages they can read: your address, hours and menu as text, not hidden in a photo or blocked in robots.txt.',
     },
   ],
   promo: {

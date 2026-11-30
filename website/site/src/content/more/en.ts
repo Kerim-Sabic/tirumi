@@ -137,10 +137,10 @@ export const en: MoreCopy = {
         intro: 'A screen per station and the phones your staff already carry.',
         items: [
           { title: 'A screen in the kitchen', text: 'A tablet or a monitor with a browser. Each station (kitchen, bar, grill if you like) sees only its own items.' },
-          { title: 'Network ticket printers, if you want paper', text: 'Epson and Star network printers print each new order at the right station, once. The venue buys them; in our October 2026 price check they cost about 500 to 700 KM each.' },
+          { title: 'Network ticket printers, if you want paper', text: 'Epson and Star network printers print each new order at the right station and are built to print each ticket once. The venue buys them; they cost about 500 to 700 KM each (shop prices, October 2026; VAT status not stated by the shops).' },
           { title: 'Phones for waiters, a monitor for the floor', text: 'Waiters get table alerts on their phones; a floor monitor shows every table’s state at a glance.' },
           { title: 'Your till and fiscal device', text: 'They stay. tirumi does not connect to the till today, so orders are rung up by staff as before.' },
-          { title: 'Menu with allergens and prep time', text: 'Each dish carries allergens, dietary tags, portion and preparation time, in Bosnian, English and Arabic.' },
+          { title: 'Menu with allergens and prep time', text: 'Each dish shows the allergens, dietary tags, portion and preparation time you enter for it, in Bosnian, English and Arabic. Staff still check allergies with the guest.' },
           { title: 'Food cost per dish', text: 'Enter what a dish costs you and menu engineering shows which dishes earn and which only sell.' },
         ],
         note: 'Prices for tirumi are agreed after a demo; there is no public price list yet.',
@@ -181,7 +181,7 @@ export const en: MoreCopy = {
       cardLine: 'Foreign guests, a lobby bar, a long season.',
       eyebrow: 'For hotels and the coast',
       h1: 'Menus your foreign guests can read, orders your staff can follow',
-      lede: 'Hotel restaurants, lobby bars and venues by the sea serve guests who do not read the local language and staff who change with the season. tirumi gives every table a menu in the guest’s language and gives new staff screens they learn in a shift.',
+      lede: 'Hotel restaurants, lobby bars and venues by the sea serve guests who do not read the local language and staff who change with the season. tirumi gives every table a menu in the guest’s language and gives new staff screens that are quick to learn.',
       shot: {
         screen: 'floor-02-all-tables',
         alt: 'The floor monitor: every table with its state, such as free, seated, food ready, calling or wants the bill.',
@@ -192,7 +192,7 @@ export const en: MoreCopy = {
         intro: 'Many guests, many languages, staff who started this month.',
         steps: [
           { when: 'Guests arrive', title: 'A menu in their language', text: 'The phone shows the menu in English or Arabic (right to left), with allergens and photos where you add them. Local guests read it in Bosnian.' },
-          { when: 'Ordering', title: 'No language barrier at the table', text: 'Guests order from the phone and add a note. The kitchen and bar read the order in their own language.' },
+          { when: 'Ordering', title: 'Fewer language questions at the table', text: 'Guests order from the phone and add a note. Dish names reach the kitchen and bar in your staff’s language; a guest’s note arrives as written.' },
           { when: 'Busy hour', title: 'New staff follow the screen', text: 'The floor monitor and the waiter’s phone show which table wants what. A waiter in their first week works from the list.' },
           { when: 'Tomorrow', title: 'A table for tomorrow night', text: 'Guests request a table online; a person confirms or proposes another time, and the guest gets the answer on a private page.' },
           { when: 'End of season', title: 'What sold and when', text: 'Reports by daypart and day show which hours and dishes carried the season.' },
@@ -202,7 +202,7 @@ export const en: MoreCopy = {
         h2: 'What a hotel venue or seaside place needs',
         intro: 'The same pieces as a restaurant, plus the parts that matter to visitors.',
         items: [
-          { title: 'The menu in English and Arabic', text: 'Machine translation fills in the other languages from the text you write, and a field a person has edited is never overwritten.' },
+          { title: 'The menu in English and Arabic', text: 'Machine translation fills in the other languages from the text you write, and a field a person has edited is not overwritten.' },
           { title: 'A TV menu board', text: 'A portrait or landscape TV at the entrance or lobby rotates the menu with prices and a QR code.' },
           { title: 'Reservations with rules', text: 'Set first and last time, largest group and notice; requests wait for a person to answer.' },
           { title: 'A website that search engines and assistants can read', text: 'Every dish and the booking page get their own page in three languages, with data search engines understand.' },
@@ -215,7 +215,7 @@ export const en: MoreCopy = {
         h2: 'Why it fits hotels and tourist places',
         points: [
           { title: 'Language on the guest’s side', text: 'The guest reads the menu in English or Arabic; staff do not have to translate each dish at the table.' },
-          { title: 'Seasonal staff', text: 'Screens that show what to do next shorten the first week for staff who are new to the venue.' },
+          { title: 'Seasonal staff', text: 'Screens that show what to do next help staff who are new to the venue.' },
           { title: 'Bookings that wait for a person', text: 'A request is a request until someone answers, so the venue keeps control of a full terrace.' },
         ],
       },
@@ -254,10 +254,10 @@ export const en: MoreCopy = {
       cols: ['Product', 'What it is', 'Guest orders from the phone', 'Guest pays on the phone', 'Kitchen or bar screen', 'Public price'],
       rows: [
         { name: 'tirumi', cells: ['QR ordering, kitchen and bar screens, waiter app, analytics, reservations (Sarajevo)', 'Yes', 'No (not switched on)', 'Yes', 'No, after a demo'] },
-        { name: 'QODY', route: 'vs-qody', cells: ['Ordering and payment platform for venues (SnowIT, Sarajevo)', 'Yes', 'Yes, card and mobile wallets, per its site', 'Yes, on the Pro plan', 'No: commission from 0.5% plus a monthly fee by agreement'] },
+        { name: 'QODY', route: 'vs-qody', cells: ['Ordering and payment platform for venues (SnowIT, Sarajevo)', 'Yes', 'Yes, card and mobile wallets, per its site', 'Yes, on the Pro plan', 'No: commission of 0.3% to 0.7% per its Terms (its home page says from 0.5%), plus a monthly fee by agreement'] },
         { name: 'doXmenu', route: 'vs-doxmenu', cells: ['QR menu in 24 languages, in 10 countries', 'Yes, once the venue switches it on', 'Not on the pages read', 'Not named', 'Yes: EUR 12.99 to 14.99 a month'] },
         { name: 'Taplito', route: 'vs-taplito', cells: ['QR order and pay for Croatia', 'Yes', 'Yes, per its site', 'Not named', 'Yes: EUR 100 + VAT a month'] },
-        { name: 'Remaris (Monri)', route: 'vs-remaris', cells: ['Hospitality till with fiscal receipts, handhelds, kitchen screen', 'Through partner apps', 'Through partner apps', 'Yes', 'Remaris X in Croatia: EUR 59 + VAT a month; in BiH on request'] },
+        { name: 'Remaris (Monri)', route: 'vs-remaris', cells: ['Hospitality till with fiscal receipts, handhelds, kitchen screen', 'Through partner apps', 'Through partner apps such as Taplito (Croatia), per their sites', 'Yes', 'Remaris X in Croatia: EUR 59 + VAT a month; in BiH on request'] },
       ],
     },
     method: {
@@ -272,7 +272,7 @@ export const en: MoreCopy = {
       h2: 'Other products owners ask about',
       paras: [
         'In Bosnia and Herzegovina several local products also take orders from the table, among them [XPay](https://xpay.ba/), [ByteFlow](https://byteflow.ba/) and [Hermes QR](https://hermesqr.com/), and menu-only products such as [qr-menu.ba](https://qr-menu.ba/) and [qrcode.ba](https://qrcode.ba/). Our Bosnian guide to ordering apps in BiH covers them with prices.',
-        'Large tills such as RSS and SKY POS are compared on our till page: tirumi works beside a till, not instead of it.',
+        'Large tills such as RSS and SKY POS do a different job: tirumi works beside a till, not instead of it.',
       ],
     },
     sources: [
@@ -309,7 +309,7 @@ export const en: MoreCopy = {
         points: [
           'Choose QODY if guests paying by card or mobile wallet on their own phone matters most: its site says it offers that ([qody.ba](https://qody.ba/)).',
           'Choose tirumi if you want a waiter app, a floor monitor, separate kitchen and bar stations, reservations and a website for the venue in one system.',
-          'Both keep your till: neither says on its site that it issues fiscal receipts.',
+          'With tirumi your till stays and issues the fiscal receipt. For any payment on the phone, ask the provider how the fiscal receipt is issued.',
         ],
       },
       table: {
@@ -323,8 +323,8 @@ export const en: MoreCopy = {
           { label: 'Call the waiter, ask for the bill', us: 'Yes', them: 'Waiter call not on the pages read' },
           { label: 'Reservations', us: 'Yes, with rules and a private page per request', them: 'Not on the pages read' },
           { label: 'Guest menu languages', us: 'Bosnian, English, Arabic', them: 'Bosnian, Croatian, Serbian, English (multilingual menu on Pro)' },
-          { label: 'How it charges', us: 'Agreed after a demo; no public price list', them: 'From 0.5% commission (0.3% to 0.7% in its Terms) plus a monthly fee by agreement' },
-          { label: 'Try it', us: 'Offline demo on this site', them: 'Public demo for guest, admin and kitchen' },
+          { label: 'How it charges', us: 'Agreed after a demo; no public price list', them: 'Commission of 0.3% to 0.7% per its Terms (its home page says from 0.5%), plus a monthly fee by agreement' },
+          { label: 'Try it', us: 'Screens of a demo restaurant on this site; a live demo on request', them: 'Public demo for guest, admin and kitchen' },
         ],
       },
       theyWin: {
@@ -347,8 +347,8 @@ export const en: MoreCopy = {
       choose: {
         h2: 'How to choose',
         paras: [
-          'If most of your guests want to pay without waiting for the waiter, and your bank or Monri set-up allows online payment, QODY’s payment on the phone is the deciding feature. Ask QODY how the fiscal receipt is produced in your case.',
-          'If your bottleneck is the floor (waiters relaying orders, a kitchen and a bar that do not see each other, a terrace nobody can see), tirumi covers more of the staff side. Both products leave the fiscal receipt to your till.',
+          'If most of your guests want to pay without waiting for the waiter, and your bank or Monri set-up allows online payment, QODY’s payment on the phone is the deciding feature. For any payment on the phone, ask the provider how the fiscal receipt is issued.',
+          'If your bottleneck is the floor (waiters relaying orders, a kitchen and a bar that do not see each other, a terrace nobody can see), tirumi covers more of the staff side. With tirumi the fiscal receipt stays with your till.',
         ],
       },
       sources: [
@@ -359,7 +359,7 @@ export const en: MoreCopy = {
       faq: [
         { q: 'Do both tirumi and QODY work without an app?', a: 'Yes. In both, guests scan the table’s QR code and the menu opens in the phone’s browser.' },
         { q: 'Can guests pay on their phone with tirumi like with QODY?', a: 'No. tirumi has online card payment switched off; guests pay at the table in cash or on the venue’s card terminal.' },
-        { q: 'Do tirumi or QODY issue fiscal receipts?', a: 'tirumi does not; your till does. QODY’s site, read on 29 November 2026, does not say that it does.' },
+        { q: 'Does tirumi issue fiscal receipts?', a: 'No; your till and fiscal device do. For any payment on the phone, ask the provider how the fiscal receipt is issued.' },
       ],
     },
 
@@ -393,7 +393,7 @@ export const en: MoreCopy = {
           { label: 'Owner analytics', us: 'Dashboard, reports, menu intelligence', them: 'Not listed as a feature' },
           { label: 'Reservations and venue website', us: 'Yes', them: 'Not on the pages read' },
           { label: 'Price', us: 'Agreed after a demo', them: 'EUR 14.99 a month monthly, 13.99 every 6 months, 12.99 yearly; first month free' },
-          { label: 'Ads in the menu', us: 'No', them: '“Banner ads & promotional pop-ups” included' },
+          { label: 'Promotions in the menu', us: 'Featured dishes and timed offers', them: 'Banners and pop-ups (“Banner ads & promotional pop-ups”)' },
           { label: 'Menu import', us: 'We or you enter it in the admin', them: 'AI import from photos or PDF' },
         ],
       },
@@ -418,7 +418,7 @@ export const en: MoreCopy = {
       choose: {
         h2: 'How to choose',
         paras: [
-          'If what you need is a readable menu for tourists and your staff take orders as today, doXmenu is the cheaper and simpler choice.',
+          'If what you need is a readable menu for tourists and your staff take orders as today, doXmenu, with its public price and simple set-up, is the easier choice.',
           'If you want the order itself to travel from the table to the kitchen, bar and waiter without being carried, tirumi is built for that. Ask us for a demo with your menu.',
         ],
       },
@@ -458,7 +458,7 @@ export const en: MoreCopy = {
       table: {
         caption: 'tirumi and Taplito',
         rows: [
-          { label: 'Market', us: 'Bosnia and Herzegovina first; demos online for Croatia and Serbia', them: 'Croatia' },
+          { label: 'Market', us: 'Bosnia and Herzegovina; demos online for Croatia and Serbia', them: 'Croatia' },
           { label: 'Ordering from the table', us: 'Yes', them: 'Yes' },
           { label: 'Guest pays on the phone', us: 'No, not switched on', them: 'Yes, per its site' },
           { label: 'Connection to the register', us: 'None today', them: 'Remaris, Teya, Palion; others on request' },
@@ -474,7 +474,7 @@ export const en: MoreCopy = {
           'Payment from the guest’s phone, per its site.',
           'A connection to the venue’s register (Remaris, Teya, Palion), so orders reach the till.',
           'A public price, a free first month and menu set-up done for you.',
-          'Croatian language and a Croatian team.',
+          'Croatian language and a Croatian company.',
         ],
       },
       weDiffer: {
@@ -498,7 +498,7 @@ export const en: MoreCopy = {
       faq: [
         { q: 'Does tirumi connect to Remaris like Taplito?', a: 'No. tirumi has no till connection today; Taplito says it connects to Remaris, Teya and Palion registers.' },
         { q: 'How much does Taplito cost?', a: 'Its site lists EUR 100 plus VAT a month, with the first month free (read 29 November 2026).' },
-        { q: 'Is tirumi available in Croatia?', a: 'Yes, with demos online or in Sarajevo; receipts in Croatia are still fiscalized by the venue’s own register.' },
+        { q: 'Is tirumi available in Croatia?', a: 'We give demos to Croatian venues online or in Sarajevo. The guest menu has no Croatian yet, and receipts in Croatia are fiscalized by the venue’s own register.' },
       ],
     },
 
@@ -556,7 +556,7 @@ export const en: MoreCopy = {
       choose: {
         h2: 'How to choose',
         paras: [
-          'This is not an either-or. A venue needs a certified till for the receipt; Remaris is one, RSS, Elsoft and others are others.',
+          'This is not an either-or. A venue needs a certified till for the receipt; Remaris is one, and your current till maker can tell you whether theirs is certified.',
           'Choose tirumi beside your till if the problem is ordering and the floor. Until a till connection exists, staff ring up each order on the till; we say so in every demo.',
         ],
       },

@@ -19,7 +19,7 @@ export const toolBs: ToolPage = {
     submit: 'Provjeri moju stranicu',
     checking: 'Provjeravam…',
     noJs: 'Za provjeru je potreban JavaScript u pregledniku. Uključite ga i ponovo učitajte stranicu, ili zakažite demo pa ćemo zajedno pogledati vašu stranicu.',
-    privacy: 'Ne tražimo ime ni e-mail. Rezultat čuvamo 24 sata da istu adresu ne provjeravamo dvaput; vašu IP adresu ne pohranjujemo.',
+    privacy: 'Ne tražimo ime ni e-mail. Rezultat koristimo 24 sata da istu adresu ne provjeravamo dvaput. Da ograničimo broj provjera po satu, čuvamo nečitljiv zapis (hash) vaše IP adrese koji se mijenja svaki dan.',
   },
   progress: {
     site: 'Čitam vašu stranicu, robots.txt i sitemap…',
@@ -75,17 +75,17 @@ export const toolBs: ToolPage = {
   },
   categories: {
     restaurant: { name: 'Podaci o restoranu za Google i AI', text: 'Mogu li Google i AI asistenti pročitati vašu adresu, radno vrijeme, telefon i meni?', guests: { good: 'Google i asistenti mogu gostima reći vašu adresu, radno vrijeme i meni.', mid: 'Asistenti znaju ponešto o vama, ali gostima mogu reći pogrešno radno vrijeme ili ne naći meni.', bad: 'Kad gosti pitaju Google ili asistenta za vas, dobiju malo ili ništa.' } },
-    speed: { name: 'Brzina na telefonu', text: 'Većina gostiju otvara vašu stranicu na telefonu, često preko mobilnih podataka.', guests: { good: 'Gosti na telefonu vide stranicu gotovo odmah.', mid: 'Gosti čekaju nekoliko sekundi; neki odustanu prije nego što vide meni.', bad: 'Mnogi gosti odu prije nego što se stranica uopće učita.' } },
+    speed: { name: 'Brzina na telefonu', text: 'Većina gostiju otvara vašu stranicu na telefonu, često preko mobilnih podataka.', guests: { good: 'Gosti na telefonu vide stranicu gotovo odmah.', mid: 'Gosti čekaju nekoliko sekundi; neki odustanu prije nego što vide meni.', bad: 'Gosti na telefonu mogu otići prije nego što se stranica učita.' } },
     google: { name: 'Osnove za Google', text: 'Oznake i datoteke koje pretraživači prvo čitaju.', guests: { good: 'Pretraživači razumiju stranicu i mogu je pravilno prikazati.', mid: 'Google može prikazati stranicu sa slabim naslovom ili tekstom.', bad: 'Gosti koji vas traže možda uopće neće naći ovu stranicu.' } },
     phones: { name: 'Telefoni', text: 'Staje li stranica na ekran i radi li za svakoga?', guests: { good: 'Stranica staje na ekran telefona i radi za svakoga.', mid: 'Nekim gostima je stranicu teško čitati ili dodirivati na telefonu.', bad: 'Na telefonu se stranica teško koristi.' } },
-    ai: { name: 'AI asistenti', text: 'Mogu li ChatGPT, Perplexity, Claude i pretraživači pročitati stranicu?', guests: { good: 'ChatGPT, Perplexity, Claude i pretraživači mogu pročitati stranicu.', mid: 'Neki AI asistenti mogu pročitati samo dio stranice.', bad: 'AI asistenti ne mogu pročitati stranicu, pa vas ne preporučuju.' } },
+    ai: { name: 'AI asistenti', text: 'Mogu li ChatGPT, Perplexity, Claude i pretraživači pročitati stranicu?', guests: { good: 'ChatGPT, Perplexity, Claude i pretraživači mogu pročitati stranicu.', mid: 'Neki AI asistenti mogu pročitati samo dio stranice.', bad: 'AI asistenti ne mogu pročitati stranicu, pa vas mogu izostaviti iz odgovora.' } },
     languages: { name: 'Jezici za turiste', text: 'Kaže li stranica na kojem je jeziku i nudi li druge?', guests: { good: 'Turisti dobiju stranicu na svom jeziku ili prijevod.', mid: 'Turistima se možda neće ponuditi prijevod.', bad: 'Turisti dobiju stranicu na jeziku koji možda ne razumiju.' } },
     security: { name: 'Sigurnost', text: 'Je li veza s vašom stranicom zaštićena?', guests: { good: 'Gosti vide katanac; veza je zaštićena.', mid: 'Dijelovi stranice nisu sigurni; neki preglednici upozore goste.', bad: 'Preglednici gostima kažu da vaša stranica „Nije sigurna“.' } },
   },
   checks: {
     'speed-score': {
       name: 'Ukupna brzina na telefonu',
-      why: 'Gost koji čeka sporu stranicu odustane i izabere lokal do vas.',
+      why: 'Neki gosti odustanu od spore stranice.',
       pass: 'Brzo: {value} od 100 u Googleovom testu za telefone.',
       improve: 'Prosječno: {value} od 100. Najčešći uzrok su velike fotografije: smanjite ih i sačuvajte kao WebP.',
       fail: 'Sporo: {value} od 100. Smanjite fotografije, uklonite slajdere i iskačuće prozore, a onoga ko je pravio stranicu pitajte za keširanje.',
@@ -253,7 +253,7 @@ export const toolBs: ToolPage = {
     },
     'ai-bots': {
       name: 'Otvorena za pretraživače i AI asistente',
-      why: 'Sve više gostiju pita ChatGPT, Perplexity ili Claude gdje da jedu; ako su njihovi roboti blokirani, vas nema u odgovoru.',
+      why: 'Neki gosti pitaju ChatGPT, Perplexity ili Claude gdje da jedu; ako su njihovi roboti blokirani, vas nema u odgovoru.',
       pass: 'robots.txt pušta Google, Bing i AI robote za pretragu da čitaju stranicu.',
       improve: 'robots.txt blokira neke robote za pretragu: {items}. Dozvolite ih ako nemate razlog za blokadu.',
       fail: 'robots.txt blokira: {items}. Tako vas nema u njihovoj pretrazi i odgovorima; dozvolite ih.',
@@ -314,12 +314,12 @@ export const toolBs: ToolPage = {
     contactHint: 'Uz poruku šaljemo i vaš rezultat, pa ništa ne morate objašnjavati.',
     send: 'Pošalji',
     sending: 'Šaljem…',
-    privacy: 'Ove podatke koristimo samo da vas kontaktiramo u vezi s vašom web stranicom.',
+    privacy: 'Ove podatke i rezultat provjere koristimo samo da vas kontaktiramo u vezi s vašom web stranicom. Pogledajte obavijest o privatnosti.',
     required: 'obavezno',
   },
   method: {
     h2: 'Kako ocjenjujemo',
-    intro: 'Provjeravamo jednu stranicu, adresu koju upišete, onako kako je vide Google i AI asistenti: HTML kakav stigne, robots.txt i sitemap stranice, te Google PageSpeed Insights na simuliranom telefonu.',
+    intro: 'Provjeravamo jednu stranicu, adresu koju upišete, onako kako je vide Google i AI asistenti: HTML kakav stigne, robots.txt i sitemap stranice, te Google PageSpeed Insights na simuliranom telefonu. Naš alat se predstavlja kao „tirumi-site-check“.',
     tableCaption: 'Bodovi po kategoriji, od 100',
     colCategory: 'Kategorija',
     colPoints: 'Bodovi',
@@ -334,7 +334,7 @@ export const toolBs: ToolPage = {
     grades: [
       { grade: 'A', range: '90–100', text: 'Gosti i pretraživači dobiju ono što im treba.' },
       { grade: 'B', range: '80–89', text: 'Dobro, uz nekoliko popravki koje se isplate.' },
-      { grade: 'C', range: '65–79', text: 'Radi, ali gubite goste na boljim stranicama.' },
+      { grade: 'C', range: '65–79', text: 'Radi, ali nekoliko popravki bi pomoglo gostima.' },
       { grade: 'D', range: '50–64', text: 'Nedostaje više osnovnih stvari.' },
       { grade: 'F', range: '0–49', text: 'Gosti i Google se teško snalaze.' },
     ],
@@ -358,12 +358,12 @@ export const toolBs: ToolPage = {
       a: 'Brzina zavisi od mreže i servera u tom trenutku. Kad Google ima dovoljno stvarnih posjetilaca vaše stranice u Chromeu, koristimo njihove podatke, koji su stabilniji od jednog testa.',
     },
     {
-      q: 'Mogu li provjeriti stranicu konkurencije?',
-      a: 'Možete, bilo koju javnu web stranicu. Provjera čita stranicu kao pretraživač i na njoj ništa ne mijenja.',
+      q: 'Mogu li provjeriti bilo koju stranicu?',
+      a: 'Možete, bilo koju javnu web stranicu. Provjera čita jednu stranicu kao pretraživač i ništa na njoj ne mijenja. Ocjena je trenutni snimak za vašu upotrebu, a ne sud o nečijem poslu.',
     },
     {
       q: 'Jesu li AI asistenti zaista važni za restoran?',
-      a: 'Sve više gostiju pita ChatGPT, Perplexity ili Claude gdje da jedu. Ti asistenti odgovaraju iz stranica koje mogu pročitati: vaša adresa, radno vrijeme i meni kao tekst, a ne sakriveni u fotografiji ili blokirani u robots.txt.',
+      a: 'Neki gosti pitaju ChatGPT, Perplexity ili Claude gdje da jedu. Ti asistenti odgovaraju iz stranica koje mogu pročitati: vaša adresa, radno vrijeme i meni kao tekst, a ne sakriveni u fotografiji ili blokirani u robots.txt.',
     },
   ],
   promo: {
