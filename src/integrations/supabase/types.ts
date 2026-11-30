@@ -5812,6 +5812,136 @@ export type Database = {
           },
         ]
       }
+      stock_count_lines: {
+        Row: {
+          count_id: string
+          counted_base: number | null
+          difference_base: number | null
+          difference_minor: number | null
+          expected_base: number | null
+          ingredient_id: string
+          sort_order: number
+          unit_cost_base: number | null
+          venue_id: string
+        }
+        Insert: {
+          count_id: string
+          counted_base?: number | null
+          difference_base?: number | null
+          difference_minor?: number | null
+          expected_base?: number | null
+          ingredient_id: string
+          sort_order?: number
+          unit_cost_base?: number | null
+          venue_id?: string
+        }
+        Update: {
+          count_id?: string
+          counted_base?: number | null
+          difference_base?: number | null
+          difference_minor?: number | null
+          expected_base?: number | null
+          ingredient_id?: string
+          sort_order?: number
+          unit_cost_base?: number | null
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_count_lines_count_id_fkey"
+            columns: ["count_id"]
+            isOneToOne: false
+            referencedRelation: "stock_counts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_count_lines_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "ingredients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_count_lines_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_counts: {
+        Row: {
+          business_day: string
+          cancelled_at: string | null
+          id: string
+          lines_counted: number | null
+          location_id: string | null
+          name: string | null
+          posted_at: string | null
+          posted_by: string | null
+          shortage_minor: number | null
+          started_at: string
+          started_by: string | null
+          status: string
+          surplus_minor: number | null
+          uncounted: string | null
+          updated_at: string
+          venue_id: string
+        }
+        Insert: {
+          business_day?: string
+          cancelled_at?: string | null
+          id?: string
+          lines_counted?: number | null
+          location_id?: string | null
+          name?: string | null
+          posted_at?: string | null
+          posted_by?: string | null
+          shortage_minor?: number | null
+          started_at?: string
+          started_by?: string | null
+          status?: string
+          surplus_minor?: number | null
+          uncounted?: string | null
+          updated_at?: string
+          venue_id?: string
+        }
+        Update: {
+          business_day?: string
+          cancelled_at?: string | null
+          id?: string
+          lines_counted?: number | null
+          location_id?: string | null
+          name?: string | null
+          posted_at?: string | null
+          posted_by?: string | null
+          shortage_minor?: number | null
+          started_at?: string
+          started_by?: string | null
+          status?: string
+          surplus_minor?: number | null
+          uncounted?: string | null
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_counts_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_counts_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stock_movements: {
         Row: {
           balance_base: number
@@ -5877,6 +6007,108 @@ export type Database = {
           },
           {
             foreignKeyName: "stock_movements_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_write_off_lines: {
+        Row: {
+          id: string
+          ingredient_id: string
+          quantity: number
+          quantity_base: number
+          sort_order: number
+          unit: string
+          value_minor: number
+          venue_id: string
+          write_off_id: string
+        }
+        Insert: {
+          id?: string
+          ingredient_id: string
+          quantity: number
+          quantity_base: number
+          sort_order?: number
+          unit: string
+          value_minor: number
+          venue_id?: string
+          write_off_id: string
+        }
+        Update: {
+          id?: string
+          ingredient_id?: string
+          quantity?: number
+          quantity_base?: number
+          sort_order?: number
+          unit?: string
+          value_minor?: number
+          venue_id?: string
+          write_off_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_write_off_lines_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "ingredients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_write_off_lines_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_write_off_lines_write_off_id_fkey"
+            columns: ["write_off_id"]
+            isOneToOne: false
+            referencedRelation: "stock_write_offs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_write_offs: {
+        Row: {
+          business_day: string
+          created_at: string
+          created_by: string | null
+          id: string
+          note: string | null
+          person_label: string | null
+          reason_code: string
+          total_minor: number
+          venue_id: string
+        }
+        Insert: {
+          business_day?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          person_label?: string | null
+          reason_code: string
+          total_minor?: number
+          venue_id?: string
+        }
+        Update: {
+          business_day?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          person_label?: string | null
+          reason_code?: string
+          total_minor?: number
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_write_offs_venue_id_fkey"
             columns: ["venue_id"]
             isOneToOne: false
             referencedRelation: "venues"
@@ -6835,6 +7067,10 @@ export type Database = {
         Args: { _format?: string; _from: string; _to: string }
         Returns: string
       }
+      admin_cancel_stock_count: {
+        Args: { _count_id: string; _idempotency_key: string }
+        Returns: Json
+      }
       admin_connectors_overview: { Args: never; Returns: Json }
       admin_crm_alerts: { Args: never; Returns: Json }
       admin_crm_campaign_report: {
@@ -6948,6 +7184,14 @@ export type Database = {
         Args: { _idempotency_key: string; _receipt_id: string }
         Returns: Json
       }
+      admin_post_stock_count: {
+        Args: {
+          _count_id: string
+          _idempotency_key: string
+          _uncounted: string
+        }
+        Returns: Json
+      }
       admin_publish_daily_menu: {
         Args: { _idempotency_key: string; _menu: Json }
         Returns: Json
@@ -6981,6 +7225,10 @@ export type Database = {
       }
       admin_save_connector: {
         Args: { _connector: Json; _idempotency_key: string }
+        Returns: Json
+      }
+      admin_save_count_lines: {
+        Args: { _count_id: string; _idempotency_key: string; _lines: Json }
         Returns: Json
       }
       admin_save_daily_menu: {
@@ -7045,6 +7293,15 @@ export type Database = {
       admin_set_waiter_pin: {
         Args: { _pin: string; _waiter_id: string }
         Returns: undefined
+      }
+      admin_start_stock_count: {
+        Args: { _idempotency_key: string; _location_id: string; _name: string }
+        Returns: Json
+      }
+      admin_stock_count: { Args: { _count_id: string }; Returns: Json }
+      admin_write_off: {
+        Args: { _idempotency_key: string; _write_off: Json }
+        Returns: Json
       }
       after_meal_moment: { Args: { _session_id: string }; Returns: boolean }
       analytics_event_allowed: { Args: { _event: string }; Returns: boolean }
@@ -8497,6 +8754,7 @@ export type Database = {
         Args: { _ingredients: string[] }
         Returns: number
       }
+      inv_count_json: { Args: { _count_id: string }; Returns: Json }
       inv_default_options: { Args: { _menu_item_id: string }; Returns: Json }
       inv_dishes_using: { Args: { _ingredients: string[] }; Returns: string[] }
       inv_ingredient_used_in: { Args: { _ingredient: string }; Returns: string }

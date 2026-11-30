@@ -426,7 +426,7 @@ $$;
  * cost_pct is the food cost as a share of the price WITHOUT VAT (the figure a restaurant compares with its target).
  */
 CREATE FUNCTION public.admin_recipes_overview() RETURNS jsonb
-    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
 DECLARE

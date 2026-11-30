@@ -21,7 +21,7 @@ beforeEach(async () => {
   await seedMenuTime(db);
   await db.exec(`
     TRUNCATE public.stock_movements, public.ingredients, public.inventory_suppliers, public.inventory_locations,
-             public.inventory_settings, public.modifier_groups RESTART IDENTITY CASCADE;
+             public.inventory_settings, public.modifier_groups, public.stock_write_offs, public.goods_receipts, public.stock_counts RESTART IDENTITY CASCADE;
     SELECT set_config('request.headers', '', false);`);
 });
 
@@ -935,5 +935,256 @@ describe('"sold out when an ingredient runs out" (off by default)', () => {
     expect((await saveSettings(MANAGER, { cost_basis: 'gross' })).data).toMatchObject({ cost_basis: 'gross', sold_out_on_ingredient: false });
     await db.exec('SET ROLE anon');
     try { await expect(db.query(`SELECT public.admin_save_inventory_settings('{}'::jsonb, 'anon-key-0030')`)).rejects.toThrow(/permission denied/); } finally { await db.exec('RESET ROLE'); }
+  });
+});
+
+// ================================================================ slice 5
+
+interface CountLine { ingredient_id: string; name: string; unit: string; location_name: string | null; expected: number; counted: number | null;
+  difference: number | null; difference_minor: number | null }
+interface Count { id: string; status: string; name: string | null; location_id: string | null; location_name: string | null; counted_lines: number; total_lines: number;
+  lines_counted: number | null; shortage_minor: number | null; surplus_minor: number | null; uncounted: string | null; lines: CountLine[]; replayed?: boolean }
+
+const startCount = (who: string | null, location: string | null, name: string | null = null, k = key()) =>
+  as<Count>(db, who, `SELECT public.admin_start_stock_count($1, $2, $3) AS r`, [location, name, k]);
+const saveCounted = (who: string | null, count: string, lines: { ingredient_id: string; counted: number | string | null; unit?: string }[], k = key()) =>
+  as<Count>(db, who, `SELECT public.admin_save_count_lines($1, $2::jsonb, $3) AS r`, [count, JSON.stringify(lines), k]);
+const postCount = (who: string | null, count: string, uncounted: string | null = null, k = key()) =>
+  as<Count>(db, who, `SELECT public.admin_post_stock_count($1, $2, $3) AS r`, [count, uncounted, k]);
+const cancelCount = (who: string | null, count: string, k = key()) =>
+  as<Count>(db, who, `SELECT public.admin_cancel_stock_count($1, $2) AS r`, [count, k]);
+const readCount = (who: string | null, count: string) => as<Count>(db, who, `SELECT public.admin_stock_count($1) AS r`, [count]);
+interface WriteOff { id: string; reason_code: string; note: string | null; person_label: string | null; total_minor: number; replayed?: boolean;
+  lines: { ingredient_id: string; name: string; quantity: number; unit: string; value_minor: number }[] }
+const writeOff = (who: string | null, doc: Record<string, unknown>, k = key()) =>
+  as<WriteOff>(db, who, `SELECT public.admin_write_off($1::jsonb, $2) AS r`, [JSON.stringify(doc), k]);
+
+/** A bar with a shelf order: two locations, four ingredients. */
+async function barAndKitchen() {
+  const bar = (await saveLocation(MANAGER, { name: 'Bar' })).data!.id;
+  const kitchen = (await saveLocation(MANAGER, { name: 'Kitchen' })).data!.id;
+  const coffee = await newIngredient('Coffee beans', 'kg', 3000, { location_id: bar, shelf_order: 2 });
+  const sugar = await newIngredient('Sugar', 'kg', 200, { location_id: bar, shelf_order: 1 });
+  const cola = await newIngredient('Cola 0.25', 'piece', 85, { location_id: bar, shelf_order: 3 });
+  const flour = await newIngredient('Flour', 'kg', 100, { location_id: kitchen });
+  await setStock(coffee, 5000, 3);
+  await setStock(sugar, 8000, 0.2);
+  await setStock(cola, 48, 85);
+  await setStock(flour, 20000, 0.1);
+  return { bar, kitchen, coffee, sugar, cola, flour };
+}
+
+describe('counts (popis)', () => {
+  it('starts a count of a location with its ingredients in shelf order, expected as the books say', async () => {
+    const m = await barAndKitchen();
+    const k = key();
+    const c = await startCount(MANAGER, m.bar, 'Monthly bar count', k);
+    expect(c.error).toBeNull();
+    expect(c.data).toMatchObject({ status: 'open', name: 'Monthly bar count', location_name: 'Bar', counted_lines: 0, total_lines: 3 });
+    expect(c.data!.lines.map((l) => [l.name, l.expected, l.counted, l.unit])).toEqual([['Sugar', 8, null, 'kg'], ['Coffee beans', 5, null, 'kg'], ['Cola 0.25', 48, null, 'piece']]);
+    expect((await startCount(MANAGER, m.bar, 'Monthly bar count', k)).data).toMatchObject({ id: c.data!.id, replayed: true });
+    expect((await startCount(MANAGER, m.bar, 'Another name', k)).error?.message).toBe('idempotency_conflict');
+    expect((await startCount(MANAGER, m.bar, 'Another')).error?.message).toMatch(/already an open count of Bar: finish it or cancel it first/);
+    const all = await startCount(MANAGER, null);
+    expect(all.data!.total_lines).toBe(4);
+    expect(all.data!.lines.map((l) => l.location_name)).toEqual(['Bar', 'Bar', 'Bar', 'Kitchen']);
+    expect((await startCount(MANAGER, null)).error?.message).toMatch(/already an open count of all locations/);
+    expect((await audits(db, 'stock_count.started'))).toHaveLength(2);
+  });
+
+  it('refuses a location that is not this restaurant\'s and a count with nothing in it', async () => {
+    const empty = (await saveLocation(MANAGER, { name: 'Cellar' })).data!.id;
+    const theirs = (await saveLocation(OTHER_MANAGER, { name: 'Their bar' })).data!.id;
+    expect((await startCount(MANAGER, empty)).error?.message).toMatch(/There is nothing to count: add ingredients to Cellar/);
+    expect((await startCount(MANAGER, theirs)).error?.message).toMatch(/Location not found/);
+    expect((await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM public.stock_counts`)).rows[0].n).toBe(0);
+  });
+
+  it('saves counted quantities as they are entered, in any unit of the same kind, and clears a line', async () => {
+    const m = await barAndKitchen();
+    const c = (await startCount(MANAGER, m.bar)).data!;
+    const saved = await saveCounted(MANAGER, c.id, [{ ingredient_id: m.coffee, counted: 4500, unit: 'g' }, { ingredient_id: m.sugar, counted: '7.5' }, { ingredient_id: m.cola, counted: 0 }]);
+    expect(saved.error).toBeNull();
+    expect(saved.data).toMatchObject({ counted_lines: 3, total_lines: 3 });
+    expect(saved.data!.lines.map((l) => [l.name, l.counted, l.difference, l.difference_minor])).toEqual([
+      ['Sugar', 7.5, -0.5, -100],           // 500 g short at 0.2 a gram
+      ['Coffee beans', 4.5, -0.5, -1500],   // 500 g short at 3 a gram
+      ['Cola 0.25', 0, -48, -4080],
+    ]);
+    const cleared = await saveCounted(MANAGER, c.id, [{ ingredient_id: m.cola, counted: null }]);
+    expect(cleared.data).toMatchObject({ counted_lines: 2 });
+    expect(cleared.data!.lines.find((l) => l.name === 'Cola 0.25')).toMatchObject({ counted: null, difference: null });
+    expect((await saveCounted(MANAGER, c.id, [{ ingredient_id: m.flour, counted: 1 }])).error?.message).toMatch(/not in this count/);
+    expect((await saveCounted(MANAGER, c.id, [{ ingredient_id: m.coffee, counted: -1 }])).error?.message).toMatch(/Coffee beans: a count cannot be below zero/);
+    expect((await saveCounted(MANAGER, c.id, [{ ingredient_id: m.coffee, counted: 1, unit: 'l' }])).error?.message).toMatch(/Cannot use l/);
+    expect((await saveCounted(MANAGER, c.id, 'x' as never)).error?.message).toMatch(/counted lines as a list/);
+    expect(num((await ingredient(m.coffee)).on_hand)).toBe(5000);       // nothing moves until it is posted
+  });
+
+  it('posts: stock becomes what was counted, the differences are valued at the average cost, with a stock card row each', async () => {
+    const m = await barAndKitchen();
+    const c = (await startCount(MANAGER, m.bar, 'Bar count')).data!;
+    await saveCounted(MANAGER, c.id, [
+      { ingredient_id: m.coffee, counted: 4.5, unit: 'kg' },       // 500 g short = 1500
+      { ingredient_id: m.sugar, counted: 8.25, unit: 'kg' },       // 250 g over = 50
+      { ingredient_id: m.cola, counted: 48 },                      // as expected
+    ]);
+    const k = key();
+    const posted = await postCount(MANAGER, c.id, null, k);
+    expect(posted.error).toBeNull();
+    expect(posted.data).toMatchObject({ status: 'posted', lines_counted: 3, shortage_minor: 1500, surplus_minor: 50, uncounted: 'skip' });
+    expect(posted.data!.lines.map((l) => [l.name, l.expected, l.counted, l.difference, l.difference_minor])).toEqual([
+      ['Sugar', 8, 8.25, 0.25, 50], ['Coffee beans', 5, 4.5, -0.5, -1500], ['Cola 0.25', 48, 48, 0, 0],
+    ]);
+    expect([await onHand(m.coffee), await onHand(m.sugar), await onHand(m.cola)]).toEqual([4500, 8250, 48]);
+    expect(await card(m.coffee)).toEqual([{ kind: 'count', q: '-500.0000', value: '-1500', balance: '4500.0000', note: 'Bar count', reason_code: null }]);
+    expect(await card(m.cola)).toEqual([]);                                        // no difference, no movement
+    expect((await db.query<{ p: number }>(`SELECT count_period AS p FROM public.ingredients WHERE id = $1`, [m.cola])).rows[0].p).toBe(1);   // but a new count period
+    expect((await db.query<{ p: number }>(`SELECT count_period AS p FROM public.ingredients WHERE id = $1`, [m.flour])).rows[0].p).toBe(0);  // another location: untouched
+
+    const audit = await audits(db, 'stock_count.posted');
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({ entity_id: c.id, correlation_id: k, actor_user_id: MANAGER, venue_id: VENUE });
+    expect(audit[0].after_state).toMatchObject({ lines_counted: 3, shortage_minor: 1500, surplus_minor: 50 });
+    expect((await postCount(MANAGER, c.id, null, k)).data).toMatchObject({ id: c.id, replayed: true });
+    expect((await postCount(MANAGER, c.id)).error?.message).toMatch(/already posted/);
+    expect((await cancelCount(MANAGER, c.id)).error?.message).toMatch(/already posted/);
+    expect((await saveCounted(MANAGER, c.id, [{ ingredient_id: m.coffee, counted: 1 }])).error?.message).toMatch(/This count is posted/);
+    // Never edited, even by a direct write.
+    await expect(db.query(`UPDATE public.stock_count_lines SET counted_base = 1 WHERE count_id = $1`, [c.id])).rejects.toThrow(/never edited/);
+    await expect(db.query(`UPDATE public.stock_counts SET name = 'x' WHERE id = $1`, [c.id])).rejects.toThrow(/never edited/);
+    expect(await onHand(m.coffee)).toBe(4500);
+    // The room is free for the next count.
+    expect((await startCount(MANAGER, m.bar)).error).toBeNull();
+  });
+
+  it('takes the books as they are when it is posted: a sale made while counting is not mistaken for a shortage', async () => {
+    const { beef } = await burgerStock(5000, 20);
+    const c = (await startCount(MANAGER, null)).data!;
+    await saveCounted(MANAGER, c.id, [{ ingredient_id: beef, counted: 5000, unit: 'g' }]);        // counted before the sale
+    await place([{ menu_item_id: BURGER, quantity: 2 }]);                                       // 300 g go out
+    expect(await onHand(beef)).toBe(4700);
+    const live = await readCount(MANAGER, c.id);
+    expect(live.data!.lines.find((l) => l.name === 'Beef')).toMatchObject({ expected: 4.7, counted: 5, difference: 0.3 });
+    const posted = await postCount(MANAGER, c.id);
+    expect(posted.data!.lines.find((l) => l.name === 'Beef')).toMatchObject({ expected: 4.7, counted: 5, difference: 0.3 });    // 5 kg were on the shelf: a surplus of the 300 g
+    expect(await onHand(beef)).toBe(5000);
+  });
+
+  it('leaves what was not counted alone, or counts it as none when asked, and refuses to post an empty count', async () => {
+    const m = await barAndKitchen();
+    const first = (await startCount(MANAGER, m.bar)).data!;
+    expect((await postCount(MANAGER, first.id)).error?.message).toMatch(/Nothing has been counted yet/);
+    await saveCounted(MANAGER, first.id, [{ ingredient_id: m.coffee, counted: 5, unit: 'kg' }]);
+    expect((await postCount(MANAGER, first.id, 'everything')).error?.message).toMatch(/Leave what was not counted alone/);
+    const skipped = await postCount(MANAGER, first.id, 'skip');
+    expect(skipped.data).toMatchObject({ lines_counted: 1, shortage_minor: 0, surplus_minor: 0 });
+    expect([await onHand(m.sugar), await onHand(m.cola)]).toEqual([8000, 48]);
+
+    const second = (await startCount(MANAGER, m.bar)).data!;
+    await saveCounted(MANAGER, second.id, [{ ingredient_id: m.coffee, counted: 5, unit: 'kg' }]);
+    const zeroed = await postCount(MANAGER, second.id, 'zero');
+    expect(zeroed.data).toMatchObject({ lines_counted: 3, uncounted: 'zero', shortage_minor: 1600 + 4080 });     // sugar 8 kg x 0.2 = 1600, cola 48 x 85 = 4080
+    expect([await onHand(m.sugar), await onHand(m.cola)]).toEqual([0, 0]);
+  });
+
+  it('gives nothing back into a count that has been replaced: a sale before the count, cancelled after it', async () => {
+    const { beef } = await burgerStock(5000, 20);
+    const placed = await place([{ menu_item_id: BURGER }]);              // 150 g out: 4850
+    const c = (await startCount(MANAGER, null)).data!;
+    await saveCounted(MANAGER, c.id, [{ ingredient_id: beef, counted: 4850, unit: 'g' }]);
+    await postCount(MANAGER, c.id);
+    await cancel(WAITER, placed.data!.order_id);
+    expect(await onHand(beef)).toBe(4850);
+  });
+
+  it('cancels an open count and changes nothing', async () => {
+    const m = await barAndKitchen();
+    const c = (await startCount(MANAGER, m.bar)).data!;
+    await saveCounted(MANAGER, c.id, [{ ingredient_id: m.coffee, counted: 1, unit: 'kg' }]);
+    const k = key();
+    expect((await cancelCount(MANAGER, c.id, k)).data).toMatchObject({ status: 'cancelled' });
+    expect((await cancelCount(MANAGER, c.id, k)).data).toMatchObject({ replayed: true });
+    expect((await postCount(MANAGER, c.id)).error?.message).toMatch(/already cancelled/);
+    expect(await onHand(m.coffee)).toBe(5000);
+    expect(await audits(db, 'stock_count.cancelled')).toHaveLength(1);
+  });
+
+  it('is for this restaurant\'s managers only', async () => {
+    const m = await barAndKitchen();
+    expect((await startCount(WAITER, m.bar)).error?.message).toMatch(/Only a manager of this restaurant/);
+    expect((await startCount(null, m.bar)).error?.message).toMatch(/Sign in first/);
+    expect((await startCount(OTHER_MANAGER, m.bar)).error?.message).toMatch(/Location not found/);
+    const c = (await startCount(MANAGER, m.bar)).data!;
+    for (const who of [WAITER, OTHER_MANAGER]) {
+      expect((await saveCounted(who, c.id, [])).error?.message, who).toMatch(/Only a manager|Count not found/);
+      expect((await postCount(who, c.id)).error?.message, who).toMatch(/Only a manager|Count not found/);
+      expect((await cancelCount(who, c.id)).error?.message, who).toMatch(/Only a manager|Count not found/);
+      expect((await readCount(who, c.id)).error?.message, who).toMatch(/Only a manager|Count not found/);
+    }
+    for (const sql of [`SELECT public.admin_start_stock_count(NULL, NULL, 'anon-key-0040')`, `SELECT public.admin_save_count_lines(gen_random_uuid(), '[]'::jsonb, 'anon-key-0041')`,
+                       `SELECT public.admin_post_stock_count(gen_random_uuid(), NULL, 'anon-key-0042')`, `SELECT public.admin_cancel_stock_count(gen_random_uuid(), 'anon-key-0043')`,
+                       `SELECT public.admin_stock_count(gen_random_uuid())`, `SELECT * FROM public.stock_counts`, `SELECT * FROM public.stock_write_offs`]) {
+      await db.exec('SET ROLE anon');
+      try { await expect(db.query(sql)).rejects.toThrow(/permission denied/); } finally { await db.exec('RESET ROLE'); }
+    }
+  });
+});
+
+describe('write-offs (otpis)', () => {
+  it('takes stock out for a reason, valued at the average cost, with who and why on the stock card and an audit row', async () => {
+    const m = await barAndKitchen();
+    const k = key();
+    const w = await writeOff(MANAGER, { reason_code: 'staff_drink', person: 'Marko', note: 'End of shift', lines: [
+      { ingredient_id: m.cola, quantity: 2, unit: 'piece' }, { ingredient_id: m.coffee, quantity: 18, unit: 'g' }] }, k);
+    expect(w.error).toBeNull();
+    expect(w.data).toMatchObject({ reason_code: 'staff_drink', person_label: 'Marko', note: 'End of shift', total_minor: 2 * 85 + 54 });
+    expect(w.data!.lines.map((l) => [l.name, l.quantity, l.unit, l.value_minor])).toEqual([['Cola 0.25', 2, 'piece', 170], ['Coffee beans', 18, 'g', 54]]);
+    expect([await onHand(m.cola), await onHand(m.coffee)]).toEqual([46, 4982]);
+    expect(await card(m.cola)).toEqual([{ kind: 'write_off', q: '-2.0000', value: '-170', balance: '46.0000', note: 'End of shift', reason_code: 'staff_drink' }]);
+    expect((await db.query<{ person_label: string; created_by: string }>(`SELECT person_label, created_by FROM public.stock_movements WHERE ingredient_id = $1`, [m.cola])).rows[0])
+      .toEqual({ person_label: 'Marko', created_by: MANAGER });
+    const audit = await audits(db, 'stock.written_off');
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({ entity_id: w.data!.id, correlation_id: k, actor_user_id: MANAGER });
+    expect(audit[0].after_state).toMatchObject({ reason_code: 'staff_drink', total_minor: 224 });
+    expect((await writeOff(MANAGER, { reason_code: 'staff_drink', person: 'Marko', note: 'End of shift', lines: [
+      { ingredient_id: m.cola, quantity: 2, unit: 'piece' }, { ingredient_id: m.coffee, quantity: 18, unit: 'g' }] }, k)).data).toMatchObject({ id: w.data!.id, replayed: true });
+    expect((await writeOff(MANAGER, { reason_code: 'breakage', lines: [{ ingredient_id: m.cola, quantity: 1, unit: 'piece' }] }, k)).error?.message).toBe('idempotency_conflict');
+    expect([await onHand(m.cola)]).toEqual([46]);
+    await expect(db.query(`UPDATE public.stock_write_offs SET note = 'x'`)).rejects.toThrow(/never edited/);
+    await expect(db.query(`UPDATE public.stock_write_off_lines SET quantity = 9`)).rejects.toThrow(/never edited/);
+  });
+
+  it('can take stock below zero, and asks for what it needs: a reason, a note for "other", who for a staff drink', async () => {
+    const m = await barAndKitchen();
+    const line = { ingredient_id: m.cola, quantity: 1, unit: 'piece' };
+    const bad = async (doc: Record<string, unknown>) => (await writeOff(MANAGER, { lines: [line], ...doc })).error?.message;
+    expect(await bad({ reason_code: undefined })).toMatch(/Say why: breakage, spoilage/);
+    expect(await bad({ reason_code: 'theft' })).toMatch(/Say why/);
+    expect(await bad({ reason_code: 'other' })).toMatch(/Write a note for what is written off as other/);
+    expect(await bad({ reason_code: 'staff_meal' })).toMatch(/Say who had it/);
+    expect(await bad({ reason_code: 'breakage', lines: [] })).toMatch(/Add what is written off/);
+    expect(await bad({ reason_code: 'breakage', lines: [{ ...line, quantity: 0 }] })).toMatch(/Cola 0.25: the quantity must be more than zero/);
+    expect(await bad({ reason_code: 'breakage', lines: [line, line] })).toMatch(/Cola 0.25: it is here twice/);
+    expect(await bad({ reason_code: 'breakage', lines: [{ ...line, unit: 'kg' }] })).toMatch(/Cannot use kg for an ingredient counted in piece/);
+    expect(await bad({ reason_code: 'breakage', lines: [{ ...line, ingredient_id: 'a1000000-0000-4000-8000-0000000000ee' }] })).toMatch(/Line 1: pick an ingredient from your list/);
+    expect((await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM public.stock_write_offs`)).rows[0].n).toBe(0);
+    expect(await onHand(m.cola)).toBe(48);
+    const over = await writeOff(MANAGER, { reason_code: 'other', note: 'Fridge failed overnight', lines: [{ ...line, quantity: 60 }] });
+    expect(over.error).toBeNull();
+    expect(await onHand(m.cola)).toBe(-12);
+    expect(over.data!.person_label).toBeNull();
+  });
+
+  it('is for this restaurant\'s managers only', async () => {
+    const m = await barAndKitchen();
+    const doc = { reason_code: 'breakage', lines: [{ ingredient_id: m.cola, quantity: 1, unit: 'piece' }] };
+    expect((await writeOff(WAITER, doc)).error?.message).toMatch(/Only a manager of this restaurant/);
+    expect((await writeOff(null, doc)).error?.message).toMatch(/Sign in first/);
+    expect((await writeOff(OTHER_MANAGER, doc)).error?.message).toMatch(/Line 1: pick an ingredient from your list/);
+    await db.exec('SET ROLE anon');
+    try { await expect(db.query(`SELECT public.admin_write_off('{}'::jsonb, 'anon-key-0050')`)).rejects.toThrow(/permission denied/); } finally { await db.exec('RESET ROLE'); }
+    expect(await onHand(m.cola)).toBe(48);
   });
 });
