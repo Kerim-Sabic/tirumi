@@ -460,7 +460,7 @@ const KitchenOrderCard = React.forwardRef<HTMLDivElement, Props>(({
 
         {/* Everything else about the ticket, one quiet line under the table:
             useful, never competing with the dishes. */}
-        <div className="mt-1 flex items-start justify-between gap-3 text-xs md:text-[13px] font-sans text-muted-foreground">
+        <div className="mt-1 flex items-start justify-between gap-3 text-sm md:text-[15px] font-sans text-muted-foreground">
           <div className="flex items-center gap-x-2.5 gap-y-0.5 flex-wrap min-w-0">
             {order.section_name && (
               <span className="inline-flex items-center gap-1.5">
@@ -478,7 +478,7 @@ const KitchenOrderCard = React.forwardRef<HTMLDivElement, Props>(({
                 <CupSoda className="w-3 h-3" aria-hidden /> + bar
               </span>
             )}
-            <PaymentBadge method={order.payment_method} status={order.payment_status} className="bg-transparent px-0 py-0 text-xs md:text-[13px]" />
+            <PaymentBadge method={order.payment_method} status={order.payment_status} className="bg-transparent px-0 py-0 text-sm md:text-[15px]" />
           </div>
           <span className="shrink-0 tabular-nums">
             {STAGE_LABEL[order.status] ?? orderStatusLabel(order.status)} {formatMinutes(stageMs)} · {formatClock(kitchenStart(order))}
