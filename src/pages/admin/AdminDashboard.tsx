@@ -95,6 +95,8 @@ const SetupChecklist = ({ counts, onDismiss }: { counts: SetupCounts; onDismiss:
 import type { Database } from '@/integrations/supabase/types';
 import { businessDayISO, businessDayRange, onlySales, summarise, timeToAccept, timeToReady, timeToServe, openAgeMinutes } from '@/lib/reporting';
 import { Slot } from '@/components/slots';
+import { useSetupGuideActive } from '@/features/onboarding/guide';
+import SetupCard from '@/features/onboarding/SetupCard';
 import { venueBySlug } from '@/lib/venues';
 
 type OrderStatus = Database['public']['Enums']['order_status'];
@@ -314,6 +316,8 @@ const AdminDashboard = () => {
     })();
   }, [dismissed]);
 
+  // While the restaurant is not live, the "Get ready to open" guide (src/features/onboarding) is the setup card: this older one gives way.
+  const newGuide = useSetupGuideActive();
   const setupComplete = !!setup && setup.tables > 0 && setup.sections > 0 && setup.menuItems > 0 && setup.waiters > 0 && setup.assignments > 0;
 
   const timingRows = [
@@ -336,7 +340,9 @@ const AdminDashboard = () => {
         </p>
       </motion.div>
 
-      {setup && !dismissed && !setupComplete && (
+      <SetupCard venueId={venueBySlug(venue ?? undefined)?.dbId ?? null} venueSlug={venue} />
+
+      {setup && !dismissed && !setupComplete && !newGuide && (
         <SetupChecklist
           counts={setup}
           onDismiss={() => { if (!venue) return; dismissSetup(venue); setDismissedNow((list) => [...list, venue]); }}
