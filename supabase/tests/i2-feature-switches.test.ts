@@ -183,7 +183,7 @@ describe('admin_get_features', () => {
   });
 
   it('says what a feature needs first, and whether it is in use', async () => {
-    expect(await row('stock_86')).toMatchObject({ needs: ['stock_count'], in_use: false, usage: { counted: 0, at_zero: 0 } });
+    expect(await row('stock_86')).toMatchObject({ needs: ['stock_count'], in_use: false, usage: { counted: 0, at_zero: 0, held_off: 0 } });
     expect(await row('dayparts')).toMatchObject({ needs: ['menu_time'], in_use: false });
     expect((await row('crm.whatsapp'))!.needs).toEqual(['guest_list', 'whatsapp_number', 'live_sender']);
     expect((await row('crm.email'))!.needs).toEqual(['guest_list', 'live_sender']);
@@ -192,7 +192,7 @@ describe('admin_get_features', () => {
     expect((await row('connector.pos_api'))!.needs).toEqual(['connection']);
 
     await db.exec(`INSERT INTO public.menu_item_stock(menu_item_id, venue_id, remaining) VALUES ('${CAKE}', '${VENUE}', 0)`);
-    expect(await row('stock_86')).toMatchObject({ needs: [], in_use: false, usage: { counted: 1, at_zero: 1 } });
+    expect(await row('stock_86')).toMatchObject({ needs: [], in_use: false, usage: { counted: 1, at_zero: 1, held_off: 0 } });
     await setFeature(MANAGER, 'stock_86', true);
     expect(await row('stock_86')).toMatchObject({ enabled: true, in_use: true });
 

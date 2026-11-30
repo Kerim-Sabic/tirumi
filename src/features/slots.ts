@@ -5,3 +5,4 @@ import './crm/slots';
 import './menu-time/slots';
 import './till/slots';
 import './connectors/slots';
+import './venue-features/slots';

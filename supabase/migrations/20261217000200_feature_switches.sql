@@ -86,6 +86,7 @@ DECLARE
   v_note text;
   n integer;
   m integer;
+  k integer;
 BEGIN
   SELECT * INTO v_row FROM public.venue_features WHERE venue_id = _venue AND feature = _feature;
 
@@ -99,10 +100,12 @@ BEGIN
     IF n = 0 THEN v_needs := v_needs || 'menu_time'::text; END IF;
     v_in_use := v_on AND m > 0;
   ELSIF _feature = 'stock_86' THEN
-    SELECT count(*), count(*) FILTER (WHERE s.remaining <= 0) INTO n, m
+    -- held_off: dishes the count itself sold out; they stay sold out when counting is switched off.
+    SELECT count(*), count(*) FILTER (WHERE s.remaining <= 0), count(*) FILTER (WHERE s.closed_by_stock AND NOT mi.is_available)
+      INTO n, m, k
       FROM public.menu_item_stock s JOIN public.menu_items mi ON mi.id = s.menu_item_id AND mi.deleted_at IS NULL
      WHERE s.venue_id = _venue AND s.remaining IS NOT NULL;
-    v_usage := jsonb_build_object('counted', n, 'at_zero', m);
+    v_usage := jsonb_build_object('counted', n, 'at_zero', m, 'held_off', k);
     IF n = 0 THEN v_needs := v_needs || 'stock_count'::text; END IF;
     v_in_use := v_on AND n > 0;
   ELSIF _feature = 'waiter_ordering' THEN

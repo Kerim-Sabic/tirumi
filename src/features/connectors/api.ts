@@ -7,6 +7,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import type { FiscalAdapterId, FiscalJurisdiction } from '@/contracts/fiscal';
 import { newIdempotencyKey } from '@/contracts/idempotency';
+import { refreshFeatureReaders, setFeature } from '@/features/venue-features/api';
 
 const call = async <T>(fn: string, args: Record<string, unknown> = {}): Promise<T> => {
   const { data, error } = await supabase.rpc(fn as never, args as never);
@@ -103,13 +104,14 @@ export function useConnectorActions(venueId: string | null) {
       });
       await refresh();
     },
-    /** The open POS API is a product feature a manager may switch (fiscal flags are not). */
-    async setPosApi(enabled: boolean) {
+    /**
+     * The open POS API is a product feature a manager may switch (fiscal flags are not), through the
+     * same audited call as Setup → Features (admin_set_feature): one key per tap.
+     */
+    async setPosApi(enabled: boolean, key = newIdempotencyKey()) {
       if (!venueId) return;
-      const { error } = await supabase.from('venue_features' as never)
-        .upsert({ venue_id: venueId, feature: 'connector.pos_api', enabled } as never, { onConflict: 'venue_id,feature' } as never);
-      if (error) throw new Error(error.message);
-      await refresh();
+      await setFeature('connector.pos_api', enabled, key);
+      await refreshFeatureReaders(qc);
     },
   };
 }

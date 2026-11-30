@@ -4,10 +4,14 @@
  * one react-query cache entry, so a view makes one call however many cards
  * ask.
  *
- * Fresh without hammering the server: read again when the guest comes back
- * to the tab (if older than 30 s), every minute while the page is visible,
- * and just after the next moment the menu changes on its own (a daypart
- * starting, a "sold out until" passing): nextRefreshDelay(). The clock the
+ * Fresh without hammering the server: read again within a second or two of
+ * staff changing what can be ordered (the restaurant's live signal,
+ * menu-time-signal.ts: a dish sold out in the kitchen, a count at 0, a menu
+ * time switched), when the guest comes back to the tab (if older than 30 s),
+ * every minute while the page is visible, and just after the next moment the
+ * menu changes on its own (a daypart starting, a "sold out until" passing):
+ * nextRefreshDelay(). The timed reads are the fallback where the live feed
+ * does not reach (no connection, another restaurant on the project). The clock the
  * labels are judged at moves at that moment too, so "Available from 11:30"
  * becomes an Add button at 11:30 without a reload, even before the answer
  * is back.
@@ -16,13 +20,21 @@
  * and every dish is judged by its own row, as before.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLanguageStore } from '@/lib/i18n';
 import { useVenue } from '@/hooks/useVenue';
 import type { OrderableItem } from '@/lib/availability';
 import { fetchMenuTime, MENU_TIME_KEYS } from './api';
 import { itemStateMap, type ItemTimeState, type MenuTimeState } from './model';
 import { dishTime, menuTimeZone, nextRefreshDelay, type DishTime, type OutOfDaypart } from './guest';
+import { useMenuTimeSignal } from './menu-time-signal';
+
+/**
+ * The category page's dish rows (src/pages/CategoryPage.tsx): read again on a
+ * signal too, so a dish brought back on stops showing the "sold out" its
+ * cached row still says.
+ */
+export const GUEST_DISH_ROWS_KEY = ['menu_items_all'] as const;
 
 /** The query options of the guest read (exported for tests). */
 export const guestMenuTimeQuery = {
@@ -47,6 +59,14 @@ export interface GuestMenuTime {
 export function useGuestMenuTime(enabled = true): GuestMenuTime {
   const { data } = useQuery({ ...guestMenuTimeQuery, enabled });
   const state = data ?? null;
+
+  // Staff changed what can be ordered: read again now. Every card on the page shares one read.
+  const queryClient = useQueryClient();
+  const onSignal = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: MENU_TIME_KEYS.guest() }, { cancelRefetch: false });
+    void queryClient.invalidateQueries({ queryKey: GUEST_DISH_ROWS_KEY }, { cancelRefetch: false });
+  }, [queryClient]);
+  useMenuTimeSignal(enabled ? state?.venue_id : null, onSignal);
   const locale = useLanguageStore((s) => s.locale);
   const outOfDaypart: OutOfDaypart = useVenue().outOfDaypart ?? 'show';
 

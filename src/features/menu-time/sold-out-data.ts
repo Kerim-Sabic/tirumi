@@ -24,6 +24,8 @@ import {
 
 /** What the sheet needs for every dish, and what the menu says about the restaurant right now. */
 export interface SoldOutBoard {
+  /** The restaurant (from guest_get_menu_time), for its live signal; null on a database without D. */
+  venueId: string | null;
   dishes: DishInput[];
   /** The restaurant counts portions (stock_86). */
   stockOn: boolean;
@@ -38,7 +40,11 @@ export interface SoldOutBoard {
 
 export const SOLD_OUT_BOARD_KEY = [...MENU_TIME_KEYS.all, 'sold-out-board'] as const;
 
-/** Refetch cadence while the sheet is open: menu_items is not on the realtime feed, so this is how another device's 86 arrives. */
+/**
+ * Refetch cadence while the sheet is open. Another device's 86 arrives within
+ * a second or two through the restaurant's live signal (menu-time-signal.ts);
+ * this is the fallback when the live feed does not reach the sheet.
+ */
 export const SOLD_OUT_REFRESH_MS = 30_000;
 
 /** Waits before a retry of a dropped connection (the key stays the same). */
@@ -86,6 +92,7 @@ export async function fetchSoldOutBoard(): Promise<SoldOutBoard> {
     if (item.reason === 'daypart') hours[item.menu_item_id] = item.available_from;
   }
   return {
+    venueId: time?.venue_id ?? null,
     dishes,
     stockOn: time?.stock_enabled ?? true,
     dailyMenu: (time?.daily_menu?.entries ?? []).map((e) => e.menu_item_id),
