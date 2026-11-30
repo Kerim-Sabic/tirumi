@@ -124,3 +124,31 @@ test('the Netlify handlers never enable the private-address switch', () => {
     assert.ok(!/resolver\s*:/.test(src), f);
   }
 });
+
+test('the visitor key uses a random salt kept for one day, not a guessable hash of the IP', async () => {
+  const t = deps();
+  await handleCheck('site', 'example.com', '1.2.3.4', t.d);
+  const keys = await t.store.list('rl/');
+  assert.equal(keys.length, 1);
+  // Without the day salt, hashing every IPv4 address would find the visitor; with it, it does not match.
+  assert.ok(!keys[0].includes(ipKey('1.2.3.4', new Date('2026-11-29T10:15:00Z'), '')));
+  assert.equal((await t.store.list('salt/')).length, 1);
+});
+
+test('retention: counters and salts go after 2 days, cached reports after 30 days, once a day', async () => {
+  const t = deps();
+  await handleCheck('site', 'old.test', '1.2.3.4', t.d);
+  await handleCheck('speed', 'old.test', '1.2.3.4', t.d);
+  t.setClock('2026-12-02T12:00:00Z');
+  await handleCheck('site', 'new.test', '5.6.7.8', t.d);
+  // 3 days later: the 29 Nov counters, caps and salt are gone; both reports are still kept.
+  assert.equal((await t.store.list('rl/')).length, 1);
+  assert.deepEqual(await t.store.list('cap/'), ['cap/site/2026-12-02']);
+  assert.deepEqual(await t.store.list('salt/'), ['salt/2026-12-02']);
+  assert.equal((await t.store.list('cache/')).length, 3);
+  t.setClock('2026-12-30T12:00:00Z');
+  await handleCheck('site', 'later.test', '5.6.7.8', t.d);
+  // 31 days after the first check: its two reports are deleted; newer ones stay.
+  const cache = await t.store.list('cache/');
+  assert.equal(cache.length, 2);
+});
