@@ -16,6 +16,7 @@ import { TIME_ZONE } from '@/lib/pack-locale';
 import { cn } from '@/lib/utils';
 import { useDayparts, useMenuTime, useSaveDaypart } from './api';
 import { useMenuDishes } from './admin-data';
+import { SwitchOnButton } from '@/features/venue-features/SwitchOnButton';
 import {
   alwaysOnCount, daypartOnNow, daysLabel, draftFromDaypart, draftToForm, errorText, hoursLabel, startsLabel, untilLabel,
 } from './admin-model';
@@ -76,8 +77,9 @@ export default function DaypartsPage() {
       </AdminPageHeader>
 
       {featureOff && (
-        <AdminCard className="mb-6 border-accent/40 bg-accent/5 px-5 py-4 text-sm font-sans">
-          Menu times are switched off for this restaurant, so they limit no dish yet. You can set them up here; they take effect once they are switched on.
+        <AdminCard className="mb-6 flex flex-col gap-3 border-accent/40 bg-accent/5 px-5 py-4 text-sm font-sans sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <p className="min-w-0">Menu times are switched off for this restaurant, so they limit no dish yet. You can set them up here; they take effect once they are switched on.</p>
+          <SwitchOnButton feature="dayparts" />
         </AdminCard>
       )}
 

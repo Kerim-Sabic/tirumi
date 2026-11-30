@@ -145,7 +145,7 @@ const AdminReports = () => {
   const attention: { key: string; icon: React.ElementType; tone: 'warn' | 'danger' | 'quiet'; text: React.ReactNode }[] = [];
   if (s.unfiscalized > 0) attention.push({
     key: 'fiscal', icon: AlertTriangle, tone: 'warn',
-    text: <><strong className="font-semibold tabular-nums">{s.unfiscalized}</strong> order{s.unfiscalized === 1 ? '' : 's'} not yet marked fiscalized. Ring them into the POS, then mark them under <Link to="/admin/orders" className="font-medium underline underline-offset-2 hover:text-foreground print:no-underline">Orders</Link>.</>,
+    text: <><strong className="font-semibold tabular-nums">{s.unfiscalized}</strong> order{s.unfiscalized === 1 ? ' has' : 's have'} no fiscal receipt noted yet. Check each was rung up on the fiscal device when it was paid, then note it under <Link to="/admin/orders" className="font-medium underline underline-offset-2 hover:text-foreground print:no-underline">Orders</Link>.</>,
   });
   if (recon) {
     if (recon.outstanding > 0) attention.push({
@@ -284,7 +284,7 @@ const AdminReports = () => {
                     <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary/10 text-primary" aria-hidden>
                       <Check className="h-3.5 w-3.5" />
                     </span>
-                    <span>All orders fiscalized.{attention.length === 0 && ' Nothing owed, nothing stuck.'}</span>
+                    <span>Every order has its fiscal receipt noted.{attention.length === 0 && ' Nothing owed, nothing stuck.'}</span>
                   </p>
                 )}
               </AdminCard>

@@ -5,6 +5,7 @@
  * admin-model.test.ts. The shapes and the clock come from model.ts.
  */
 import { newIdempotencyKey } from '@/contracts/idempotency';
+import { stripCurrencyLabel } from '@/lib/price-input';
 import {
   WEEKDAYS, daypartCurrentEnd, daypartShape, fromLabelData, localParts, validateDaypartForm, zonedToUtc,
   type Daypart, type DailyMenuInput, type DaypartForm, type DaypartFormField, type ResetPolicy, type Weekday,
@@ -223,8 +224,16 @@ export interface DailyMenuDraft {
   note: string;
   note_bs: string;
   note_ar: string;
-  /** The dishes in order; a price kept from before travels with its dish (this editor sets none). */
-  entries: { menu_item_id: string; price_override_minor: number | null }[];
+  /** The dishes in order, each with its price for today (null = its menu price). */
+  entries: DailyDraftEntry[];
+}
+
+export interface DailyDraftEntry {
+  menu_item_id: string;
+  /** The price for the day in minor units; null = the dish's menu price. The last valid value typed. */
+  price_override_minor: number | null;
+  /** What is in the "Price today" field while it is being typed; absent = price_override_minor as written by dayPriceText. */
+  price_text?: string;
 }
 
 interface DailyMenuLike {
@@ -307,8 +316,84 @@ export function toggleEntry(entries: DailyMenuDraft['entries'], id: string): Dai
     : [...entries, { menu_item_id: id, price_override_minor: null }];
 }
 
+/** Same content: what would be saved, and the same price fields that cannot be read as a price. */
 export const sameDailyDraft = (a: DailyMenuDraft, b: DailyMenuDraft): boolean =>
-  stableJson(dailyDraftToInput(a)) === stableJson(dailyDraftToInput(b));
+  stableJson({ input: dailyDraftToInput(a), bad: dailyPriceErrors(a) }) === stableJson({ input: dailyDraftToInput(b), bad: dailyPriceErrors(b) });
+
+// ------------------------------------------------- the price for the day
+
+/**
+ * The highest price for the day the editor takes, in minor units: 1000 in the currency, the same
+ * ceiling the menu's own price fields have (src/lib/price-input.ts): one slipped zero turns 18 into
+ * 180, two into 1800. The database's own limit is far higher (20261217000100_daily_menu_price.sql).
+ */
+export const DAY_PRICE_MAX_MINOR = 100_000;
+
+export type DayPriceParse = { ok: true; minor: number | null } | { ok: false; problem: 'format' | 'negative' | 'too_high' };
+
+/**
+ * A "Price today" as a manager types it: "9", "9.5", "9,50", "9.50 KM". Empty = the menu price
+ * (null). 0 is a price (a dish given away today); below zero, more than two decimals, or over
+ * DAY_PRICE_MAX_MINOR is not. Exact in minor units (no floating point).
+ */
+export function parseDayPrice(raw: string): DayPriceParse {
+  const cleaned = stripCurrencyLabel(raw).trim().replace(/\s+/g, '').replace(',', '.');
+  if (cleaned === '') return { ok: true, minor: null };
+  if (/^[-−]/.test(cleaned)) return { ok: false, problem: 'negative' };
+  const m = /^(\d+)(?:\.(\d{0,2}))?$/.exec(cleaned);
+  if (!m) return { ok: false, problem: 'format' };
+  const minor = Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0'));
+  if (!Number.isSafeInteger(minor) || minor > DAY_PRICE_MAX_MINOR) return { ok: false, problem: 'too_high' };
+  return { ok: true, minor };
+}
+
+/** The field's text for a stored price for the day: "9.50", or '' for none. */
+export const dayPriceText = (minor: number | null | undefined): string =>
+  minor === null || minor === undefined ? '' : `${Math.floor(minor / 100)}.${String(minor % 100).padStart(2, '0')}`;
+
+/** What the "Price today" field of an entry shows. */
+export const entryPriceText = (e: DailyDraftEntry): string => e.price_text ?? dayPriceText(e.price_override_minor);
+
+/** Types into an entry's "Price today": the text is kept as typed; the price follows when it reads as one. */
+export function setEntryPrice(entries: readonly DailyDraftEntry[], id: string, text: string): DailyDraftEntry[] {
+  return entries.map((e) => {
+    if (e.menu_item_id !== id) return e;
+    const parsed = parseDayPrice(text);
+    return { ...e, price_text: text, price_override_minor: parsed.ok ? parsed.minor : e.price_override_minor };
+  });
+}
+
+/** What is wrong with a "Price today", in plain words; null when it reads as a price (or is empty). */
+export function dayPriceError(text: string, currency: string): string | null {
+  const parsed = parseDayPrice(text);
+  // `in`, not `.ok`: this project's compiler settings do not narrow a union on a boolean field.
+  if (!('problem' in parsed)) return null;
+  if (parsed.problem === 'negative') return 'A price cannot be below zero.';
+  if (parsed.problem === 'too_high') return `Over ${DAY_PRICE_MAX_MINOR / 100} ${currency}: check for a slipped zero.`;
+  return 'Use a number like 9,50 or 9.50, or leave it empty for the menu price.';
+}
+
+/** The entries whose "Price today" cannot be saved, by dish id, with what is wrong. */
+export function dailyPriceErrors(d: DailyMenuDraft, currency = 'KM'): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const e of d.entries) {
+    if (e.price_text === undefined) continue;
+    const error = dayPriceError(e.price_text, currency);
+    if (error) out[e.menu_item_id] = error;
+  }
+  return out;
+}
+
+/**
+ * The line under "Menu price 12.00 KM", beside "Price today": how today's price compares with it
+ * (both minor units), with the currency written by `money` ("2.50 KM").
+ */
+export function dayPriceNote(minor: number | null, regularMinor: number, money: (minor: number) => string): string {
+  if (minor === null) return 'Empty: the menu price.';
+  if (minor === regularMinor) return 'The same as the menu price.';
+  if (minor > regularMinor) return `${money(minor - regularMinor)} more today.`;
+  return `${money(regularMinor - minor)} less today.`;
+}
 
 /** 'YYYY-MM-DD' plus `n` days, on the calendar. */
 export function shiftDay(day: string, n: number): string {

@@ -56,7 +56,7 @@ describe('migration privileges', () => {
 
     // pg_cron runs the entry points as that same ordinary role.
     for (const entry of ['run_scheduled_maintenance', 'run_scheduled_learning_refresh', 'run_scheduled_table_close',
-      'run_scheduled_reservation_sweep', 'run_scheduled_reco_measuring']) {
+      'run_scheduled_reservation_sweep', 'run_scheduled_reco_measuring', 'run_scheduled_legal_retention']) {
       await db.query(`SELECT public.${entry}() AS r`);
       const { rows: mark } = await db.query<{ v: string | null }>(
         `SELECT current_setting('tirumi.scheduled_job', true) AS v`);

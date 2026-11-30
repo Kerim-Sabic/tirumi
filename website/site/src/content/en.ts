@@ -43,12 +43,12 @@ export const en: SiteCopy = {
     meta: {
       title: 'tirumi: QR menu and ordering for cafés and restaurants',
       description:
-        'Guests scan, order, call the waiter and ask for the bill. Kitchen, bar and waiters see every request at once. Built in Sarajevo for Balkan venues.',
+        'Guests scan, order, call the waiter and ask for the bill. Kitchen, bar and waiters get each request on their own screen. Built in Sarajevo for Balkan venues.',
     },
     hero: {
       chip: 'QR ordering for cafés and restaurants',
       h1: ['Every table gets a ', 'menu', ' that listens.'],
-      lede: 'Guests scan, order, call the waiter or ask for the bill. Your kitchen, bar and waiters get every request the moment it is sent.',
+      lede: 'Guests scan, order, call the waiter or ask for the bill. Your kitchen, bar and waiters get each request on their own screen, without anyone carrying it.',
       primary: 'Book a demo',
       secondary: 'See the demo',
       legend: ['Order', 'Call the waiter', 'Ask for the bill'],
@@ -115,7 +115,7 @@ export const en: SiteCopy = {
           headline: 'Scan, order, call the waiter, ask for the bill.',
           items: [
             { text: 'Open the menu from the table’s QR code: no app, no account', route: 'digital-menu' },
-            { text: 'Photos, allergens, diet tags, prep time and portion for every dish', route: 'digital-menu' },
+            { text: 'Photos, allergens, diet tags, prep time and portion, as you enter them for each dish', route: 'digital-menu' },
             { text: 'Search the whole menu; sold-out dishes stay visible and labelled', route: 'digital-menu' },
             { text: 'Menu in Bosnian, English and Arabic (right to left)', route: 'languages' },
             { text: 'Order from the phone, with a note for the kitchen', route: 'ordering' },
@@ -128,7 +128,7 @@ export const en: SiteCopy = {
         },
         {
           title: 'For the kitchen and bar',
-          headline: 'Every order on the right screen the moment it is sent.',
+          headline: 'Each order on the right screen, without anyone carrying it.',
           items: [
             { text: 'Live kitchen display with table, waiting time, allergens and notes', route: 'kitchen' },
             { text: 'Kitchen and bar each see only their own items', route: 'kitchen' },
@@ -163,7 +163,7 @@ export const en: SiteCopy = {
             { text: 'Menu editor in three languages; promotions and combos', route: 'digital-menu' },
             { text: 'Menu times and a daily menu, published to your website', route: 'daily-menu', note: 'new' },
             { text: 'Guest list, stamp card, discount codes and campaigns', route: 'loyalty', note: 'new' },
-            { text: 'Till: split, void and discount with a reason, shifts, X and Z', route: 'till-basics', note: 'new' },
+            { text: 'Payments: split, void and discount with a reason, shifts, shift report (X) and day-close report (Z), not fiscal', route: 'till-basics', note: 'new' },
             { text: 'Waiter performance, staff accounts and an audit log', route: 'analytics' },
             { text: 'Two or more venues under one owner login', route: 'analytics' },
           ],
@@ -198,7 +198,7 @@ export const en: SiteCopy = {
     languages: {
       eyebrow: 'Languages',
       h2: 'Locals, tourists and Arabic-speaking guests read the same menu',
-      text: 'The guest’s phone picks the language, or the guest switches by hand. Arabic reads right to left. You write the menu once; tirumi can fill in the other languages by machine translation, and never overwrites a line a person has edited.',
+      text: 'The guest’s phone picks the language, or the guest switches by hand. Arabic reads right to left. You write the menu once; tirumi can fill in the other languages by machine translation, and does not overwrite a line a person has edited.',
       langs: [
         { code: 'BS', name: 'Bosanski', note: 'for local guests' },
         { code: 'EN', name: 'English', note: 'for visitors' },
@@ -213,7 +213,7 @@ export const en: SiteCopy = {
       text: 'tirumi is not a fiscal device. Orders go to your kitchen, bar and waiters; the sale is still rung up on your own certified fiscal device, as today.',
       points: [
         'tirumi does not issue fiscal receipts.',
-        'Staff mark each order once it is rung up on your fiscal device, and the daily report shows the ones still missing.',
+        'Staff ring up each sale on your fiscal device when the guest pays and note it in tirumi; the daily report lists any order with no receipt number, so it is checked the same day.',
         'An open till API is new and not yet connected at any venue, so tirumi’s reports cover orders placed through tirumi.',
       ],
       link: 'How tirumi works with your till and fiscal printer',
@@ -221,7 +221,7 @@ export const en: SiteCopy = {
     fiscal: {
       eyebrow: 'Fiscalization, explained',
       h2: 'The new fiscal law in the Federation of BiH, in four facts',
-      intro: 'Owners ask us about the new law more than anything else. Here is what the text says today, briefly.',
+      intro: 'Owners often ask us about the new law. Here is what the text says today, briefly.',
       facts: [
         {
           title: 'Today nothing changes at the till',
@@ -273,11 +273,11 @@ export const en: SiteCopy = {
         },
         {
           q: 'What does it not do yet?',
-          a: 'No delivery or take-away ordering and no card payment on the guest’s phone. Dish options, waiter ordering, the stamp card, the daily menu, till basics and fiscal connections are new: built and in the demo, not yet in daily use at a venue. Campaign messages send nothing until you connect WhatsApp or e-mail and a lawyer has reviewed the consent texts.',
+          a: 'No delivery or take-away ordering and no card payment on the guest’s phone. Dish options, waiter ordering, the stamp card, the daily menu, payments and shifts, and fiscal connections are new: built and in the demo, not yet in daily use at a venue. Campaign messages send nothing until you connect WhatsApp or e-mail and a lawyer has reviewed the consent texts.',
         },
         {
-          q: 'Is tirumi a till now?',
-          a: 'It has till basics (new): a check per table, split bills, voids and discounts with a reason, shifts, the cash drawer and X and Z reports. It is not a fiscal device: in BiH every sale still goes through your certified fiscal device, and tirumi’s Z report is a daily report, not a fiscal one.',
+          q: 'Does tirumi replace my till?',
+          a: 'No. It has payments and shifts (new): a check per table, split bills, voids and discounts with a reason, shifts, the cash drawer, and a shift report (X) and day-close report (Z), not fiscal. It is not a fiscal device: in BiH every sale still goes through your certified fiscal device, and tirumi’s day-close report is an internal report, not a fiscal one.',
         },
         {
           q: 'How much does it cost?',
@@ -287,7 +287,7 @@ export const en: SiteCopy = {
     },
     cta: {
       h2: 'Book a demo',
-      text: 'We show you the whole system, on your phone and ours, in about 20 minutes, and answer every question about your venue.',
+      text: 'We show you the whole system, on your phone and ours, in about 20 minutes, and answer your questions about your venue.',
       primary: 'Book a demo',
       secondary: 'What the demo shows',
     },
@@ -327,7 +327,7 @@ export const en: SiteCopy = {
           },
           {
             title: 'Options and extras (new)',
-            text: 'Milk, size and extras with their surcharges. A required choice must be made before the dish goes in the order, and the kitchen ticket shows what was chosen.',
+            text: 'Milk, size and extras, each with its own price on the menu. A required choice must be made before the dish goes in the order, and the kitchen ticket shows what was chosen.',
             shot: { screen: 'guest-17-options', alt: 'A flat white on a phone: allergens, a required choice of milk with oat milk at 0.50 KM extra, and Add to order.', caption: 'Choosing the milk' },
           },
         ],
@@ -337,7 +337,7 @@ export const en: SiteCopy = {
         { title: 'No app, no account', text: 'The QR code opens the menu in any phone browser. The guest is asked for a name, nothing else.' },
         { title: 'Allergens and diet tags', text: 'Each dish shows its allergens, diet icons, prep time and portion, so fewer guests have to ask.' },
         { title: 'Search everything', text: 'A guest who wants “water” or “baklava” finds it without guessing the category. Sold-out dishes stay visible, labelled.' },
-        { title: 'Featured dishes, offers and combos', text: 'Pin what you want to sell, run a sale price for a time window, mark what is new, and build combos with surcharges.' },
+        { title: 'Featured dishes, offers and combos', text: 'Pin what you want to sell, run a sale price for a time window, mark what is new, and build combos, each with its own price on the menu.' },
         { title: 'QR codes you control', text: 'One code per table, or one for the door. If a code leaks, replace it in one click.' },
         { title: 'A TV menu board', text: 'A TV at the entrance can rotate your sections with photos, prices and a QR code, in portrait or landscape.' },
       ],
@@ -355,13 +355,14 @@ export const en: SiteCopy = {
         'Options and extras on a dish (milk, size, “no onion”) are new: built and in the demo, not yet in daily use at a venue.',
         'With a single QR code for the whole venue, the guest types the table number; codes per table avoid that.',
         'Prices on the TV board are shown as plain numbers, without the currency.',
+        'Allergens and diet tags show what you enter; the menu asks guests with an allergy to tell the waiter.',
       ],
       faqTitle: 'Questions about the digital menu',
       faq: [
         { q: 'Does the guest need an app or an account?', a: 'No. The menu opens in the phone’s browser from the QR code, and the only question is the guest’s name.' },
         { q: 'Can I show allergens?', a: 'Yes. Every dish can list its allergens, and they also appear on the kitchen tickets.' },
         { q: 'How do I mark a dish as sold out?', a: 'One tap in the menu editor. The dish stays on the menu, labelled sold out, so guests are not surprised. New: the kitchen can sell a dish out until the end of service, or count its portions.' },
-        { q: 'Can guests choose oat milk or leave out the onion?', a: 'Yes, with dish options (new): required and optional choices, each with its own surcharge, shown on the kitchen ticket.' },
+        { q: 'Can guests choose oat milk or leave out the onion?', a: 'Yes, with dish options (new): required and optional choices, each with its own price on the menu, shown on the kitchen ticket.' },
         { q: 'Can I run a lunch deal or a happy hour?', a: 'Yes. Set a sale price with a start and end time; the menu shows the old and the new price while it runs.' },
         { q: 'Do I need a printer for the QR codes?', a: 'Any printer will do. tirumi makes a printable sheet with one code per table, or one code for the door.' },
       ],
@@ -372,7 +373,7 @@ export const en: SiteCopy = {
       meta: {
         title: 'Menu in Bosnian, English and Arabic | tirumi',
         description:
-          'One menu in Bosnian, English and Arabic, right to left. The guest’s phone picks the language; machine translation fills gaps and never overwrites your edits.',
+          'One menu in Bosnian, English and Arabic, right to left. The guest’s phone picks the language; machine translation fills gaps and does not overwrite your edits.',
       },
       name: 'Menu in guests’ languages',
       cardLine: 'Bosnian, English and Arabic, right to left',
@@ -387,7 +388,7 @@ export const en: SiteCopy = {
       feature: {
         kind: 'languages',
         h2: 'Three languages, one menu',
-        intro: 'The same table, the same dishes and the same prices. Only the language changes, and Arabic mirrors right to left.',
+        intro: 'The same table, the same dishes and the same prices (demo restaurant, sample data). Only the language changes, and Arabic mirrors right to left.',
         items: [
           { code: 'EN', label: 'English', shot: { screen: 'guest-02-menu-home', alt: 'The guest menu in English with featured dishes and offers.', caption: 'English' } },
           { code: 'BS', label: 'Bosanski', shot: { screen: 'guest-14-menu-bosnian', alt: 'The same guest menu in Bosnian.', caption: 'Bosnian' } },
@@ -400,7 +401,7 @@ export const en: SiteCopy = {
         { title: 'Picked by the phone', text: 'The menu opens in the language of the guest’s phone. A guest can switch at any time.' },
         { title: 'Right to left', text: 'In Arabic the whole menu mirrors, as Arabic readers expect.' },
         { title: 'Write once, translate the rest', text: 'Write the menu in one language and let tirumi fill in the others by machine translation.' },
-        { title: 'Your edits stay', text: 'A line a person has corrected is never overwritten by the next machine translation.' },
+        { title: 'Your edits stay', text: 'A line a person has corrected is not overwritten by the next machine translation.' },
       ],
       limitsTitle: 'Good to know',
       limits: [
@@ -437,7 +438,7 @@ export const en: SiteCopy = {
       feature: {
         kind: 'steps',
         h2: 'From the table, in four steps',
-        intro: 'What the guest does, and where it lands.',
+        intro: 'What the guest does, and where it lands (demo restaurant, sample data).',
         steps: [
           {
             title: 'Scan and give a name',
@@ -494,12 +495,12 @@ export const en: SiteCopy = {
       meta: {
         title: 'Kitchen display and bar screen for restaurants | tirumi',
         description:
-          'Orders appear on the kitchen and bar screens the moment they are sent, with table, waiting time, allergens and notes. Network ticket printers optional.',
+          'Orders appear on the right kitchen or bar screen, without anyone carrying them, with table, waiting time, allergens and notes. Network ticket printers optional.',
       },
       name: 'Kitchen and bar display',
       cardLine: 'Tickets on the right screen, with allergens',
       eyebrow: 'Kitchen and bar display',
-      h1: 'Every order on the right screen the moment it is sent',
+      h1: 'Each order on the right screen, without anyone carrying it',
       lede: 'New, preparing and ready tickets with the table, waiting time, allergens and notes. The kitchen sees food, the bar sees drinks, and a combo splits itself between them.',
       shot: {
         screen: 'kitchen-01-board',
@@ -514,7 +515,7 @@ export const en: SiteCopy = {
         notes: [
           { title: 'Table, section and order', text: 'Table 11 in the garden, order #011, and the waiter it belongs to.' },
           { title: 'Time, red when late', text: 'How long the order has been cooking. Late tickets turn red.' },
-          { title: 'Allergens on every line', text: 'Each dish carries its allergens, so nobody has to remember them.' },
+          { title: 'Allergens on every line', text: 'Each dish shows the allergens you entered for it, as a reminder at the pass; staff still check with the guest.' },
           { title: 'One tap per dish', text: 'Mark dishes ready one by one, or the whole ticket at once.' },
         ],
       },
@@ -539,9 +540,9 @@ export const en: SiteCopy = {
       limitsTitle: 'Good to know',
       limits: [
         'Any tablet or screen with a web browser runs the display.',
-        'Printed tickets need a network printer (Epson Server Direct Print or Star CloudPRNT, 80 or 58 mm), bought separately; we priced suitable models at about 500 to 700 KM each in October 2026.',
+        'Printed tickets need a network printer (Epson Server Direct Print or Star CloudPRNT, 80 or 58 mm), bought separately; we priced suitable models at about 500 to 700 KM each (shop prices, October 2026; VAT status not stated by the shops).',
         'Without a network printer, a tablet with a Bluetooth or USB printer can print, but it must stay on with the kitchen screen open.',
-        'Each ticket is claimed before printing so it never prints twice, but a printer that is off or out of paper still fails; the screen stays the source of truth.',
+        'Each ticket is claimed before printing, which is built to stop it printing twice, but a printer that is off or out of paper still fails; the screen stays the source of truth.',
         'New, in the demo and not yet in daily use at a venue: dish options under each line, and selling a dish out from the kitchen screen.',
       ],
       faqTitle: 'Questions about the kitchen display',
@@ -590,7 +591,7 @@ export const en: SiteCopy = {
         { title: 'My tables', text: 'What each table ordered and owes. Record whether it paid in cash or on the card terminal.' },
         { title: 'Floor monitor', text: 'A screen at the pass shows every table: free, seated, food up, calling, wants the bill. Waiters act with their name and PIN.' },
         { title: 'Sections per shift', text: 'The manager assigns waiters to terrace, inside or garden for tonight, so alerts reach the right person.' },
-        { title: 'Quick sign-in', text: 'Create a waiter in under a minute; a login card shows the address, username, password and PIN once.' },
+        { title: 'Quick sign-in', text: 'Create a waiter in a few steps; a login card shows the address, username, password and PIN once.' },
         { title: 'Like an app', text: 'The waiter screen installs on the phone’s home screen.' },
       ],
       limitsTitle: 'Good to know',
@@ -635,7 +636,7 @@ export const en: SiteCopy = {
           {
             title: 'Why sales moved',
             text: 'Compared with last week, split into more tables, spend per table and party size.',
-            shot: { screen: 'admin-02-why', alt: 'Analytics headline: net sales up 18% on last week, from 12% more tables and 5% more spend per table.', caption: 'Analytics' },
+            shot: { screen: 'admin-02-why', alt: 'Analytics headline in the demo restaurant (sample data): net sales against last week, split into tables, guests per table, items and spend.', caption: 'Analytics' },
           },
           {
             title: 'What is worth acting on',
@@ -650,7 +651,7 @@ export const en: SiteCopy = {
         { title: 'Daily report', text: 'Sales by payment method, what is still owed, and closing the day against the cash drawer and the card terminal.' },
         { title: 'Looked at, not ordered', text: 'Dishes guests opened but never ordered, in KM per week, with what to try: a new photo, a better description, a price check.' },
         { title: 'What suggestions earned', text: 'How often each suggestion is shown, taken and paid, compared with tables that were shown none.' },
-        { title: 'Waiter performance', text: 'Each waiter’s tables, sales, speed and guest ratings.' },
+        { title: 'Waiter performance', text: 'Each waiter’s tables, sales, speed and guest ratings. Tell your staff what is recorded about them.' },
         { title: 'Audit log and accounts', text: 'Who cancelled, refunded, reprinted or changed what, and when. One owner login can see several venues.' },
       ],
       limitsTitle: 'Good to know',
@@ -665,7 +666,7 @@ export const en: SiteCopy = {
         { q: 'Does it include sales from my till?', a: 'Not yet. No till is connected at a venue, so the reports cover orders placed through tirumi. The open till API is new.' },
         { q: 'Can I see two venues together?', a: 'Yes. One owner login sees all venues side by side; each venue’s staff see only their own.' },
         { q: 'Can I close the day in tirumi?', a: 'Yes. The daily report matches what staff recorded against the cash drawer and the terminal batch.' },
-        { q: 'Who can change things, and is it recorded?', a: 'The owner appoints managers, and every cancel, refund note, reprint and change is written to an audit log that cannot be edited.' },
+        { q: 'Who can change things, and is it recorded?', a: 'The owner appoints managers, and every cancel, refund note, reprint and change is written to an audit log that staff and managers cannot change.' },
       ],
       related: ['waiter', 'till-basics', 'loyalty'],
     },
@@ -679,7 +680,7 @@ export const en: SiteCopy = {
       name: 'Reservations',
       cardLine: 'Booking requests you confirm or decline',
       eyebrow: 'Reservations',
-      h1: 'Table requests you answer in seconds',
+      h1: 'Table requests you answer with one tap',
       lede: 'Guests pick a day, a time and a party size and leave a name and phone number. You confirm, decline or propose another time. A request stays a request until a person answers.',
       shot: {
         screen: 'guest-16-reserve',
@@ -693,7 +694,7 @@ export const en: SiteCopy = {
         steps: [
           { title: 'The guest asks', text: 'Day, time and party size, a name and a phone number. No account.' },
           { title: 'You answer', text: 'Confirm, decline or propose another time from the reservations desk.' },
-          { title: 'The guest sees it', text: 'On their own booking page within seconds, and by WhatsApp if you set it up.' },
+          { title: 'The guest sees it', text: 'On their own booking page as soon as you answer, and by WhatsApp if you set it up.' },
           { title: 'Plans change', text: 'The guest can add it to a calendar and cancel until the time.' },
         ],
       },
@@ -702,8 +703,8 @@ export const en: SiteCopy = {
         { title: 'Your rules', text: 'First and last booking time, the largest group, and how much notice you need.' },
         { title: 'You decide', text: 'Requests wait in the reservations desk; confirm, decline or propose another time.' },
         { title: 'The guest’s own page', text: 'The guest sees your answer on a private link, can add it to a calendar, and can cancel until the time.' },
-        { title: 'Tell the guest from your phone', text: 'One tap opens WhatsApp, Viber or a text message on your own phone, free and with no setup.' },
-        { title: 'Automatic WhatsApp messages', text: '“Received”, “confirmed”, “declined” and “cancelled”, in the guest’s language, from your own WhatsApp Business number.' },
+        { title: 'Tell the guest from your phone', text: 'One tap opens WhatsApp, Viber or a text message on your own phone, with no setup; your usual phone tariff applies.' },
+        { title: 'Automatic WhatsApp messages', text: '“Received”, “confirmed”, “declined” and “cancelled”, in the guest’s language, from your own WhatsApp Business number, to guests who booked with a WhatsApp number.' },
       ],
       second: {
         h2: 'The reservations desk',
@@ -717,14 +718,14 @@ export const en: SiteCopy = {
       limitsTitle: 'Good to know',
       limits: [
         'Automatic WhatsApp messages need a Meta business account, your own WhatsApp number and a card for Meta’s per-message fees.',
-        'Guests without WhatsApp get no automatic message, but they always see the answer on their booking page.',
+        'Guests without WhatsApp get no automatic message, but they see the answer on their booking page.',
         'Reservations are requests until you answer them; tirumi does not confirm on its own.',
       ],
       faqTitle: 'Questions about reservations',
       faq: [
         { q: 'Does the guest need an account?', a: 'No. A name and a phone number are enough.' },
         { q: 'Does tirumi confirm bookings automatically?', a: 'No. A person confirms, declines or proposes another time.' },
-        { q: 'How does the guest learn the answer?', a: 'On a private booking page that updates within seconds, and by WhatsApp if you set it up or tap “tell the guest”.' },
+        { q: 'How does the guest learn the answer?', a: 'On a private booking page that updates by itself, and by WhatsApp if you set it up or tap “tell the guest”.' },
         { q: 'Can I switch reservations off?', a: 'Yes, at any time, in the service settings.' },
       ],
       related: ['website', 'analytics', 'digital-menu'],
@@ -792,11 +793,11 @@ export const en: SiteCopy = {
       cardLine: 'Beside your till, honestly explained',
       eyebrow: 'Till and fiscal printer',
       h1: 'Your till and fiscal printer stay. tirumi works beside them.',
-      lede: 'tirumi takes orders and sends them to your kitchen, bar and waiters. It is not a fiscal device: every sale still goes through your own certified fiscal device, as the law requires. Its new till basics record payments and close the day, but issue no fiscal receipts.',
+      lede: 'tirumi takes orders and sends them to your kitchen, bar and waiters. It is not a fiscal device: every sale still goes through your own certified fiscal device, as the law requires. Its new payments and shifts feature takes payment and closes the day, but issues no fiscal receipts.',
       shot: {
         screen: 'admin-11-cash',
-        alt: 'Two orders in the orders list. Each shows the table, what it owes, cash or terminal, and a Mark fiscalized button for staff.',
-        caption: 'Orders: staff record cash or terminal, then press “Mark fiscalized” once the sale is rung up',
+        alt: 'Two orders in the orders list. Each shows the table, what it owes, cash or terminal, and a Mark rung up button for staff.',
+        caption: 'Orders: staff record cash or terminal, then press “Mark rung up” once the fiscal device has issued the receipt',
       },
       feature: {
         kind: 'flow',
@@ -806,25 +807,25 @@ export const en: SiteCopy = {
         laneYours: 'Your till and fiscal device',
         steps: [
           { who: 'tirumi', title: 'The guest orders', text: 'From the phone at the table.' },
-          { who: 'tirumi', title: 'Kitchen, bar and waiter see it', text: 'On their screens, the moment it is sent.' },
+          { who: 'tirumi', title: 'Kitchen, bar and waiter see it', text: 'On their own screens, without anyone carrying it.' },
           { who: 'yours', title: 'The sale is rung up', text: 'Staff ring it into your till; your fiscal device prints the receipt.' },
-          { who: 'tirumi', title: 'Marked as rung up', text: 'Staff mark the order; the daily report shows what is still missing.' },
+          { who: 'tirumi', title: 'Marked as rung up', text: 'Staff mark the order and can note the receipt number; the daily report lists any order with no fiscal receipt noted.' },
         ],
         planned: 'New, test mode only: an open till API and fiscal connections. In the Federation of BiH the receipt always comes from your certified device.',
-        shot: { screen: 'admin-03-flag', alt: 'Daily report with a warning that some orders are not yet marked fiscalized: ring them into the POS, then mark them under Orders.', caption: 'The daily report flags orders not yet marked' },
+        shot: { screen: 'admin-03-flag', alt: 'Daily report with a warning that some orders have no fiscal receipt noted yet.', caption: 'The daily report lists orders with no fiscal receipt noted' },
       },
       pointsTitle: 'What tirumi does today',
       points: [
-        { title: 'Does not issue receipts', text: 'tirumi issues no fiscal receipts and must not be shown to an inspector as a fiscal system.' },
-        { title: 'Records that it was rung up', text: 'Staff mark each order as fiscalized and can note the receipt number from your fiscal device.' },
-        { title: 'Flags what is missing', text: 'The daily report shows how many orders are not yet marked as rung up on the fiscal device.' },
+        { title: 'Does not issue receipts', text: 'tirumi issues no fiscal receipts and is not a fiscal system; present it to an inspector as an ordering system.' },
+        { title: 'Records that it was rung up', text: 'Staff mark each order as rung up on the fiscal device and can note the receipt number.' },
+        { title: 'Flags what to check', text: 'The daily report shows how many orders have no fiscal receipt noted yet, so each can be checked the same day.' },
         { title: 'Records the card terminal', text: 'The waiter marks “card terminal” or “cash”, so the terminal batch can be matched to orders.' },
       ],
       sections: [
         {
           h2: 'What we are working on',
           paras: [
-            'New, and tried only in test mode: an open API that any till maker can connect to, and connections that hand a sale to a venue’s own fiscal system in Croatia, Serbia and Republika Srpska. In the Federation of BiH an automatic link to a certified fiscal printer stays locked until the tax administration gives a written opinion. Under the new FBiH law we plan to connect to an approved fiscal system, not to become one.',
+            'New, and tried only in test mode: an open API that any till maker can connect to, and fiscal connections, which are switched off for every venue. In Serbia and Republika Srpska a connection hands a sale to the venue’s own approved fiscal system. For Croatia, where the venue’s till software fiscalizes each receipt with the venue’s own certificate, the connection is built for that, tested only against the Tax Administration’s test service, and switched off for every venue: tirumi sends nothing to the Tax Administration today. In the Federation of BiH an automatic link to a certified fiscal printer stays locked until the tax administration gives a written opinion. Under the new FBiH law we plan to connect to an approved fiscal system, not to become one.',
             'We will say so on this page when it works at a real venue, and not before.',
           ],
         },
@@ -873,7 +874,7 @@ export const en: SiteCopy = {
       feature: {
         kind: 'steps',
         h2: 'One table, from the first round to payment',
-        intro: 'Guests and the waiter add to the same table, and the kitchen gets each round once.',
+        intro: 'Guests and the waiter add to the same table, and the kitchen gets each round once (demo restaurant, sample data).',
         steps: [
           {
             title: 'The waiter takes the order',
@@ -936,7 +937,7 @@ export const en: SiteCopy = {
       feature: {
         kind: 'steps',
         h2: 'Join, confirm, collect',
-        intro: 'Ordering works the same whether a guest joins or not.',
+        intro: 'Ordering works the same whether a guest joins or not (demo restaurant, sample data).',
         steps: [
           {
             title: 'Join after ordering',
@@ -960,7 +961,7 @@ export const en: SiteCopy = {
         { title: 'Stamp card', text: 'Stamps on paid visits above a minimum you set, a reward you choose (a dish or an amount off) and a daily limit per phone.' },
         { title: 'Discount codes', text: 'Percent or amount off, with dates, a use limit and a minimum order. Staff apply them to the table’s bill.' },
         { title: 'Campaigns to those who agreed', text: 'Welcome, win-back and one-off messages to members who ticked that channel, with a held-out group so you can see the effect.' },
-        { title: 'One review request for everyone', text: 'Every guest who rates the visit sees the same review link, whatever the rating. A low rating alerts you, so you can follow up.' },
+        { title: 'One review request for everyone', text: 'Every guest who rates the visit sees the same review link, whatever the rating. A low rating alerts you, so you can look into it.' },
         { title: 'The guest’s own data page', text: 'Guests see what you keep, correct it, download it, withdraw a consent or delete everything.' },
         { title: 'Masked in the admin', text: 'Phone numbers are masked in lists, and every export and deletion is written to the audit log.' },
       ],
@@ -985,7 +986,7 @@ export const en: SiteCopy = {
         { q: 'Do guests have to join to order?', a: 'No. Ordering works the same either way, and the card is offered only after an order is sent.' },
         { q: 'Does joining sign the guest up for offers?', a: 'No. Each channel of offers is its own unticked box, and withdrawing is as easy as agreeing.' },
         { q: 'Can I send a campaign today?', a: 'Not yet. Messages send nothing until you connect WhatsApp or e-mail and a lawyer has reviewed the consent texts.' },
-        { q: 'Do you hide bad reviews?', a: 'No. Every guest who rates a visit sees the same review link. A low rating also alerts you privately, so you can follow up.' },
+        { q: 'Do you hide bad reviews?', a: 'No. Every guest who rates a visit sees the same review link. A low rating also alerts you privately, so you can look into it.' },
       ],
       related: ['ordering', 'analytics', 'till-basics'],
     },
@@ -1055,19 +1056,19 @@ export const en: SiteCopy = {
 
     'till-basics': {
       meta: {
-        title: 'Till basics: split bills, shifts, X and Z reports | tirumi',
+        title: 'Payments and shifts: split bills and shift reports | tirumi',
         description:
-          'A check per table, split bills, voids and discounts with a reason, refunds, shifts and the cash drawer, X and Z reports and an export. Not a fiscal device.',
+          'A check per table, split bills, voids and discounts with a reason, refunds, shifts, a shift report (X) and day-close report (Z), not fiscal, and an export.',
       },
-      name: 'Till basics',
-      cardLine: 'Split bills, shifts, X and Z reports',
-      eyebrow: 'New · Till basics',
+      name: 'Payments and shifts',
+      cardLine: 'Split bills, shifts, shift and day-close reports',
+      eyebrow: 'New · Payments and shifts (not fiscal)',
       h1: 'Take payment, close the shift, count the drawer',
-      lede: 'Every table has one check. Take payment whole or split, void or discount with a reason, close the shift against the cash you counted, and close the day with a numbered report. tirumi is not a fiscal device: the fiscal receipt still comes from your certified device. New: built and in the demo, not yet in daily use at a venue.',
+      lede: 'Every table has one check. Take payment whole or split, void or discount with a reason, close the shift against the cash you counted, and close the day with a numbered day-close report that is not fiscal. tirumi is not a fiscal device: the fiscal receipt still comes from your certified device. New: built and in the demo, not yet in daily use at a venue.',
       shot: {
         screen: 'till-01-check',
-        alt: 'The till: open tables on the left with what each owes, and table 1’s check with every line and 29.00 KM to pay.',
-        caption: 'The till: open tables and one check',
+        alt: 'The payments screen: open tables on the left with what each owes, and table 1’s check with every line and 29.00 KM to pay.',
+        caption: 'Payments: open tables and one check',
       },
       feature: {
         kind: 'gallery',
@@ -1080,9 +1081,9 @@ export const en: SiteCopy = {
             shot: { screen: 'till-02-pay-panel', alt: 'Paying table 1’s 29.00 KM: everything, by item, by guest, split equally or an amount; cash, card or other; the amount received.', caption: 'Paying a check' },
           },
           {
-            title: 'X report during the shift',
+            title: 'Shift report (X) during the shift',
             text: 'Sales, discounts, voids, VAT and the cash the drawer should hold, without closing anything.',
-            shot: { screen: 'till-04-x-panel', alt: 'X report: 15 orders for 546.00 KM, no discounts or voids, VAT 17% 79.33 KM, cash 63.00 KM, float 100.00 KM, 163.00 KM expected in the drawer.', caption: 'The X report' },
+            shot: { screen: 'till-04-x-panel', alt: 'Shift report (X), not fiscal: 15 orders for 546.00 KM, no discounts or voids, VAT 17% 79.33 KM, cash 63.00 KM, float 100.00 KM, 163.00 KM expected in the drawer.', caption: 'The shift report (X)' },
           },
           {
             title: 'Close the shift',
@@ -1091,27 +1092,27 @@ export const en: SiteCopy = {
           },
         ],
       },
-      pointsTitle: 'What the till does',
+      pointsTitle: 'What it does',
       points: [
         { title: 'One check per table', text: 'Guest orders and waiter orders on one bill, with every line and what has been paid.' },
         { title: 'Split any way', text: 'By item, by guest, equally or by amount; each share is paid on its own.' },
         { title: 'Void, discount, refund', text: 'Each needs a reason and the right permission, and goes into the audit log.' },
         { title: 'Shifts and cash drawer', text: 'Open with a float, record cash in and out, and close against the cash you counted.' },
-        { title: 'X and Z reports', text: 'X during the shift. Z closes the day with a gap-free number and totals by payment method, VAT rate and waiter.' },
+        { title: 'Shift report (X) and day-close report (Z), not fiscal', text: 'The shift report during the shift; the day-close report numbers each day in sequence and totals by payment method, VAT rate and waiter. It is not a fiscal report.' },
         { title: 'Export for your accountant', text: 'Daily totals, or every line, as a CSV file.' },
       ],
       limitsTitle: 'Good to know',
       limits: [
         'New: built and in the demo, not yet in daily use at a venue.',
-        'Not a fiscal device. In the Federation of BiH every sale still goes through your certified fiscal device, staff type its receipt number with the payment, and tirumi’s Z report is a daily report, not a fiscal one.',
+        'Not a fiscal device. In the Federation of BiH every sale still goes through your certified fiscal device, staff type its receipt number with the payment, and tirumi’s day-close report (Z) is an internal report, not a fiscal one.',
         'Card payment on the guest’s phone stays off; the card terminal is recorded, not connected.',
         'Card tips cannot be recorded in BiH until the tax administration has given its opinion; cash tips can.',
-        'There is no offline mode yet: the till needs an internet connection.',
+        'There is no offline mode yet: taking payment in tirumi needs an internet connection.',
       ],
-      faqTitle: 'Questions about the till',
+      faqTitle: 'Questions about payments and shifts',
       faq: [
         { q: 'Does this replace my fiscal cash register?', a: 'No. In BiH the fiscal receipt still comes from your certified device. tirumi records the payment and the receipt number.' },
-        { q: 'Is the Z report a fiscal report?', a: 'No. It is tirumi’s numbered daily report. The fiscal daily report still comes from your fiscal device.' },
+        { q: 'Is the day-close report (Z) a fiscal report?', a: 'No. It is tirumi’s internal day-close report, which numbers each day in sequence. The fiscal daily report still comes from your fiscal device.' },
         { q: 'Can a waiter void a line?', a: 'Only with the permission you give, and always with a reason that goes into the audit log.' },
         { q: 'Can guests at one table pay separately?', a: 'Yes. Split by item, by guest, equally or by amount; each share is paid on its own.' },
       ],
@@ -1122,13 +1123,13 @@ export const en: SiteCopy = {
       meta: {
         title: 'Connections for tills and fiscal systems | tirumi',
         description:
-          'An open API for tills, a venue agent for tills on a PC, and fiscal connections tried in test mode only. tirumi never issues fiscal receipts in FBiH.',
+          'An open API for tills, a venue agent for tills on a PC, and fiscal connections tried in test mode only. tirumi does not issue fiscal receipts in any country.',
       },
       name: 'Connections for tills and fiscal systems',
       cardLine: 'Open till API, fiscal connections in test mode',
       eyebrow: 'New · Connections',
       h1: 'An open door for your till, and for the fiscal system behind it',
-      lede: 'Any till maker can connect to tirumi once: orders, payments and day closes reach the till, and the till can send rounds and receipt numbers back. Fiscal connections are built and tried against test systems only. New: nothing is connected at a venue yet.',
+      lede: 'Any till maker can connect to tirumi once; then orders, payments and day closes can reach the till, and the till can send rounds and receipt numbers back. Fiscal connections are built and tried against test systems only. New: nothing is connected at a venue yet.',
       shot: {
         screen: 'admin-31-connections',
         alt: 'Connections: an example cloud till with its webhook address, buttons to add a till or a venue agent, and fiscal receipts set to the certified fiscal device.',
@@ -1146,7 +1147,7 @@ export const en: SiteCopy = {
           { who: 'yours', title: 'The sale is fiscalized', text: 'Your till and certified device issue the receipt.' },
           { who: 'yours', title: 'The number comes back', text: 'The till reports the receipt number; tirumi keeps it with the payment.' },
         ],
-        planned: 'Fiscal connections for Croatia, Serbia and Republika Srpska are tried against test systems only. In the Federation of BiH tirumi never issues fiscal receipts.',
+        planned: 'Fiscal connections for Croatia, Serbia and Republika Srpska are tried against test systems only and switched off for every venue. tirumi does not issue fiscal receipts in any country.',
         shot: { screen: 'admin-31-fiscal-panel', alt: 'Fiscal receipts, Federation of BiH: receipts come from your certified fiscal device, staff type its receipt number at payment, and tirumi does not issue fiscal receipts there.', caption: 'Fiscal settings for a venue in the Federation of BiH' },
       },
       pointsTitle: 'What is built',
@@ -1154,22 +1155,22 @@ export const en: SiteCopy = {
         { title: 'Open till API', text: 'Published and documented: open a check, read it, post a round to the kitchen, match menu items, report a receipt number.' },
         { title: 'Signed messages', text: 'Orders, payments, voids and day closes go out signed, and are retried for about 14 hours if the till does not answer.' },
         { title: 'Venue agent', text: 'A small program on a PC at the venue, for tills and fiscal devices that live there rather than in the cloud.' },
-        { title: 'Safe retries', text: 'Every write carries a key, so a repeated message never makes a second order or a second receipt.' },
-        { title: 'Fiscal adapters in test mode', text: 'Croatia (the tax administration’s test environment), Serbia (an approved cloud fiscal service’s sandbox) and Republika Srpska (a test environment).' },
+        { title: 'Safe retries', text: 'Every write carries a key, built so that a repeated message does not create a second order or receipt.' },
+        { title: 'Fiscal adapters in test mode', text: 'Serbia (an approved cloud fiscal service’s sandbox) and Republika Srpska (a test environment) hand a sale to the venue’s own approved fiscal system. Croatia: where the venue’s till software fiscalizes each receipt with the venue’s own certificate, the connection is built for that and tested only against the Tax Administration’s test service; tirumi sends nothing to the Tax Administration today. All are switched off for every venue.' },
       ],
       limitsTitle: 'Good to know',
       limits: [
         'New: built and tested, but not connected to any till or fiscal system at a venue.',
         'Fiscal connections are test-mode only and switched off for every venue.',
-        'In the Federation of BiH tirumi never issues fiscal receipts: the receipt comes from your certified device, and staff type its number.',
+        'tirumi does not issue fiscal receipts in any country. In the Federation of BiH the receipt comes from your certified device, and staff type its number.',
         'A till maker has to build its side of the connection; the API is open to any of them.',
       ],
       faqTitle: 'Questions about connections',
       faq: [
         { q: 'Which tills can connect?', a: 'Any till whose maker builds against the open API. None is connected at a venue yet.' },
-        { q: 'Will tirumi fiscalize my sales?', a: 'No. tirumi is not a fiscal device. In the Federation of BiH the receipt always comes from your certified device. For Croatia, Serbia and Republika Srpska, connections that hand a sale to the venue’s own fiscal system are tried only in test mode and are switched off.' },
+        { q: 'Will tirumi fiscalize my sales?', a: 'No. tirumi is not a fiscal device. In the Federation of BiH the receipt always comes from your certified device. In Serbia and Republika Srpska a connection hands a sale to the venue’s own approved fiscal system; it is tried only in test mode and switched off. For Croatia, where the venue’s till software fiscalizes each receipt with the venue’s own certificate, the connection is built for that, tested only against the Tax Administration’s test service, and switched off for every venue: tirumi sends nothing to the Tax Administration today.' },
         { q: 'Does my till have to be in the cloud?', a: 'No. A till on a PC at the venue can talk to tirumi through the venue agent.' },
-        { q: 'How are connections kept safe?', a: 'Each till gets its own token, messages are signed, and secrets are kept in a vault, not in the settings.' },
+        { q: 'How are connections kept safe?', a: 'Each till gets its own token, messages are signed, and secrets are kept in a separate secrets store, not in the settings.' },
       ],
       related: ['till', 'till-basics', 'analytics'],
     },
@@ -1312,11 +1313,11 @@ export const en: SiteCopy = {
     meta: {
       title: 'Privacy notice for the tirumi website',
       description:
-        'What the tirumi website collects (only what you send in the demo form), why, who processes it, how long we keep it, and your rights.',
+        'What the tirumi website collects through its forms and the free website check, why and on what legal basis, who processes it, how long we keep it, and your rights.',
     },
     name: 'Privacy',
     h1: 'Privacy notice',
-    updated: 'Last updated 29 November 2026',
+    updated: 'Last updated 30 November 2026',
     lede: 'This notice covers this website. The tirumi product used in venues has its own privacy notice for guests.',
     sections: [
       {
@@ -1328,30 +1329,53 @@ export const en: SiteCopy = {
       {
         h2: 'What we collect',
         paras: [
-          'Only what you type into the “Book a demo” form: your name, venue, city, email, optionally a phone number and a message, the type of venue and how you heard about us.',
+          'What you type into the “Book a demo” form: your name, venue, city, email, optionally a phone number and a message, the type of venue and how you heard about us.',
+          'If you use the free website check: the address you check, and a code made from your IP address (see “The website check” below). If you also send the “We can fix it for you” form: your name and your phone or e-mail.',
           'The site sets no cookies and runs no advertising or tracking scripts. The web host keeps standard server logs (such as IP address and time of the request) for security.',
+        ],
+      },
+      {
+        h2: 'The website check',
+        paras: [
+          'The address you check is fetched by our checker and sent to Google PageSpeed Insights.',
+          'The result (the checked address and its grades, no page content) is reused for 24 hours and deleted after 30 days.',
+          'To limit checks, we keep a code made from your IP address and the day: a salted hash that we cannot turn back into the address. We keep it for up to 2 days.',
+          'If you ask us to fix your site with the “We can fix it for you” form, we also receive your name, your phone or e-mail, the checked address and its grades. We keep these like demo requests.',
         ],
       },
       {
         h2: 'Why we use it',
         paras: [
-          'To answer your request and arrange a demo, which you asked for. We do not sell your details or use them for unrelated marketing.',
+          'To answer your request, arrange a demo or contact you about your website, as you asked, and to run the website check you use. We do not sell your details or use them for unrelated marketing.',
         ],
       },
       {
-        h2: 'Who processes it',
+        h2: 'Legal basis',
         paras: [
-          'The form is handled by our web host’s form service (Netlify), which forwards it to our email. Your details are stored there and in our mailbox.',
+          'The demo and “We can fix it for you” forms: steps you asked us to take before a possible contract, and our legitimate interest in answering business enquiries.',
+          'The website check: our legitimate interest in providing the tool you use and in preventing its abuse.',
+          'Server logs: our legitimate interest in keeping the site secure.',
+        ],
+      },
+      {
+        h2: 'Processors and transfers',
+        paras: [
+          'Netlify, Inc. (USA) hosts this site, its forms, the website check and the check’s storage. Form messages are forwarded to our e-mail, so our e-mail provider receives them too. Your form details are stored at Netlify and in our mailbox.',
+          'Google receives the address you check, for PageSpeed Insights.',
+          'Data processed by Netlify and Google may leave Bosnia and Herzegovina and the EU; [safeguard to be confirmed by a lawyer].',
         ],
       },
       {
         h2: 'How long we keep it',
-        paras: ['Up to 24 months after our last contact, unless you become a customer or ask us to delete it sooner.'],
+        paras: [
+          'Form details: up to 24 months after our last contact, unless you become a customer or ask us to delete them sooner.',
+          'Website check: the result is deleted after 30 days, and the code made from your IP address after up to 2 days.',
+        ],
       },
       {
         h2: 'Your rights',
         paras: [
-          'You can ask to see, correct or delete your details, or object to their use, by writing to kerim@horalix.com. In Bosnia and Herzegovina you can also complain to the Personal Data Protection Agency (AZLP).',
+          'You can ask to see, correct or delete your details, to restrict their use, or to receive them in a usable file, and you can object to their use. Where you gave a consent, you can withdraw it at any time. Write to kerim@horalix.com. In Bosnia and Herzegovina you can also complain to the Personal Data Protection Agency (AZLP).',
         ],
       },
     ],

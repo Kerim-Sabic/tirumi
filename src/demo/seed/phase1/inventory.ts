@@ -1,5 +1,5 @@
 /**
- * Demo seed for the inventory (supabase/migrations/20261218*): Casa Demo's ingredients, recipes, deliveries and one
+ * Demo seed for the inventory (supabase/migrations/20261221*): Casa Demo's ingredients, recipes, deliveries and one
  * count, so the stock page, the reports and menu engineering show something real.
  *
  *   - Three places (Bar, Kitchen, Store room) and two made-up suppliers.

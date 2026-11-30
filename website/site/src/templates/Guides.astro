@@ -16,11 +16,14 @@ const m = more(lang);
 const h = m.guidesHub;
 const pageUrl = url('guides', lang);
 const crumbs = [{ name: t.ui.breadcrumbHome, id: 'home' as const }, { name: h.name, id: 'guides' as const }];
-const own = guidesIn(lang);
+// A buyer's guide that names competitors stays off the hub until it is approved and indexed
+// (routes.ts: index false); a legal guide waiting for review is listed with its notice.
+const shown = (id: GuideId, l: Lang) => routes[id].index || guide(id, l).kind === 'legal';
+const own = guidesIn(lang).filter((g) => shown(g, lang));
 // Guides in other languages that have no version in this one (Bosnian, Croatian and Serbian readers read each other).
 const otherLangs = liveLangs.filter((l) => l !== lang);
 const others: { id: GuideId; lang: Lang }[] = [];
-for (const l of otherLangs) for (const g of guidesIn(l)) if (!own.includes(g) && !others.some((o) => o.id === g)) others.push({ id: g, lang: l });
+for (const l of otherLangs) for (const g of guidesIn(l)) if (shown(g, l) && !own.includes(g) && !others.some((o) => o.id === g)) others.push({ id: g, lang: l });
 const card = (id: GuideId, l: Lang) => {
   const g = guide(id, l);
   return { href: path(id, l), name: g.h1, line: g.cardLine, legal: g.kind === 'legal' && !routes[id].index, date: formatDate(g.reviewed, m.ui.months, m.ui.dateFormat), l };
@@ -28,7 +31,8 @@ const card = (id: GuideId, l: Lang) => {
 const jsonld = graph([
   { ...webPage(pageUrl, h.meta.title, h.meta.description, lang), '@type': 'CollectionPage' },
   breadcrumbs(crumbs, lang),
-  itemList(pageUrl, [...own.map((g) => ({ name: guide(g, lang).h1, url: url(g, lang) })), ...others.map((o) => ({ name: guide(o.id, o.lang).h1, url: url(o.id, o.lang) }))]),
+  // Structured data lists only pages search engines may index.
+  itemList(pageUrl, [...own.filter((g) => routes[g].index).map((g) => ({ name: guide(g, lang).h1, url: url(g, lang) })), ...others.filter((o) => routes[o.id].index).map((o) => ({ name: guide(o.id, o.lang).h1, url: url(o.id, o.lang) }))]),
 ]);
 ---
 <Base id="guides" lang={lang} title={h.meta.title} description={h.meta.description} jsonld={jsonld}>

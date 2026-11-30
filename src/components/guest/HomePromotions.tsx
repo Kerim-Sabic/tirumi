@@ -7,6 +7,7 @@ import { useVenue } from '@/hooks/useVenue';
 import { fadeUp, PRESS_SCALE } from '@/lib/motion';
 import { useComboMap, usePromotedItems, type MenuItemRow } from '@/lib/promotions-api';
 import { comboUnitPrice, fixedChoices, isNew, saleView, type ComboDef } from '@/lib/promotions';
+import { useDayPrices } from '@/features/menu-time/useGuestMenuTime';
 import { brandFor, say } from '@/lib/brand';
 
 /**
@@ -20,6 +21,8 @@ import { brandFor, say } from '@/lib/brand';
  */
 const HomePromotions = ({ onOpen }: { onOpen: (item: MenuItemRow) => void }) => {
   const { featured, offers, fresh, combos, now } = usePromotedItems();
+  // A featured dish on today's daily menu shows its price for the day.
+  useDayPrices();
   const venue = useVenue();
   const comboMap = useComboMap();
   const { t, locale } = useI18n();
@@ -89,7 +92,7 @@ const Badges = ({ item, combo, now }: { item: MenuItemRow; combo?: ComboDef; now
   if (!sale && !fresh && !combo) return null;
   return (
     <span className="flex flex-wrap gap-1">
-      {sale && <SaleBadge label={item.sale_label} percentOff={sale.percentOff} />}
+      {sale && <SaleBadge label={item.sale_label} percentOff={sale.percentOff} day={sale.day} />}
       {combo && <ComboBadge className="bg-card" />}
       {fresh && <NewBadge />}
     </span>

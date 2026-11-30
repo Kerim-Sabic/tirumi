@@ -10,8 +10,12 @@
  *     it started on; starts_at = ends_at is the whole day.
  *   - A dish on no active daypart is always on; on some, while any runs; and
  *     all of today (business day) when it is on the published daily menu.
- *   - The daily menu's price_override_minor is NOT charged yet (workstream A
- *     owns the pricing); guests are shown price_minor, what they are charged.
+ *   - The daily menu's price for the day (price_override_minor) is charged
+ *     while the menu is published and it is its business day
+ *     (supabase/migrations/20261217000100_daily_menu_price.sql): it replaces
+ *     the dish's price, a sale included; options and surcharges go on top.
+ *     Guests are shown price_minor (what they are charged) and
+ *     regular_price_minor (the menu price, struck through when higher).
  *   - "Until end of service": the end of the dish's running daypart, else of
  *     the venue's, else the end of the business day (05:00). 'day' = end of
  *     the business day; 'tomorrow' = end of tomorrow's business day.
@@ -79,9 +83,13 @@ export interface DailyMenuEntry {
   description_bs?: string;
   description_ar?: string;
   image_url?: string;
-  /** What the guest is charged, minor units. */
+  /** What a guest pays for the dish on this menu's day, minor units: its price for the day, else its price now. */
   price_minor: number;
-  /** Staff reads only. Stored, not charged yet (see the head of this file). */
+  /** The menu price (no sale, no price for the day), minor units; absent from answers made before 20261217000100. */
+  regular_price_minor?: number;
+  /** The price for the day, minor units; absent when the dish has none. */
+  day_price_minor?: number | null;
+  /** Staff reads only: the price for the day as stored (null = the menu price). */
   price_override_minor?: number | null;
 }
 

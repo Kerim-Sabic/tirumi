@@ -6,10 +6,11 @@ import { useCartStore } from '@/lib/cart-store';
 import { t } from '@/lib/i18n';
 import { unorderableReason } from '@/lib/availability';
 import {
-  isNew, nextPriceChange, rememberPrices, saleView,
+  isNew, nextPriceChange, rememberPrices, salePrice,
   type ComboDef, type SaleFields,
 } from '@/lib/promotions';
 import type { Database } from '@/integrations/supabase/types';
+import { useDayPrices } from '@/features/menu-time/useGuestMenuTime';
 
 // Promotion fields are absent until the pending migration is applied; so are
 // the bin's (20261105120000_menu_undo.sql, src/lib/menu-bin.ts).
@@ -99,7 +100,8 @@ export function usePromotedItems() {
       loaded: query.isFetched,
       all,
       featured,
-      offers: all.filter((r) => r.is_available && saleView(r, now) !== null),
+      // Running sales only: the daily menu has its own section above, with its prices for the day.
+      offers: all.filter((r) => r.is_available && salePrice(r, now) !== null),
       fresh: all.filter((r) => r.is_available && isNew(r, now)),
       combos: all.filter((r) => r.is_available && comboSet.has(r.id)),
       now,
@@ -116,12 +118,17 @@ export function usePromotedItems() {
  * longer be ordered, and wakes up again exactly when the next sale in the cart
  * starts or ends. The server refuses an order whose prices the guest did not
  * see, so this is about never getting that far.
+ *
+ * Today's prices for the day come from the daily menu (useDayPrices): the cart
+ * is re-priced once that read has answered (or failed), and again when it
+ * changes, so a line is never set to the menu price and back.
  */
 export function useCartLivePrices() {
   const items = useCartStore((s) => s.items);
   const reprice = useCartStore((s) => s.reprice);
   const setUnavailable = useCartStore((s) => s.setUnavailable);
   const queryClient = useQueryClient();
+  const dayPrices = useDayPrices(items.length > 0);
 
   const idsKey = [...new Set(items.map((i) => i.menuItemId ?? i.id))].sort().join(',');
   const hasCombo = items.some((i) => i.combo);
@@ -146,7 +153,7 @@ export function useCartLivePrices() {
   const comboDefs = hasCombo ? combos.data ?? null : null;
 
   useEffect(() => {
-    if (!rows || rows.length === 0) return;
+    if (!rows || rows.length === 0 || !dayPrices.settled) return;
     rememberPrices(rows);
     const now = Date.now();
     if (reprice(rows, comboDefs, now)) {
@@ -173,6 +180,6 @@ export function useCartLivePrices() {
     if (next === null) return;
     const timer = setTimeout(() => setTick((n) => n + 1), Math.min(next - now + 500, 2 ** 31 - 1));
     return () => clearTimeout(timer);
-    // `tick` re-runs this at a sale boundary with the same rows.
-  }, [rows, comboDefs, tick, reprice, setUnavailable, queryClient]);
+    // `tick` re-runs this at a sale boundary with the same rows; `dayPrices.version` when the daily menu changes.
+  }, [rows, comboDefs, tick, reprice, setUnavailable, queryClient, dayPrices.settled, dayPrices.version]);
 }

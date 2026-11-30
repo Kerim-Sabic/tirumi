@@ -335,7 +335,10 @@ function buildVisit(
     }
 
     const itemsTotal = money(lines.reduce((sum, l) => sum + l.quantity * l.unitPrice, 0));
-    const tip = method === 'card_online' && rng.chance(0.4) ? money(Math.round(itemsTotal * rng.pick([0.05, 0.1, 0.1, 0.15]) * 2) / 2) : 0;
+    // No card tips in the demo's history: card_tips is locked in a Bosnian venue (the till refuses them). The two
+    // draws stay so every other number of the generated history is unchanged.
+    if (method === 'card_online' && rng.chance(0.4)) rng.pick([0.05, 0.1, 0.1, 0.15]);
+    const tip = 0;
     const total = money(itemsTotal + tip);
 
     const kitchenPrep = Math.max(0, ...lines.filter((l) => l.item.station === 'kitchen').map((l) => l.item.prep));

@@ -1,5 +1,5 @@
 /**
- * Inventory: typed calls to the admin functions of supabase/migrations/20261218*, and their hooks.
+ * Inventory: typed calls to the admin functions of supabase/migrations/20261221*, and their hooks.
  *
  * Every write is an admin function with an idempotency key (docs/architecture/phase1.md 2.9): the screens
  * keep one key for one intent (createIntent in model.ts) so "Try again" after a dropped connection repeats

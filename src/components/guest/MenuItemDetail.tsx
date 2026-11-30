@@ -22,7 +22,7 @@ import { useGuestMenuTime } from '@/features/menu-time/useGuestMenuTime';
 import { useVenue } from '@/hooks/useVenue';
 import { useMenuOnly } from '@/hooks/useMenuOnly';
 import {
-  comboRegularPrice, comboSaving, comboUnitPrice, fixedChoices, isFixedSlot, isNew, missingSlots,
+  DAY_PRICE_LABEL, comboRegularPrice, comboSaving, comboUnitPrice, fixedChoices, isFixedSlot, isNew, missingSlots,
   saleEndsPhrase, saleView, type ComboChoices, type ComboDef, type ComboSlot, type NewFields, type SaleFields,
 } from '@/lib/promotions';
 import type { Locale } from '@/lib/i18n';
@@ -199,7 +199,7 @@ const MenuItemDetail = ({ item, onClose, onAdded, canOrder = true, unavailableLa
         name_ar: item.name_ar ?? null,
         price: unit,
         regularPrice: regular ?? undefined,
-        saleLabel: sale ? (item.sale_label ?? '') : undefined,
+        saleLabel: sale ? (sale.day ? DAY_PRICE_LABEL : (item.sale_label ?? '')) : undefined,
         image_url: item.image_url,
         notes: notes.trim() || undefined,
         ...(combo ? { combo: { components } } : {}),
@@ -311,7 +311,7 @@ const MenuItemDetail = ({ item, onClose, onAdded, canOrder = true, unavailableLa
           <div className="p-6 pb-4">
             {(sale || fresh || combo) && (
               <div className="flex flex-wrap items-center gap-1.5 mb-2">
-                {sale && <SaleBadge label={item.sale_label} percentOff={sale.percentOff} />}
+                {sale && <SaleBadge label={item.sale_label} percentOff={sale.percentOff} day={sale.day} />}
                 {combo && <ComboBadge />}
                 {fresh && <NewBadge />}
               </div>

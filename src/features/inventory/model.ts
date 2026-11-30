@@ -1,5 +1,5 @@
 /**
- * Inventory: the shapes the database functions return (supabase/migrations/20261218*), the words the screens
+ * Inventory: the shapes the database functions return (supabase/migrations/20261221*), the words the screens
  * use, and the arithmetic they preview (a recipe's cost, a delivery's totals, what a count found). The database
  * does the same sums again when it saves; a preview is never the record. Pure: no React, no client.
  *

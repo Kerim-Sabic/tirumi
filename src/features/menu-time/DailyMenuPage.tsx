@@ -1,11 +1,13 @@
 /**
  * Admin → Menu → Daily menu ("dnevni meni"): one short menu per day, on the
  * guest menu and the restaurant's website once published. Its dishes can be
- * ordered all that day, whatever their menu time. Guests pay each dish's menu
- * price: a price for the day is not charged yet (model.ts), so none is asked.
+ * ordered all that day, whatever their menu time, each at its "Price today"
+ * when it has one (typed in the restaurant's currency, the menu price beside
+ * it; empty = the menu price). The server charges it on every way of ordering
+ * while the menu is published (20261217000100_daily_menu_price.sql).
  */
 import * as React from 'react';
-import { ArrowDown, ArrowUp, CalendarDays, ChevronLeft, ChevronRight, ListPlus, Loader2, X } from 'lucide-react';
+import { AlertCircle, ArrowDown, ArrowUp, CalendarDays, ChevronLeft, ChevronRight, ListPlus, Loader2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -13,19 +15,20 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AdminPageHeader, AdminToolbar } from '@/components/admin/AdminPage';
 import { AdminCard, AdminCardContent, AdminCardHeader } from '@/components/admin/AdminCard';
 import { moneyKM } from '@/components/admin/admin-format';
 import { useNowBucketed } from '@/lib/clock';
-import { TIME_ZONE } from '@/lib/pack-locale';
+import { CURRENCY, TIME_ZONE } from '@/lib/pack-locale';
 import { localBusinessDay } from '@/lib/promotions';
 import { cn } from '@/lib/utils';
 import { usePublishDailyMenu, useDailyMenus, useSaveDailyMenu, type DailyMenuRow } from './api';
 import { useMenuDishes } from './admin-data';
 import {
-  createActionKey, dailyDraftErrors, dailyDraftFrom, dailyDraftToInput, dayLabel, errorText, moveEntry, sameDailyDraft,
-  shiftDay, stableJson, toggleEntry, type DailyMenuDraft,
+  createActionKey, dailyDraftErrors, dailyDraftFrom, dailyDraftToInput, dailyPriceErrors, dayLabel, dayPriceNote, entryPriceText,
+  errorText, moveEntry, sameDailyDraft, setEntryPrice, shiftDay, stableJson, toggleEntry, type DailyMenuDraft,
 } from './admin-model';
 import { Chip, DishPicker, ErrorNote, Field, FormDialog, ThreeLanguages, type LangKey } from './parts';
 
@@ -66,6 +69,8 @@ export default function DailyMenuPage() {
   const byId = React.useMemo(() => new Map((dishes.data ?? []).map((d) => [d.id, d])), [dishes.data]);
   const selected = React.useMemo(() => new Set(draft.entries.map((e) => e.menu_item_id)), [draft.entries]);
   const errors = tried ? dailyDraftErrors(draft, tried === 'publish') : {};
+  // A price that cannot be read is said at once: it is one field, and the fix is plain.
+  const priceErrors = dailyPriceErrors(draft, CURRENCY.label);
   const loading = menus.isLoading || dishes.isLoading;
   const loadError = menus.error ?? dishes.error;
   const busy = save.isPending || publish.isPending;
@@ -93,6 +98,11 @@ export default function DailyMenuPage() {
     if (first) {
       const field = first === 'entries' ? 'daily-add-dishes' : `${first.startsWith('note') ? 'daily-note' : 'daily-title'}-${first === 'title' || first === 'note' ? 'en' : first.slice(-2)}`;
       document.getElementById(field)?.focus();
+      return;
+    }
+    const badPrice = draft.entries.find((e) => priceErrors[e.menu_item_id]);
+    if (badPrice) {
+      document.getElementById(`daily-price-${badPrice.menu_item_id}`)?.focus();
       return;
     }
     const input = dailyDraftToInput(draft, action === 'unpublish' ? false : undefined);
@@ -216,7 +226,7 @@ export default function DailyMenuPage() {
             <AdminCardHeader
               titleId="daily-dishes-title"
               title={`Dishes (${draft.entries.length})`}
-              description="In the order guests see them. Guests pay each dish’s menu price; a dish that is sold out stays sold out."
+              description="In the order guests see them, each at its price for today: leave it empty for the menu price. A dish that is sold out stays sold out."
             />
             <AdminCardContent className="space-y-5">
               {errors.entries && <ErrorNote>{errors.entries}</ErrorNote>}
@@ -227,26 +237,60 @@ export default function DailyMenuPage() {
                   {draft.entries.map((e, i) => {
                     const dish = byId.get(e.menu_item_id);
                     const name = dish?.name ?? 'A dish no longer on the menu';
+                    const priceId = `daily-price-${e.menu_item_id}`;
+                    const priceError = priceErrors[e.menu_item_id];
+                    const regularMinor = dish ? Math.round(dish.price * 100) : 0;
                     return (
-                      <li key={e.menu_item_id} className="flex items-center gap-1.5 py-1.5 pe-1.5 ps-3">
-                        <span className="w-5 shrink-0 text-xs font-sans font-semibold text-muted-foreground tabular-nums" aria-hidden>{i + 1}</span>
-                        <span className="min-w-0 flex-1">
+                      // A phone: number, name and the three buttons on one line, "Price today" under the name.
+                      // A computer (lg): all on one line, the price between the name and the buttons.
+                      <li key={e.menu_item_id} className="grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-1.5 py-1.5 pe-1.5 ps-3 lg:grid-cols-[1.25rem_minmax(0,1fr)_auto_auto] lg:gap-x-4">
+                        <span className="text-xs font-sans font-semibold text-muted-foreground tabular-nums" aria-hidden>{i + 1}</span>
+                        <span className="min-w-0">
                           <span className={cn('line-clamp-2 break-words text-sm font-sans font-medium leading-snug', !dish && 'text-muted-foreground')}>{name}</span>
-                          {dish && (
-                            <span className="block truncate text-xs font-sans text-muted-foreground tabular-nums">
-                              {moneyKM(dish.price)}{!dish.is_available ? ' · sold out' : ''}
-                            </span>
-                          )}
+                          {dish && !dish.is_available && <span className="block text-xs font-sans text-muted-foreground">Sold out</span>}
                         </span>
-                        <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={`Move ${name} up`} disabled={i === 0} onClick={() => set('entries', moveEntry(draft.entries, i, -1))}>
-                          <ArrowUp className="h-4 w-4" aria-hidden />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={`Move ${name} down`} disabled={i === draft.entries.length - 1} onClick={() => set('entries', moveEntry(draft.entries, i, 1))}>
-                          <ArrowDown className="h-4 w-4" aria-hidden />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 text-muted-foreground hover:text-destructive" aria-label={`Take ${name} off`} onClick={() => set('entries', toggleEntry(draft.entries, e.menu_item_id))}>
-                          <X className="h-4 w-4" aria-hidden />
-                        </Button>
+                        {dish && (
+                          <div className="col-span-2 col-start-2 row-start-2 mb-1.5 mt-1 lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:my-0 lg:flex lg:items-center lg:gap-3">
+                            <Label htmlFor={priceId} className="text-xs font-sans font-medium text-foreground lg:shrink-0">Price today</Label>
+                            <div className="mt-1 flex items-center gap-3 lg:mt-0">
+                              <div className="relative w-[7.5rem] shrink-0">
+                                <Input
+                                  id={priceId}
+                                  type="text"
+                                  inputMode="decimal"
+                                  autoComplete="off"
+                                  placeholder={(regularMinor / 100).toFixed(2)}
+                                  value={entryPriceText(e)}
+                                  onChange={(ev) => set('entries', setEntryPrice(draft.entries, e.menu_item_id, ev.target.value))}
+                                  aria-label={`Price today for ${name}, in ${CURRENCY.label}`}
+                                  aria-invalid={!!priceError}
+                                  aria-describedby={`${priceId}-note`}
+                                  className={cn('h-11 pe-11 text-base tabular-nums md:h-10 md:text-sm', priceError && 'border-destructive focus-visible:ring-destructive')}
+                                />
+                                <span aria-hidden className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-xs font-sans text-muted-foreground">{CURRENCY.label}</span>
+                              </div>
+                              <p id={`${priceId}-note`} className="min-w-0 text-xs font-sans leading-snug text-muted-foreground lg:w-48">
+                                <span className="block tabular-nums">Menu price {moneyKM(dish.price)}</span>
+                                {priceError ? (
+                                  <span className="mt-0.5 flex items-start gap-1 font-medium text-destructive" role="alert"><AlertCircle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />{priceError}</span>
+                                ) : (
+                                  <span className="block tabular-nums">{dayPriceNote(e.price_override_minor, regularMinor, (m) => moneyKM(m / 100))}</span>
+                                )}
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                        <div className="col-start-3 row-start-1 flex items-center lg:col-start-4">
+                          <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={`Move ${name} up`} disabled={i === 0} onClick={() => set('entries', moveEntry(draft.entries, i, -1))}>
+                            <ArrowUp className="h-4 w-4" aria-hidden />
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={`Move ${name} down`} disabled={i === draft.entries.length - 1} onClick={() => set('entries', moveEntry(draft.entries, i, 1))}>
+                            <ArrowDown className="h-4 w-4" aria-hidden />
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 text-muted-foreground hover:text-destructive" aria-label={`Take ${name} off`} onClick={() => set('entries', toggleEntry(draft.entries, e.menu_item_id))}>
+                            <X className="h-4 w-4" aria-hidden />
+                          </Button>
+                        </div>
                       </li>
                     );
                   })}

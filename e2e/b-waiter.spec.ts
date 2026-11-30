@@ -108,7 +108,9 @@ test('two phones and a waiter add to one check at once; a late joiner sees the c
     addFromMenu(kenan.page, 'drinks', 'Coca-Cola'),
     waiter.page.getByRole('button', { name: 'Send 2 to the kitchen' }).click(),
   ]);
-  await expect(waiter.page.getByText(/Table 7: order \d+ sent · 13\.00/)).toBeVisible();
+  // The round is on the check (durable), rather than the 4-second "sent" toast, which a slow
+  // machine can miss between the click and the assertion.
+  await expect(waiter.page.getByRole('region', { name: 'Rounds' }).getByText(/13[.,]00/).first()).toBeVisible({ timeout: 15_000 });
   await expect.poll(async () => (await shared.rows(`SELECT 1 FROM public.session_cart_lines`)).length, { timeout: 15_000 }).toBe(3);
 
   // Every phone reads the same cart, each line with who added it.

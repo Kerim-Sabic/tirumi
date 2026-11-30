@@ -671,6 +671,38 @@ export type Database = {
           },
         ]
       }
+      crm_consent_text_reviews: {
+        Row: {
+          recorded_at: string
+          reference: string
+          reviewed_by: string
+          reviewed_on: string
+          text_id: string
+        }
+        Insert: {
+          recorded_at?: string
+          reference: string
+          reviewed_by: string
+          reviewed_on: string
+          text_id: string
+        }
+        Update: {
+          recorded_at?: string
+          reference?: string
+          reviewed_by?: string
+          reviewed_on?: string
+          text_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_consent_text_reviews_text_id_fkey"
+            columns: ["text_id"]
+            isOneToOne: true
+            referencedRelation: "crm_consent_texts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crm_consent_texts: {
         Row: {
           body: string
@@ -3341,6 +3373,29 @@ export type Database = {
           value?: string
         }
         Relationships: []
+      }
+      menu_time_signals: {
+        Row: {
+          changed_at: string
+          venue_id: string
+        }
+        Insert: {
+          changed_at?: string
+          venue_id?: string
+        }
+        Update: {
+          changed_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "menu_time_signals_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: true
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       modifier_groups: {
         Row: {
@@ -7185,6 +7240,7 @@ export type Database = {
         Returns: Json
       }
       admin_food_cost_report: { Args: { _days?: number }; Returns: Json }
+      admin_get_features: { Args: never; Returns: Json }
       admin_inventory_export: {
         Args: { _count_id?: string; _from: string; _kind: string; _to: string }
         Returns: string
@@ -7279,6 +7335,10 @@ export type Database = {
       }
       admin_save_supplier: {
         Args: { _idempotency_key: string; _supplier: Json }
+        Returns: Json
+      }
+      admin_set_feature: {
+        Args: { _enabled: boolean; _feature: string; _idempotency_key: string }
         Returns: Json
       }
       admin_set_item_modifier_groups: {
@@ -7774,6 +7834,10 @@ export type Database = {
         Args: { _k: Database["public"]["Tables"]["crm_campaigns"]["Row"] }
         Returns: Json
       }
+      crm_channel_texts_reviewed: {
+        Args: { _channel: string; _venue: string }
+        Returns: boolean
+      }
       crm_channels: { Args: { _venue: string }; Returns: Json }
       crm_check_guest: { Args: { _check_id: string }; Returns: Json }
       crm_check_text: {
@@ -7985,6 +8049,15 @@ export type Database = {
         Args: { _language: string; _venue: string }
         Returns: Json
       }
+      crm_mark_text_reviewed: {
+        Args: {
+          _reference: string
+          _reviewed_by: string
+          _reviewed_on?: string
+          _text_id: string
+        }
+        Returns: Json
+      }
       crm_mask_email: { Args: { _email: string }; Returns: string }
       crm_mask_phone: { Args: { _cc?: string; _e164: string }; Returns: string }
       crm_new_code: { Args: { _venue: string }; Returns: string }
@@ -8104,6 +8177,10 @@ export type Database = {
           _venue: string
         }
         Returns: Json
+      }
+      crm_text_reviewed: {
+        Args: { _t: Database["public"]["Tables"]["crm_consent_texts"]["Row"] }
+        Returns: boolean
       }
       crm_token_guest: {
         Args: { _guest_token: string }
@@ -8244,11 +8321,28 @@ export type Database = {
         Returns: Json
       }
       experiment_srm: { Args: { _experiment_id: string }; Returns: Json }
+      feature_admin_venue: { Args: never; Returns: string }
+      feature_effective: {
+        Args: { _feature: string; _venue: string }
+        Returns: boolean
+      }
       feature_enabled: {
         Args: { _feature: string; _venue: string }
         Returns: boolean
       }
       feature_is_locked: { Args: { _feature: string }; Returns: boolean }
+      feature_switch_state: {
+        Args: { _feature: string; _venue: string }
+        Returns: Json
+      }
+      feature_switches: {
+        Args: never
+        Returns: {
+          default_on: boolean
+          feature: string
+          sort_order: number
+        }[]
+      }
       fiscal_active_connector: {
         Args: { _venue: string }
         Returns: {
@@ -8920,6 +9014,8 @@ export type Database = {
           station: string
         }[]
       }
+      legal_retention_days: { Args: never; Returns: number }
+      legal_retention_sweep: { Args: { _now?: string }; Returns: Json }
       looked_at_not_ordered: {
         Args: { _days?: number; _limit?: number }
         Returns: {
@@ -9167,6 +9263,11 @@ export type Database = {
       menu_time_set_available: {
         Args: { _available: boolean; _menu_item_id: string }
         Returns: boolean
+      }
+      menu_time_signal: { Args: { _venue: string }; Returns: undefined }
+      menu_time_stock_band: {
+        Args: { _low_threshold: number; _remaining: number }
+        Returns: number
       }
       menu_time_stock_json: { Args: { _menu_item_id: string }; Returns: Json }
       menu_unit_margins: {
@@ -9702,6 +9803,7 @@ export type Database = {
       run_daily_maintenance: { Args: never; Returns: Json }
       run_scheduled_crm: { Args: never; Returns: Json }
       run_scheduled_learning_refresh: { Args: never; Returns: Json }
+      run_scheduled_legal_retention: { Args: never; Returns: Json }
       run_scheduled_maintenance: { Args: never; Returns: Json }
       run_scheduled_reco_measuring: { Args: never; Returns: Json }
       run_scheduled_reservation_sweep: { Args: never; Returns: Json }

@@ -19,6 +19,7 @@ const renderSheet = (props: Partial<React.ComponentProps<typeof CheckoutSheet>> 
         total={23.4}
         submitting={null}
         onlineCardEnabled
+        cardTipsAllowed
         payAtTableEnabled
         onChoose={onChoose}
         onClose={() => {}}
@@ -55,6 +56,14 @@ describe('CheckoutSheet tipping', () => {
     fireEvent.click(screen.getByRole('button', { name: /Card at the table/ }));
     expect(onChoose).toHaveBeenNthCalledWith(1, 'cash', 0);
     expect(onChoose).toHaveBeenNthCalledWith(2, 'pos_terminal', 0);
+  });
+
+  it('offers no tip with online card where card tips are not switched on (BiH until a tax opinion)', () => {
+    const onChoose = renderSheet({ cardTipsAllowed: false });
+    expect(screen.queryByRole('button', { name: 'No tip' })).toBeNull();
+    expect(screen.queryByRole('group')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Pay now/i }));
+    expect(onChoose).toHaveBeenCalledWith('card_online', 0);
   });
 
   it('shows no tip row at all when only paying at the table is possible', () => {

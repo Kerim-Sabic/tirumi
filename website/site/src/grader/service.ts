@@ -12,13 +12,22 @@
  * both pass: the limits are approximate by a request or two, which is fine here.
  *
  * Logging: error codes only, never a URL together with an IP.
+ *
+ * Retention (the website's privacy notice states it): once a UTC day, the first
+ * fresh check deletes rate-limit counters, day salts and daily caps older than
+ * 2 days and cached reports older than 30 days (purgeOld below).
  */
 import type { ErrorBody, ErrorCode, SiteReport, SpeedReport } from './contract.ts';
 import { GraderError, HTTP_STATUS } from './errors.ts';
 import { normaliseUrl } from './ssrf.ts';
-import { ipKey, sha256, utcDay, type KV } from './store.ts';
+import { daySalt, ipKey, sha256, utcDay, type KV } from './store.ts';
 
 export const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Counters, day salts and caps are deleted after this. */
+export const COUNTER_RETENTION_MS = 2 * DAY_MS;
+/** Cached reports (the checked address and its grades) are deleted after this. */
+export const REPORT_RETENTION_MS = 30 * DAY_MS;
 export const PER_IP_HOURLY = 10;
 export const DEFAULT_DAILY_CAP = 500;
 
@@ -73,7 +82,8 @@ export async function handleCheck(kind: Kind, rawUrl: string | null, ip: string,
 
     // 2. limits
     const hour = Math.floor(t.getTime() / 3_600_000);
-    const visitorKey = `rl/${kind}/${ipKey(ip, t, deps.salt)}/${hour}`;
+    const salt = `${await daySalt(deps.store, t)}|${deps.salt ?? ''}`;
+    const visitorKey = `rl/${kind}/${ipKey(ip, t, salt)}/${hour}`;
     const capKey = `cap/${kind}/${utcDay(t)}`;
     const [visitor, cap] = await Promise.all([
       deps.store.get<{ n: number }>(visitorKey).catch(() => null),
@@ -98,6 +108,7 @@ export async function handleCheck(kind: Kind, rawUrl: string | null, ip: string,
     await deps.store
       .set(cacheKey, { expires: now().getTime() + CACHE_TTL_MS, report })
       .catch(() => log(`website-check ${kind}: cache_write_failed`));
+    await purgeOld(deps.store, now()).catch(() => log(`website-check ${kind}: purge_failed`));
     return { status: 200, body: report };
   } catch (e) {
     if (e instanceof GraderError) {
@@ -110,6 +121,38 @@ export async function handleCheck(kind: Kind, rawUrl: string | null, ip: string,
     log(`website-check ${kind}: server_error`);
     return errorResult('server_error');
   }
+}
+
+const dayMs = (day: string) => Date.parse(`${day}T00:00:00Z`);
+
+/**
+ * Delete what is past its retention, at most once per UTC day (marker purge/<day>).
+ * Keys: rl/<kind>/<hash>/<hour>, cap/<kind>/<day>, salt/<day>, purge/<day>, cache/<kind>/<hash>.
+ */
+export async function purgeOld(store: KV, now: Date): Promise<number> {
+  const marker = `purge/${utcDay(now)}`;
+  if (await store.get(marker).catch(() => null)) return 0;
+  await store.set(marker, { at: now.toISOString() });
+  const t = now.getTime();
+  const old: string[] = [];
+  for (const k of await store.list('rl/')) {
+    const hour = Number(k.split('/').pop());
+    if (Number.isFinite(hour) && t - hour * 3_600_000 > COUNTER_RETENTION_MS) old.push(k);
+  }
+  for (const prefix of ['cap/', 'salt/', 'purge/']) {
+    for (const k of await store.list(prefix)) {
+      const day = k.split('/').pop() ?? '';
+      if (/^\d{4}-\d{2}-\d{2}$/.test(day) && t - dayMs(day) > COUNTER_RETENTION_MS) old.push(k);
+    }
+  }
+  for (const k of await store.list('cache/')) {
+    const v = await store.get<{ expires?: number }>(k).catch(() => null);
+    // A report is cached for CACHE_TTL_MS from when it was made.
+    const madeAt = (v?.expires ?? 0) - CACHE_TTL_MS;
+    if (t - madeAt > REPORT_RETENTION_MS) old.push(k);
+  }
+  for (const k of old) await store.delete(k);
+  return old.length;
 }
 
 /** The Response a Netlify function returns. */

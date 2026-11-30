@@ -14,8 +14,10 @@
  *     step of scripts/demo-screens.mjs opens it in the evening); the rest of
  *     the menu stays on all day. The live floor (../live.ts) seats orders at
  *     any hour, and it chooses only dishes that menu_item_orderable() takes now.
- *   - Today's published daily menu ("Dnevni meni"), three dishes, at their
- *     menu prices (an override would not be charged yet; see the migration).
+ *   - Today's published daily menu ("Dnevni meni"), three dishes, each at a
+ *     price for the day below its menu price (DAILY_MENU), which the server
+ *     charges (20261217000100_daily_menu_price.sql). A menu the seed made
+ *     before it had prices gets them, unless a person has saved it since.
  *   - Counts: Burger Combo 3 a day (low: 5), Mezze Breakfast for Two 20 a
  *     day (low: 3), Chocolate Lava Cake at 0 (sold out by stock).
  *   - stock_daily_reset() once per business day, as the job does where
@@ -49,8 +51,16 @@ const LINKS: [item: string, daypart: string][] = [
   [ITEM.burgerCombo, DAYPART.dinner],
 ];
 
-/** Today's daily menu: soup, a main and a dessert. */
-const DAILY_MENU = [ITEM.mushroomSoup, ITEM.pestoRisotto, ITEM.cremeBrulee];
+/**
+ * Today's daily menu: soup, a main and a dessert, each with its price for the day (minor units),
+ * a lunch-menu saving of about a fifth: soup 8.50 -> 6.50, risotto 17.00 -> 13.50, crème brûlée
+ * 10.50 -> 8.00 (menu prices in ../menu.ts).
+ */
+export const DAILY_MENU: { item: string; price_minor: number }[] = [
+  { item: ITEM.mushroomSoup, price_minor: 650 },
+  { item: ITEM.pestoRisotto, price_minor: 1350 },
+  { item: ITEM.cremeBrulee, price_minor: 800 },
+];
 
 const STOCK = [
   { menu_item_id: ITEM.burgerCombo, remaining: 3, reset_to: 3, reset_policy: 'daily', low_threshold: 5 },
@@ -91,11 +101,23 @@ export async function seedMenuTime(db: SqlDb, _now: Date): Promise<void> {
                'شوربة وطبق رئيسي وحلوى، تُقدَّم طوال اليوم.', true, now())
        ON CONFLICT (venue_id, day) DO NOTHING
        RETURNING id)
-     INSERT INTO public.daily_menu_entries(daily_menu_id, menu_item_id, venue_id, sort_order)
-     SELECT m.id, x.item::uuid, $1::text::uuid, x.n::int
-       FROM m, jsonb_array_elements_text($2::text::jsonb) WITH ORDINALITY AS x(item, n)
-      WHERE EXISTS (SELECT 1 FROM public.menu_items mi WHERE mi.id = x.item::uuid)
+     INSERT INTO public.daily_menu_entries(daily_menu_id, menu_item_id, venue_id, price_override_minor, sort_order)
+     SELECT m.id, (x.e ->> 'item')::uuid, $1::text::uuid, (x.e ->> 'price_minor')::bigint, x.n::int
+       FROM m, jsonb_array_elements($2::text::jsonb) WITH ORDINALITY AS x(e, n)
+      WHERE EXISTS (SELECT 1 FROM public.menu_items mi WHERE mi.id = (x.e ->> 'item')::uuid)
      ON CONFLICT DO NOTHING`, [VENUE, JSON.stringify(DAILY_MENU)]);
+  // Today's menu seeded before it had prices for the day: its dishes get them, once, unless a
+  // person has saved the menu since (an admin's "empty = the menu price" is theirs).
+  await db.query(
+    `UPDATE public.daily_menu_entries e
+        SET price_override_minor = (x.e ->> 'price_minor')::bigint
+       FROM jsonb_array_elements($2::text::jsonb) AS x(e)
+      WHERE e.daily_menu_id = md5('casa-demo:daily-menu:' || public.business_day(public.menu_time_now()))::uuid
+        AND e.venue_id = $1::text::uuid
+        AND e.menu_item_id = (x.e ->> 'item')::uuid
+        AND e.price_override_minor IS NULL
+        AND NOT EXISTS (SELECT 1 FROM public.audit_log a WHERE a.entity_id = e.daily_menu_id AND a.action LIKE 'daily_menu.%')`,
+    [VENUE, JSON.stringify(DAILY_MENU)]);
 
   // Counts, set once; a count at 0 switches its dish off the way stock does.
   await db.exec(`SELECT set_config('tirumi.menu_time_ctx', 'on', false)`);

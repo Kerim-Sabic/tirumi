@@ -12,6 +12,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
 import { newIdempotencyKey } from '@/contracts/idempotency';
+import { rememberDayPrices } from '@/lib/promotions';
 import type {
   DailyMenu, DailyMenuInput, Daypart, DaypartForm, ItemAvailabilityResult, MenuTimeState, Replayable,
   ResetPolicy, SoldOutUntil, StockState, Weekday,
@@ -54,10 +55,16 @@ export function unavailableIds(error: Partial<RpcError> | null | undefined): str
 
 // ------------------------------------------------------------------ reads
 
-/** guest_get_menu_time(): dayparts, D's state of the affected dishes, today's daily menu. Anyone. */
+/**
+ * guest_get_menu_time(): dayparts, D's state of the affected dishes, today's daily menu. Anyone.
+ * Today's prices for the day go into the day-price book (src/lib/promotions.ts) before the
+ * answer reaches any screen, so every price worked out after it is the one the server charges.
+ */
 export async function fetchMenuTime(): Promise<MenuTimeState | null> {
   const { data, error } = await supabase.rpc('guest_get_menu_time');
-  return check<MenuTimeState | null>(data, error);
+  const state = check<MenuTimeState | null>(data, error);
+  rememberDayPrices(state?.daily_menu?.entries);
+  return state;
 }
 
 /** public_get_daily_menu(): the published daily menu for the website. Anyone. */

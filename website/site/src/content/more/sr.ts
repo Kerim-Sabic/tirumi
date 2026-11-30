@@ -39,7 +39,7 @@ export const sr: MoreCopy = {
   venues: {
     'venue-cafe': {
       meta: {
-        title: 'QR poručivanje za kafiće i barove u Srbiji',
+        title: 'QR poručivanje za kafiće i barove',
         description:
           'Kako kafić ili bar radi s tirumijem: gosti poručuju piće sa stola, šank vidi svaku turu, konobari vide ko ih zove. Podešavanje jednostavnim rečima.',
       },
@@ -75,7 +75,7 @@ export const sr: MoreCopy = {
           { title: 'Meni i cene', text: 'Pića, cene i rasprodate stavke uređuju se u administraciji na jednom mestu i menjaju se na svim stolovima odjednom.' },
           { title: 'Delovi za baštu', text: 'Stolove podelite na salu i baštu i dodelite konobare po smeni, da pozivi stignu pravoj osobi.' },
         ],
-        note: 'Cena tiruma dogovara se posle demonstracije; javni cenovnik još ne postoji.',
+        note: 'Cena tirumija dogovara se posle demonstracije; javni cenovnik još ne postoji.',
       },
       fits: {
         h2: 'Zašto odgovara kafiću',
@@ -90,7 +90,7 @@ export const sr: MoreCopy = {
         'tirumi nije kasa ni ESIR i ne izdaje fiskalne račune; to radi vaša kasa.',
         'Gosti danas ne plaćaju telefonom; plaćaju za stolom gotovinom ili na vašem POS terminalu.',
         'Još nema opcija i dodataka uz piće (npr. ovseno mleko ili dupli espreso); gosti ih upišu u napomenu.',
-        'Meni za goste je na bosanskom, engleskom i arapskom, bez posebne srpske verzije; srpski gosti čitaju bosanski. Ekrani za osoblje su na engleskom.',
+        'Meni za goste je danas na bosanskom, engleskom i arapskom; srpski još nije dostupan. Ekrani za osoblje su na engleskom.',
       ],
       services: ['ordering', 'kitchen', 'waiter', 'digital-menu', 'languages', 'analytics'],
       faqTitle: 'Pitanja vlasnika kafića',
@@ -136,20 +136,20 @@ export const sr: MoreCopy = {
         intro: 'Ekran za svako mesto pripreme i telefoni koje osoblje već nosi.',
         items: [
           { title: 'Ekran u kuhinji', text: 'Tablet ili monitor s pregledačem. Svako mesto (kuhinja, šank, roštilj ako želite) vidi samo svoje stavke.' },
-          { title: 'Mrežni štampači, ako želite papir', text: 'Mrežni štampači Epson i Star štampaju svaku novu narudžbinu na pravom mestu, jednom. Kupuje ih lokal; cenu proverite kod prodavca.' },
+          { title: 'Mrežni štampači, ako želite papir', text: 'Mrežni štampači Epson i Star štampaju svaku novu narudžbinu na pravom mestu i napravljeni su da svaku odštampaju samo jednom. Kupuje ih lokal; cenu proverite kod prodavca.' },
           { title: 'Telefoni za konobare, monitor za salu', text: 'Konobari dobijaju obaveštenja sa stolova na telefon; monitor za salu pokazuje stanje svakog stola na prvi pogled.' },
           { title: 'Vaša kasa', text: 'Ostaje. tirumi danas nije povezan s kasom, pa osoblje kuca narudžbine kao i do sada.' },
-          { title: 'Meni s alergenima i vremenom pripreme', text: 'Svako jelo ima alergene, oznake ishrane, porciju i vreme pripreme, na bosanskom, engleskom i arapskom.' },
+          { title: 'Meni s alergenima i vremenom pripreme', text: 'Uz jelo se prikazuju alergeni, oznake ishrane, porcija i vreme pripreme koje lokal unese, na bosanskom, engleskom i arapskom; osoblje alergije i dalje proverava s gostom.' },
           { title: 'Nabavna cena jela', text: 'Upišite koliko vas jelo košta i analiza menija pokaže koja jela zarađuju, a koja se samo prodaju.' },
         ],
-        note: 'Cena tiruma dogovara se posle demonstracije; javni cenovnik još ne postoji.',
+        note: 'Cena tirumija dogovara se posle demonstracije; javni cenovnik još ne postoji.',
       },
       fits: {
         h2: 'Zašto odgovara restoranu',
         points: [
           { title: 'Mesta koja ne razgovaraju', text: 'Kuhinja i šank vide samo svoj deo narudžbine, a kombinacija se podeli između njih.' },
           { title: 'Tempo koji se vidi', text: 'Vreme čekanja na svakoj narudžbini i zbirni pregled pokazuju gde kuhinja kasni pre nego što gosti pitaju.' },
-          { title: 'Jela ocenjena brojkama', text: 'Analiza menija pokazuje jela koja se gledaju, a ne poručuju, parove za preporuku i rasprodate stavke, u dinarima nedeljno.' },
+          { title: 'Jela ocenjena brojkama', text: 'Analiza menija pokazuje jela koja se gledaju, a ne poručuju, parove za preporuku i rasprodate stavke, nedeljno, u valuti lokala.' },
         ],
       },
       limitsTitle: 'Dobro je znati',
@@ -180,7 +180,7 @@ export const sr: MoreCopy = {
       cardLine: 'Strani gosti, bar u lobiju, duga sezona.',
       eyebrow: 'Za hotele i turistička mesta',
       h1: 'Meni koji strani gosti razumeju, narudžbine koje osoblje lako prati',
-      lede: 'Hotelski restorani, barovi u lobiju i lokali u Beogradu, Novom Sadu ili na planinama služe goste koji ne čitaju srpski, s osobljem koje se menja svake sezone. tirumi svakom stolu daje meni na engleskom ili arapskom, a novom osoblju ekrane koje nauči u jednoj smeni.',
+      lede: 'Hotelski restorani, barovi u lobiju i lokali u Beogradu, Novom Sadu ili na planinama služe goste koji ne čitaju srpski, s osobljem koje se menja svake sezone. tirumi svakom stolu daje meni na engleskom ili arapskom, a novom osoblju jednostavne ekrane.',
       shot: {
         screen: 'floor-02-all-tables',
         alt: 'Ekran sale: svaki sto sa svojim stanjem, npr. slobodan, zauzet, hrana spremna, zove ili traži račun.',
@@ -190,7 +190,7 @@ export const sr: MoreCopy = {
         h2: 'Letnje veče s punom baštom',
         intro: 'Mnogo gostiju, mnogo jezika, osoblje koje je počelo ovog meseca.',
         steps: [
-          { when: 'Gosti stižu', title: 'Meni na engleskom ili arapskom', text: 'Telefon pokaže meni na engleskom ili arapskom (zdesna nalevo), s alergenima i fotografijama gde ih dodate. Gosti iz regiona ga čitaju na bosanskom.' },
+          { when: 'Gosti stižu', title: 'Meni na engleskom ili arapskom', text: 'Telefon pokaže meni na engleskom ili arapskom (zdesna nalevo), s alergenima i fotografijama gde ih dodate. Meni je dostupan i na bosanskom.' },
           { when: 'Poručivanje', title: 'Manje objašnjavanja za stolom', text: 'Gosti poručuju s telefona i dodaju napomenu. Kuhinja i šank vide narudžbinu na svojim ekranima.' },
           { when: 'Najveća gužva', title: 'Novo osoblje prati ekran', text: 'Monitor za salu i telefon konobara pokazuju koji sto traži šta. Konobar u prvoj nedelji radi po spisku.' },
           { when: 'Sutra', title: 'Sto za sutra uveče', text: 'Gost pošalje zahtev za rezervaciju; osoba ga potvrdi ili predloži drugo vreme, a gost odgovor vidi na svojoj privatnoj stranici.' },
@@ -201,26 +201,26 @@ export const sr: MoreCopy = {
         h2: 'Šta treba hotelskom lokalu ili turističkom mestu',
         intro: 'Isti delovi kao u restoranu, plus oni koji su važni posetiocima.',
         items: [
-          { title: 'Meni na engleskom i arapskom', text: 'Mašinski prevod popuni druge jezike iz teksta koji napišete, a polje koje je čovek uredio nikad se ne prepisuje.' },
+          { title: 'Meni na engleskom i arapskom', text: 'Mašinski prevod popuni druge jezike iz teksta koji napišete, a polje koje je čovek uredio ne prepisuje se.' },
           { title: 'Meni na TV ekranu', text: 'Uspravni ili položeni TV na ulazu ili u lobiju vrti meni s cenama i QR kodom.' },
           { title: 'Rezervacije s pravilima', text: 'Postavite najraniji i najkasniji termin, najveću grupu i rok najave; zahtevi čekaju da ih osoba odobri.' },
           { title: 'Sajt koji čitaju pretraživači i asistenti', text: 'Svako jelo i stranica za rezervaciju dobiju svoju stranicu na tri jezika, s podacima koje pretraživači razumeju.' },
           { title: 'Više lokala, jedna prijava', text: 'Restoran i bar mogu da rade jedan pored drugog; svaki tim vidi samo svoje, vlasnik vidi oba.' },
           { title: 'Vaša kasa', text: 'Ostaje. tirumi ne izdaje račune i danas nije povezan s kasom.' },
         ],
-        note: 'Cena tiruma dogovara se posle demonstracije; javni cenovnik još ne postoji.',
+        note: 'Cena tirumija dogovara se posle demonstracije; javni cenovnik još ne postoji.',
       },
       fits: {
         h2: 'Zašto odgovara hotelima i turističkim mestima',
         points: [
           { title: 'Engleski i arapski na strani gosta', text: 'Gost čita meni na engleskom ili arapskom; osoblje ne mora da prevodi svako jelo za stolom.' },
-          { title: 'Sezonsko osoblje', text: 'Ekrani koji pokazuju šta je sledeće skraćuju prvu nedelju osoblju koje je novo u lokalu.' },
+          { title: 'Sezonsko osoblje', text: 'Ekrani koji pokazuju šta je sledeće pomažu osoblju koje je novo u lokalu.' },
           { title: 'Rezervacije koje čekaju osobu', text: 'Zahtev je zahtev dok ga neko ne odobri, pa lokal zadržava kontrolu nad punom baštom.' },
         ],
       },
       limitsTitle: 'Dobro je znati',
       limits: [
-        'Meni za goste je na bosanskom, engleskom i arapskom; nemački, ruski, turski ili srpski meni još ne postoje.',
+        'Meni za goste je danas na bosanskom, engleskom i arapskom; srpski još nije dostupan, kao ni nemački, ruski ili turski.',
         'Nema veze s hotelskim sistemima: narudžbina ne može da se doda na račun sobe.',
         'Gosti danas ne plaćaju telefonom; plaćaju za stolom gotovinom ili na vašem POS terminalu.',
         'tirumi ne izdaje fiskalne račune; to radi vaša kasa.',
@@ -246,31 +246,31 @@ export const sr: MoreCopy = {
     name: 'Poređenje',
     eyebrow: 'Poređenja',
     h1: 'QR meniji, poručivanje sa stola i kase, jedno pored drugog',
-    lede: 'Vlasnici često porede proizvode koji rade različit posao: meni na telefonu, poručivanje sa stola ili kasu koja izdaje fiskalni račun. Ova tabela pokazuje šta svaki proizvod kaže o sebi na svom sajtu i gde je jači od tiruma.',
+    lede: 'Vlasnici često porede proizvode koji rade različit posao: meni na telefonu, poručivanje sa stola ili kasu koja izdaje fiskalni račun. Ova tabela pokazuje šta svaki proizvod kaže o sebi na svom sajtu i gde je jači od tirumija.',
     checked: READ,
     table: {
-      caption: 'Šta koji proizvod kaže da radi (s vlastitog sajta)',
+      caption: 'Šta koji proizvod kaže da radi (sa sopstvenog sajta)',
       cols: ['Proizvod', 'Šta je', 'Gost poručuje s telefona', 'Gost plaća telefonom', 'Ekran za kuhinju ili šank', 'Javna cena'],
       rows: [
         { name: 'tirumi', cells: ['QR poručivanje, ekrani za kuhinju i šank, aplikacija za konobare, analitika, rezervacije (Sarajevo)', 'Da', 'Ne (nije uključeno)', 'Da', 'Ne, posle demonstracije'] },
-        { name: 'QODY', route: 'vs-qody', cells: ['Platforma za poručivanje i plaćanje (SnowIT, Sarajevo)', 'Da', 'Da, kartica i mobilni novčanici, prema sajtu', 'Da, u paketu Pro', 'Ne: provizija od 0,5% i mesečna pretplata po dogovoru'] },
+        { name: 'QODY', route: 'vs-qody', cells: ['Platforma za poručivanje i plaćanje (SnowIT, Sarajevo)', 'Da', 'Da, kartica i mobilni novčanici, prema sajtu', 'Da, u paketu Pro', 'Ne: provizija 0,3% do 0,7% prema Uslovima (početna stranica navodi od 0,5%), uz mesečnu pretplatu po dogovoru'] },
         { name: 'doXmenu', route: 'vs-doxmenu', cells: ['QR meni na 24 jezika, u 10 zemalja', 'Da, kad lokal uključi', 'Nije na pročitanim stranicama', 'Nije navedeno', 'Da: 12,99 do 14,99 EUR mesečno'] },
         { name: 'Taplito', route: 'vs-taplito', cells: ['QR poručivanje i plaćanje za Hrvatsku', 'Da', 'Da, prema sajtu', 'Nije navedeno', 'Da: 100 EUR + PDV mesečno'] },
-        { name: 'Remaris (Monri)', route: 'vs-remaris', cells: ['Ugostiteljska kasa, ručni terminali, kuhinjski ekran', 'Preko partnerskih aplikacija', 'Preko partnerskih aplikacija', 'Da', 'Remaris X u Hrvatskoj 59 EUR + PDV mesečno'] },
+        { name: 'Remaris (Monri)', route: 'vs-remaris', cells: ['Ugostiteljska kasa, ručni terminali, kuhinjski ekran', 'Preko partnerskih aplikacija', 'Preko partnerskih aplikacija, npr. Taplito (Hrvatska), prema njihovim stranicama', 'Da', 'Remaris X u Hrvatskoj 59 EUR + PDV mesečno'] },
       ],
     },
     method: {
       h2: 'Kako smo poredili',
       paras: [
-        'Svaki podatak o drugom proizvodu dolazi s njegovog vlastitog sajta, pročitanog 29. novembra 2026., i ima link ispod. Gde sajt nešto ne kaže, u tabeli piše „nije na pročitanim stranicama“, a ne nagađanje.',
-        'Navodimo gde je koji proizvod jači od tiruma. Poređenje koje hvali samo autora ne pomaže vlasniku da odluči.',
-        'Granice tiruma iste su kao na svakoj stranici ovog sajta: nije kasa ni ESIR, ne izdaje fiskalne račune, danas nije povezan s kasom i gosti još ne plaćaju telefonom.',
+        'Svaki podatak o drugom proizvodu dolazi s njegovog sopstvenog sajta, pročitanog 29. novembra 2026., i ima link ispod. Gde sajt nešto ne kaže, u tabeli piše „nije na pročitanim stranicama“, a ne nagađanje.',
+        'Navodimo gde je koji proizvod jači od tirumija. Poređenje koje hvali samo autora ne pomaže vlasniku da odluči.',
+        'Granice tirumija iste su kao na svakoj stranici ovog sajta: nije kasa ni ESIR, ne izdaje fiskalne račune, danas nije povezan s kasom i gosti još ne plaćaju telefonom.',
       ],
     },
     others: {
       h2: 'Drugi proizvodi za koje vlasnici pitaju',
       paras: [
-        'U Srbiji fiskalni račun izdaje kasa s odobrenim ESIR-om, a mnogi prodavci kasa za ugostitelje nude i poručivanje sa stola uz svoju kasu. tirumi nije ESIR i radi pored kase koju imate.',
+        'U Srbiji fiskalni račun izdaje kasa s odobrenim ESIR-om, a neki prodavci kasa za ugostitelje nude i poručivanje sa stola uz svoju kasu. tirumi nije ESIR i radi pored kase koju imate.',
         'Kako tirumi radi uz kasu i šta kaže srpski zakon, piše na stranici [Kasa i fiskalizacija](/sr/kasa-i-fiskalizacija/).',
       ],
     },
@@ -308,7 +308,7 @@ export const sr: MoreCopy = {
         points: [
           'Izaberite QODY ako vam je najvažnije da gost plati karticom ili mobilnim novčanikom na svom telefonu: njegov sajt kaže da to nudi ([qody.ba](https://qody.ba/)).',
           'Izaberite tirumi ako želite aplikaciju za konobare, ekran sale, odvojene ekrane za kuhinju i šank, rezervacije i sajt lokala u jednom sistemu.',
-          'U Srbiji fiskalni račun u oba slučaja izdaje kasa s odobrenim ESIR-om; pitajte dobavljača kako to rešava.',
+          'U Srbiji fiskalni račun izdaje odobreni ESIR lokala; tirumi ga ne izdaje.',
         ],
       },
       table: {
@@ -321,7 +321,7 @@ export const sr: MoreCopy = {
           { label: 'Aplikacija za konobare i ekran sale', us: 'Da', them: 'Nije na pročitanim stranicama' },
           { label: 'Rezervacije', us: 'Da, s pravilima i privatnom stranicom za svaki zahtev', them: 'Nije na pročitanim stranicama' },
           { label: 'Jezici menija za goste', us: 'Bosanski, engleski, arapski', them: 'Bosanski, hrvatski, srpski, engleski (višejezični meni u paketu Pro)' },
-          { label: 'Kako naplaćuje', us: 'Dogovor posle demonstracije; nema javnog cenovnika', them: 'Od 0,5% provizije (0,3% do 0,7% u Uslovima) i mesečna pretplata po dogovoru' },
+          { label: 'Kako naplaćuje', us: 'Dogovor posle demonstracije; nema javnog cenovnika', them: 'Provizija 0,3% do 0,7% prema Uslovima (početna stranica navodi od 0,5%) i mesečna pretplata po dogovoru' },
         ],
       },
       theyWin: {
@@ -344,7 +344,7 @@ export const sr: MoreCopy = {
       choose: {
         h2: 'Kako izabrati',
         paras: [
-          'Ako većina vaših gostiju želi da plati bez čekanja konobara, plaćanje telefonom u QODY-ju je presudno. Za lokal u Srbiji pitajte QODY kako se tada izdaje fiskalni račun preko vašeg ESIR-a.',
+          'Ako većina vaših gostiju želi da plati bez čekanja konobara, plaćanje telefonom u QODY-ju je presudno. Za svako plaćanje telefonom s računovođom proverite kako se izdaje fiskalni račun.',
           'Ako vam je usko grlo sala (konobari prenose narudžbine, kuhinja i šank se ne vide, bašta se ne vidi), tirumi pokriva više posla osoblja.',
         ],
       },
@@ -356,7 +356,7 @@ export const sr: MoreCopy = {
       faq: [
         { q: 'Da li tirumi i QODY rade bez aplikacije?', a: 'Da. U oba gost skenira QR kod stola i meni se otvara u pregledaču telefona.' },
         { q: 'Mogu li gosti s tirumijem da plate telefonom kao s QODY-jem?', a: 'Ne. tirumi ima isključeno online plaćanje karticom; gosti plaćaju za stolom gotovinom ili na POS terminalu lokala.' },
-        { q: 'Da li tirumi ili QODY izdaju fiskalne račune?', a: 'tirumi ne izdaje; to radi vaša kasa. Sajt QODY-ja, pročitan 29. novembra 2026., ne kaže da izdaje.' },
+        { q: 'Da li tirumi izdaje fiskalne račune?', a: 'tirumi ne izdaje; to radi vaša kasa, s odobrenim ESIR-om.' },
       ],
     },
 
@@ -390,7 +390,7 @@ export const sr: MoreCopy = {
           { label: 'Analitika za vlasnika', us: 'Pregled, izveštaji, analiza menija', them: 'Nije navedena kao funkcija' },
           { label: 'Rezervacije i sajt lokala', us: 'Da', them: 'Nije na pročitanim stranicama' },
           { label: 'Cena', us: 'Dogovor posle demonstracije', them: '14,99 EUR mesečno, 13,99 uz plaćanje na 6 meseci, 12,99 godišnje; prvi mesec besplatno' },
-          { label: 'Reklame u meniju', us: 'Ne', them: '„Banner ads & promotional pop-ups“ uključeni' },
+          { label: 'Promocije u meniju', us: 'Istaknuta jela i akcije', them: 'Baneri i iskačuće promocije („Banner ads & promotional pop-ups“)' },
         ],
       },
       theyWin: {
@@ -399,7 +399,7 @@ export const sr: MoreCopy = {
           '24 jezika menija, naspram naša tri.',
           'Javna cena od 12,99 EUR mesečno i prvi mesec besplatno, bez razgovora s prodajom.',
           'Uvoz menija iz fotografije ili PDF-a.',
-          'Prisutan u deset zemalja, prema vlastitom brojanju (2.000+ objekata od 2020., njegova tvrdnja).',
+          'Prisutan u deset zemalja, prema sopstvenom brojanju (2.000+ objekata od 2020., njegova tvrdnja).',
         ],
       },
       weDiffer: {
@@ -414,7 +414,7 @@ export const sr: MoreCopy = {
       choose: {
         h2: 'Kako izabrati',
         paras: [
-          'Ako vam treba čitljiv meni za turiste, a osoblje i dalje prima narudžbine kao danas, doXmenu je jeftiniji i jednostavniji izbor.',
+          'Ako vam treba čitljiv meni za turiste, a osoblje i dalje prima narudžbine kao danas, doXmenu, s javnom cenom i jednostavnim podešavanjem, lakši je izbor.',
           'Ako želite da narudžbina sama putuje od stola do kuhinje, šanka i konobara, tirumi je napravljen za to. Zakažite demonstraciju sa svojim menijem.',
         ],
       },
@@ -424,9 +424,9 @@ export const sr: MoreCopy = {
       ],
       faqTitle: 'Pitanja o tirumiju i doXmenu',
       faq: [
-        { q: 'Da li je doXmenu jeftiniji od tiruma?', a: 'doXmenu objavljuje 12,99 do 14,99 EUR mesečno; tirumi još nema javnu cenu, pa poređenje može da se napravi tek uz ponudu.' },
+        { q: 'Da li je doXmenu jeftiniji od tirumija?', a: 'doXmenu objavljuje 12,99 do 14,99 EUR mesečno; tirumi još nema javnu cenu, pa poređenje može da se napravi tek uz ponudu.' },
         { q: 'Da li doXmenu ima kuhinjski ekran?', a: 'Njegove stranice pročitane 29. novembra 2026. ga ne navode; narudžbine se vide na kontrolnoj tabli.' },
-        { q: 'Koji ima više jezika menija?', a: 'doXmenu, s 24 prema vlastitom brojanju; tirumi ima bosanski, engleski i arapski.' },
+        { q: 'Koji ima više jezika menija?', a: 'doXmenu, s 24 prema sopstvenom brojanju; tirumi ima bosanski, engleski i arapski.' },
       ],
     },
 
@@ -491,7 +491,7 @@ export const sr: MoreCopy = {
       faq: [
         { q: 'Da li se tirumi povezuje s Remarisom kao Taplito?', a: 'Ne. tirumi danas nema vezu s kasom; Taplito kaže da se povezuje s kasama Remaris, Teya i Palion.' },
         { q: 'Koliko košta Taplito?', a: 'Njegov sajt navodi 100 EUR plus PDV mesečno, uz prvi mesec besplatno (pročitano 29. novembra 2026.).' },
-        { q: 'Mogu li lokali u Srbiji da koriste tirumi?', a: 'Mogu, uz demonstraciju online ili u Sarajevu; fiskalni račun i dalje izdaje kasa lokala.' },
+        { q: 'Mogu li lokali u Srbiji da koriste tirumi?', a: 'Za lokale u Srbiji radimo demonstracije online ili u Sarajevu. Meni za goste još nije na srpskom, a fiskalni račun izdaje odobreni ESIR lokala.' },
       ],
     },
 
@@ -511,7 +511,7 @@ export const sr: MoreCopy = {
       short: {
         h2: 'Kratak odgovor',
         points: [
-          'Kasa poput Remarisa (ili one koju imate) treba vam u svakom slučaju: ona izdaje fiskalni račun. U Srbiji to mora biti kasa s odobrenim ESIR-om.',
+          'Kasa koja izdaje fiskalni račun treba vam u svakom slučaju; u Srbiji to mora biti kasa s odobrenim ESIR-om.',
           'tirumi dodaje ono što kasa nema: poručivanje s telefona gosta, rezervacije, sajt i analizu menija. Danas njih dvoje nisu povezani, pa osoblje kuca narudžbine na kasi.',
         ],
       },

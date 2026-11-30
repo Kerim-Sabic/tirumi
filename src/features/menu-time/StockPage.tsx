@@ -22,6 +22,7 @@ import {
   useAdjustStock, useDayparts, useMenuTime, useSetItemAvailability, useSetStock, useStock, type StockRow,
 } from './api';
 import { useMenuDishes } from './admin-data';
+import { SwitchOnButton } from '@/features/venue-features/SwitchOnButton';
 import {
   RESET_POLICY_TEXT, businessDayEnd, createActionKey, errorText, fold, isHeldOff, serviceEnd, stockDraftErrors,
   stockDraftToInput, stockStatus, untilLabel, type PickerDish, type StockDraft, type StockLine,
@@ -89,8 +90,9 @@ export default function StockPage() {
       </AdminPageHeader>
 
       {stockOff && (
-        <AdminCard className="mb-6 border-accent/40 bg-accent/5 px-5 py-4 text-sm font-sans">
-          Counting is switched off for this restaurant: counts are kept, but no dish is sold out by its count. “Sold out until…” works as usual.
+        <AdminCard className="mb-6 flex flex-col gap-3 border-accent/40 bg-accent/5 px-5 py-4 text-sm font-sans sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <p className="min-w-0">Counting is switched off for this restaurant: counts are kept, but no dish is sold out by its count. “Sold out until…” works as usual.</p>
+          <SwitchOnButton feature="stock_86" />
         </AdminCard>
       )}
 

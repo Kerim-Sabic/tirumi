@@ -5,8 +5,9 @@
  * the home's promotion rows do (src/components/guest/HomePromotions.tsx).
  *
  * Nothing at all when no daily menu is published for today. Prices are what
- * the server charges for the dish (its menu price, with a running sale), not
- * the daily menu's stored override, which is not charged yet (model.ts).
+ * the server charges for the dish: its price for the day when the restaurant
+ * gave it one (else its menu price, with a running sale), with the menu price
+ * struck through beside it when that is higher, the way a sale looks (model.ts).
  */
 import { motion } from 'framer-motion';
 import { ChevronRight } from 'lucide-react';
@@ -93,8 +94,11 @@ const DailyRow = ({ entry, row, label, now, onOpen, printed }: {
   const description = row ? getLocalizedDescription(row, locale) : (
     (locale === 'bs' && entry.description_bs) || (locale === 'ar' && entry.description_ar) || entry.description || ''
   );
+  // The dish's row knows a sale and, through the day-price book, its price for the day; until the row
+  // is in, the entry says what is charged and what the menu price is.
   const sale = row && !label ? saleView(row, now) : null;
   const price = sale ? sale.price : entry.price_minor / 100;
+  const regular = label ? null : sale ? sale.regular : entry.regular_price_minor != null ? entry.regular_price_minor / 100 : null;
   const image = row?.image_url ?? entry.image_url;
   return (
     <li>
@@ -125,7 +129,8 @@ const DailyRow = ({ entry, row, label, now, onOpen, printed }: {
           ) : null}
         </span>
         <span className={`shrink-0 text-sm font-sans font-semibold ${label ? 'text-muted-foreground' : 'text-foreground'}`}>
-          <PriceTag price={price} regular={sale?.regular} />
+          {/* On a phone the menu price goes under the price for the day, so the dish's name keeps its width. */}
+          <PriceTag price={price} regular={regular} className="flex-col !items-end !gap-0 sm:flex-row sm:!items-baseline sm:!gap-1.5" />
         </span>
         <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground rtl:rotate-180" aria-hidden />
       </motion.button>

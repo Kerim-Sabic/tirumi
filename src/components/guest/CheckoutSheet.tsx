@@ -14,6 +14,13 @@ interface Props {
   submitting: PaymentMethod | null;
   /** Server-side truth about what the restaurant can accept right now. */
   onlineCardEnabled: boolean;
+  /**
+   * Whether this restaurant takes tips on card payments (the locked
+   * `card_tips` flag). In BiH it stays off until the tax administration has
+   * given a written opinion (docs/architecture/phase1.md 2.11, 5.3), and the
+   * till refuses a card tip without it, so the row is not offered at all.
+   */
+  cardTipsAllowed?: boolean;
   payAtTableEnabled: boolean;
   onChoose: (method: PaymentMethod, tip: number) => void;
   onClose: () => void;
@@ -61,12 +68,13 @@ const PayOption = ({ icon, title, subtitle, primary, busy, disabled, onClick }: 
  *
  * No tip before service: the tip row belongs to the card option alone. Cash
  * and the terminal are paid after the meal, in person, and send no tip.
- * "No tip" is the neutral default; no percentage is ever preselected.
+ * "No tip" is the neutral default; no percentage is ever preselected. And
+ * only where the restaurant's card tips are switched on (cardTipsAllowed).
  *
  * When online card payment is off, CartPage sends the order in one tap and
  * this sheet never opens.
  */
-const CheckoutSheet = ({ open, total, submitting, onlineCardEnabled, payAtTableEnabled, onChoose, onClose }: Props) => {
+const CheckoutSheet = ({ open, total, submitting, onlineCardEnabled, cardTipsAllowed = false, payAtTableEnabled, onChoose, onClose }: Props) => {
   const t = useT();
   const { price } = useI18n();
   const [choice, setChoice] = useState<TipChoice>(0);
@@ -76,7 +84,8 @@ const CheckoutSheet = ({ open, total, submitting, onlineCardEnabled, payAtTableE
   // role=dialog, focus trap, Escape, scroll lock, focus restore, Back closes.
   const { dialogProps } = useDialog({ open, onClose: safeClose, label: t('choose_how_to_pay') });
 
-  const tip = onlineCardEnabled ? computeTip(total, choice, 0) : 0;
+  const tipsOn = onlineCardEnabled && cardTipsAllowed;
+  const tip = tipsOn ? computeTip(total, choice, 0) : 0;
   const grand = total + tip;
 
   const tipLabel = (c: (typeof TIP_CHOICES)[number]) =>
@@ -100,7 +109,8 @@ const CheckoutSheet = ({ open, total, submitting, onlineCardEnabled, payAtTableE
 
             {onlineCardEnabled && (
               <div className="mt-4">
-                {/* Tip — card only, nothing preselected, skipping is one tap. */}
+                {/* Tip — card only, where card tips are allowed; nothing preselected, skipping is one tap. */}
+                {tipsOn && <>
                 <p id="tip-label" className="text-sm text-muted-foreground font-sans mb-2">{t('tip_for_card')}</p>
                 {/* "No tip" gets the widest slot: in Bosnian it is the longest label. */}
                 <div className="grid grid-cols-[1.5fr_1.4fr_1fr_1fr] gap-1.5" role="group" aria-labelledby="tip-label">
@@ -115,6 +125,7 @@ const CheckoutSheet = ({ open, total, submitting, onlineCardEnabled, payAtTableE
                     </button>
                   ))}
                 </div>
+                </>}
 
                 {/* Totals — itemised so nothing is a surprise. */}
                 <div className="mt-4 rounded-2xl bg-muted/50 p-3.5 space-y-1.5" aria-live="polite">

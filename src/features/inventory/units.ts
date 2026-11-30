@@ -1,5 +1,5 @@
 /**
- * Units of the inventory: g, kg, ml, l, piece (supabase/migrations/20261218000100_inventory_core.sql).
+ * Units of the inventory: g, kg, ml, l, piece (supabase/migrations/20261221000100_inventory_core.sql).
  * An ingredient is counted, bought and costed in one of them; a recipe or a delivery note may use any unit of
  * the same kind (grams in the recipe, kilograms on the delivery note), never another kind. Pure: no React.
  */

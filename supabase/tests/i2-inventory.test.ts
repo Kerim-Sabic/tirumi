@@ -1,7 +1,7 @@
 /**
  * @vitest-environment node
  *
- * Inventory (supabase/migrations/20261218*): ingredients and units, recipes with options and the food cost
+ * Inventory (supabase/migrations/20261221*): ingredients and units, recipes with options and the food cost
  * they give a dish, goods in (primka) and its storno, use at sale and its give-back (the rule of workstream D:
  * only what the kitchen had not started), the off-by-default "sold out when an ingredient runs out", counts
  * (popis), write-offs, reports and the accountant's export.

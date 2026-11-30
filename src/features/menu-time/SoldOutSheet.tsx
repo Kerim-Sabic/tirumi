@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input';
 import { TONE } from '@/components/staff/status-tone';
 import { useCoalesced, useStaffTables } from '@/lib/realtime';
+import { useMenuTimeSignal } from './menu-time-signal';
 import type { SoldOutUntil } from './model';
 import {
   clockFor, contextFor, SOLD_OUT_BOARD_KEY, useSoldOutBoard, type SoldOutActions, type SoldOutBoard, type TrackedChange,
@@ -83,6 +84,8 @@ function SoldOutBody({ tracked, actions }: { tracked: TrackedChange[]; actions: 
   const refresh = useCoalesced(() => { void queryClient.invalidateQueries({ queryKey: SOLD_OUT_BOARD_KEY }); });
   // A sale takes portions off a counted dish (an order line), and it is on the live feed.
   useStaffTables(['orders', 'order_items'], refresh);
+  // Another device sold a dish out, brought it back or counted it to 0: the restaurant's live signal.
+  useMenuTimeSignal(board.data?.venueId, refresh);
 
   const nowMs = useNowMs(30_000);
   const [query, setQuery] = useState('');

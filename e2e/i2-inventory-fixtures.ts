@@ -3,7 +3,7 @@ import type { Page, Route } from '@playwright/test';
 /**
  * Inventory (phase 2, workstream I2) for the e2e suite: a small in-memory stand-in for the database's inventory
  * functions and tables, so a spec can add an ingredient, write a recipe, post a goods-in and enter a count and
- * see the screens follow what the "server" holds. Shapes follow supabase/migrations/20261218*_inventory_*.sql as
+ * see the screens follow what the "server" holds. Shapes follow supabase/migrations/20261221*_inventory_*.sql as
  * src/features/inventory/model.ts reads them. The real arithmetic is tested against Postgres
  * (supabase/tests/i2-inventory.test.ts); the stand-in only does what the screens need to be driven.
  */

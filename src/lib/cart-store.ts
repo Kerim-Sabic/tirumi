@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { touchSession } from '@/lib/guest-api';
 import { track } from '@/lib/analytics';
 import { t } from '@/lib/i18n';
-import { knownPrices, unitPrice, salePrice, type ComboDef, type SaleFields } from '@/lib/promotions';
+import { DAY_PRICE_LABEL, dayPrice, knownPrices, saleView, unitPrice, type ComboDef, type SaleFields } from '@/lib/promotions';
 import { menuPath } from '@/lib/venues';
 import { storageKey } from '@/lib/pack-storage';
 import { modifiersKey, type CartModifier } from '@/features/modifiers/model';
@@ -50,11 +50,11 @@ export interface CartItem {
   name_ar?: string | null;
   price: number;
   /**
-   * The menu price, when the line is on sale: shown struck through next to
-   * `price`. Absent when there is no sale.
+   * The menu price, when the line is on sale or at the daily menu's price for
+   * the day: shown struck through next to `price` when higher. Absent otherwise.
    */
   regularPrice?: number;
-  /** The sale's label key (happy_hour, ...) or '' for a plain sale. */
+  /** The sale's label key (happy_hour, ...), '' for a plain sale, DAY_PRICE_LABEL for the price for the day. */
   saleLabel?: string | null;
   /** Set for a combo: what was chosen for each part. Part of the line's identity. */
   combo?: { components: CartComboComponent[] };
@@ -214,22 +214,32 @@ const optionsDeltaMinor = (mods?: CartItem['modifiers']): number =>
 /** A unit price in KM with the options on top; never below zero, as on the server. */
 const withOptions = (km: number, deltaMinor: number): number => Math.max(toCents(km) + deltaMinor, 0) / 100;
 
+/** The label a line carries for a price below the menu's: the day's, or the sale's own ('' = a plain sale). */
+const offerLabel = (view: { day?: boolean }, row: SaleFields) => (view.day ? DAY_PRICE_LABEL : (row.sale_label ?? ''));
+
 /**
  * The price a plain line is added at: the latest sale data seen for the dish
- * if there is any (see the price book in promotions.ts), else what the button
- * that added it said. Combos are priced by the sheet that built them.
+ * if there is any (see the price book in promotions.ts) with today's price for
+ * the day over it, else what the button that added it said, or the price for
+ * the day when there is one (a suggestion card, search). Combos are priced by
+ * the sheet that built them.
  */
 const livePricing = (item: Pick<CartItem, 'price' | 'regularPrice' | 'saleLabel' | 'combo' | 'modifiers'>, menuItemId: string) => {
   const given = { price: item.price, regularPrice: item.regularPrice, saleLabel: item.saleLabel };
   if (item.combo) return given;
-  const known = knownPrices(menuItemId);
-  if (!known) return given;
-  // The price book knows the dish; the line's options go on top of it.
   const delta = optionsDeltaMinor(item.modifiers);
-  const sale = salePrice(known);
-  return sale === null
+  const known = knownPrices(menuItemId);
+  if (!known) {
+    // A dish no menu read has shown yet: the button's price is its menu price.
+    const day = dayPrice(menuItemId);
+    if (day === null) return given;
+    return { price: withOptions(day, delta), regularPrice: given.regularPrice ?? given.price, saleLabel: DAY_PRICE_LABEL };
+  }
+  // The price book knows the dish; the line's options go on top of it.
+  const view = saleView({ ...known, id: menuItemId });
+  return view === null
     ? { price: withOptions(Number(known.price), delta), regularPrice: undefined, saleLabel: undefined }
-    : { price: withOptions(sale, delta), regularPrice: withOptions(Number(known.price), delta), saleLabel: known.sale_label ?? '' };
+    : { price: withOptions(view.price, delta), regularPrice: withOptions(view.regular, delta), saleLabel: offerLabel(view, known) };
 };
 
 export const useCartStore = create<CartStore>()(persist((set, get) => ({
@@ -325,15 +335,16 @@ export const useCartStore = create<CartStore>()(persist((set, get) => ({
       // combo's surcharges. An option the menu dropped keeps its old change here: the
       // server refuses that line and names it.
       const delta = optionsDeltaMinor(line.modifiers);
-      const sale = salePrice(live, at);
+      // Today's price for the day first, as the server: then a sale, then the menu price.
+      const view = saleView(live, at);
       const price = withOptions((toCents(unitPrice(live, at)) + toCents(surcharge)) / 100, delta);
       const regular = withOptions((toCents(Number(live.price)) + toCents(surcharge)) / 100, delta);
       if (toCents(price) !== toCents(line.price)) moved = true;
       return {
         ...line,
         price,
-        regularPrice: sale === null ? undefined : regular,
-        saleLabel: sale === null ? undefined : (live.sale_label ?? ''),
+        regularPrice: view === null ? undefined : regular,
+        saleLabel: view === null ? undefined : offerLabel(view, live),
         ...(line.combo ? { combo: { components: components ?? [] } } : {}),
         name: live.name,
         name_bs: live.name_bs ?? null,
@@ -359,11 +370,15 @@ export const useCartStore = create<CartStore>()(persist((set, get) => ({
         const price = Number(change.unit_price);
         const regular = change.regular_unit_price != null ? Number(change.regular_unit_price) : undefined;
         const onSale = regular !== undefined && toCents(regular) > toCents(price);
+        // The dish's price for the day, if today's daily menu has one (the cart page reads it again
+        // after a refusal, and re-prices); else a sale keeps the line's own label.
+        const label = dayPrice(change.menu_item_id) !== null ? DAY_PRICE_LABEL
+          : line.saleLabel === DAY_PRICE_LABEL ? '' : (line.saleLabel ?? '');
         return {
           ...line,
           price,
           regularPrice: onSale ? regular : undefined,
-          saleLabel: onSale ? (line.saleLabel ?? '') : undefined,
+          saleLabel: onSale ? label : undefined,
         };
       }),
     }));

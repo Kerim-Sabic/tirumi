@@ -32,7 +32,8 @@ import { usePageMeta } from '@/lib/seo/page-meta';
 import { dishMeta } from '@/lib/seo/static-pages';
 import { siteT } from '@/lib/site-copy';
 import {
-  comboRegularPrice, comboUnitPrice, fixedChoices, isNew, missingSlots, nextPriceChange, rememberPrices, saleView, type ComboDef,
+  DAY_PRICE_LABEL, comboRegularPrice, comboUnitPrice, fixedChoices, isNew, missingSlots, nextPriceChange, rememberPrices, saleView,
+  type ComboDef,
 } from '@/lib/promotions';
 import type { Database } from '@/integrations/supabase/types';
 import { useVenue } from '@/hooks/useVenue';
@@ -528,7 +529,7 @@ const CategoryPage = () => {
         id: item.id, name: item.name, name_bs: item.name_bs, name_ar: item.name_ar,
         price: comboUnitPrice(item, def, choices),
         regularPrice: sale ? comboRegularPrice(item, def, choices) : undefined,
-        saleLabel: sale ? (item.sale_label ?? '') : undefined,
+        saleLabel: sale ? (sale.day ? DAY_PRICE_LABEL : (item.sale_label ?? '')) : undefined,
         image_url: item.image_url || undefined,
         combo: {
           components: def.slots.map((slot) => ({
@@ -705,7 +706,7 @@ const CategoryPage = () => {
       <div className="flex items-center gap-1.5 flex-wrap mt-1">
         {blocked && <span className="px-2 py-0.5 rounded-full bg-foreground/80 text-[11px] font-sans font-semibold text-background">{blocked}</span>}
         {left !== null && <span className="text-xs font-sans font-semibold text-primary">{mtT('only_left', { n: left })}</span>}
-        {sale && <SaleBadge label={item.sale_label} percentOff={sale.percentOff} />}
+        {sale && <SaleBadge label={item.sale_label} percentOff={sale.percentOff} day={sale.day} />}
         {combo && !blocked && <ComboBadge />}
         {fresh && <NewBadge />}
         {!blocked && marketing && !taggedPopular && <span className="text-xs font-sans font-semibold text-primary">{marketing}</span>}

@@ -1,6 +1,7 @@
 import React from 'react';
 import { useI18n } from '@/lib/i18n';
-import { SALE_LABELS, type SaleLabel } from '@/lib/promotions';
+import { DAY_PRICE_LABEL, SALE_LABELS, type SaleLabel } from '@/lib/promotions';
+import { mt } from '@/features/menu-time/strings';
 
 const cents = (n: number) => Math.round(n * 100);
 
@@ -40,14 +41,20 @@ export const PriceTag = ({
 
 /**
  * The small pill on a dish on sale: its label ("Happy hour") if it has one,
- * otherwise how much is off ("−20%").
+ * otherwise how much is off ("−20%"). A dish at the daily menu's price for
+ * the day (`day`, or a cart line labelled DAY_PRICE_LABEL) says "Daily menu",
+ * in the same pill: it is not a sale, and its price is not one.
  */
-export const SaleBadge = ({ label, percentOff, className = '' }: { label?: string | null; percentOff?: number; className?: string }) => {
-  const { t } = useI18n();
+export const SaleBadge = ({ label, percentOff, day = false, className = '' }: {
+  label?: string | null; percentOff?: number; day?: boolean; className?: string;
+}) => {
+  const { t, locale } = useI18n();
   const known = SALE_LABELS.includes(label as SaleLabel);
-  const text = known
-    ? t(`sale_label_${label}`)
-    : percentOff && percentOff > 0 ? t('sale_badge_pct', { n: percentOff }) : t('sale_badge');
+  const text = day || label === DAY_PRICE_LABEL
+    ? mt('daily_menu', locale)
+    : known
+      ? t(`sale_label_${label}`)
+      : percentOff && percentOff > 0 ? t('sale_badge_pct', { n: percentOff }) : t('sale_badge');
   return (
     <span
       data-sale-badge

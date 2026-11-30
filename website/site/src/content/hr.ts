@@ -8,7 +8,8 @@ import { toolHr } from './tool-hr';
  * - nikad ne tvrditi da tirumi izdaje fiskalne račune ni da je fiskalni uređaj ili ESIR;
  * - nema plaćanja karticom na mobitelu gosta (online plaćanje nije uključeno);
  * - nikad „prvi“, „jedini“ ni „first“/„only“; bez izmišljenih brojki, kupaca ili ocjena;
- * - jelovnik za goste je na bosanskom, engleskom i arapskom; hrvatski gosti čitaju bosanski.
+ * - jelovnik za goste je na bosanskom, engleskom i arapskom; hrvatske verzije nema, objekt treba cjenik na hrvatskom;
+ * - blagajna objekta izdaje i fiskalizira račun certifikatom objekta; tirumi nije blagajna („Naplata i smjene“).
  * Zakon: Zakon o fiskalizaciji (NN 89/2025); provjereno 29. 11. 2026. na službenim stranicama
  * Narodnih novina i Porezne uprave (vidi odlomke o zakonu na stranici blagajne).
  */
@@ -47,12 +48,12 @@ export const hr: SiteCopy = {
     meta: {
       title: 'tirumi: QR jelovnik i naručivanje za kafiće i restorane',
       description:
-        'Gosti skeniraju kod, naručuju, zovu konobara i traže račun. Kuhinja, šank i konobari vide svaki zahtjev odmah. Napravljeno u Sarajevu za kafiće i restorane.',
+        'Gosti skeniraju kod, naručuju, zovu konobara i traže račun. Kuhinja, šank i konobari dobiju svaki zahtjev na svoj zaslon. Napravljeno u Sarajevu za kafiće i restorane.',
     },
     hero: {
       chip: 'QR naručivanje za kafiće i restorane',
-      h1: ['Svaki stol dobija ', 'jelovnik', ' koji sluša.'],
-      lede: 'Gost skenira kod, naruči, pozove konobara ili zatraži račun. Kuhinja, šank i konobari dobiju svaki zahtjev čim je poslan.',
+      h1: ['Svaki stol dobiva ', 'jelovnik', ' koji sluša.'],
+      lede: 'Gost skenira kod, naruči, pozove konobara ili zatraži račun. Kuhinja, šank i konobari dobiju svaki zahtjev na svoj zaslon, a da ga nitko ne nosi.',
       primary: 'Zakažite demo',
       secondary: 'Pogledajte demo',
       legend: ['Narudžba', 'Poziv konobaru', 'Račun, molim'],
@@ -67,7 +68,7 @@ export const hr: SiteCopy = {
         {
           who: 'Gost',
           title: 'Skenira i naruči',
-          text: 'Jelovnik se otvara u pregledniku na mobitelu. Nema aplikacije ni naloga; gost upiše samo ime. Narudžba ide s napomenom za kuhinju.',
+          text: 'Jelovnik se otvara u pregledniku na mobitelu. Nema aplikacije ni registracije; gost upiše samo ime. Narudžba ide s napomenom za kuhinju.',
           shot: {
             screen: 'guest-02-menu-home',
             alt: 'Jelovnik za goste na mobitelu: istaknuta jela, akcije, pretraga, broj stola i gumb za poziv konobara.',
@@ -76,7 +77,7 @@ export const hr: SiteCopy = {
         },
         {
           who: 'Kuhinja i šank',
-          title: 'Vide je odmah',
+          title: 'Dobiju je na svoj zaslon',
           text: 'Narudžba stiže na pravi zaslon: stol, koliko čeka, alergeni i napomene. Šank vidi samo pića, kuhinja samo hranu.',
           shot: {
             screen: 'kitchen-01-board',
@@ -118,8 +119,8 @@ export const hr: SiteCopy = {
           title: 'Za goste',
           headline: 'Skeniraju, naruče, pozovu konobara, zatraže račun.',
           items: [
-            { text: 'Jelovnik se otvara preko QR koda na stolu, bez aplikacije i naloga', route: 'digital-menu' },
-            { text: 'Slika, alergeni, oznake za prehranu, vrijeme pripreme i porcija za svako jelo', route: 'digital-menu' },
+            { text: 'Jelovnik se otvara preko QR koda na stolu, bez aplikacije i registracije', route: 'digital-menu' },
+            { text: 'Slika, alergeni, oznake za prehranu, vrijeme pripreme i porcija, onako kako ih upišete za svako jelo', route: 'digital-menu' },
             { text: 'Pretraga cijelog jelovnika; rasprodana jela ostaju vidljiva i označena', route: 'digital-menu' },
             { text: 'Jelovnik na bosanskom, engleskom i arapskom (zdesna nalijevo)', route: 'languages' },
             { text: 'Narudžba s mobitela, s napomenom za kuhinju', route: 'ordering' },
@@ -132,7 +133,7 @@ export const hr: SiteCopy = {
         },
         {
           title: 'Za kuhinju i šank',
-          headline: 'Svaka narudžba na pravom zaslonu čim je poslana.',
+          headline: 'Svaka narudžba na pravom zaslonu, a da je nitko ne nosi.',
           items: [
             { text: 'Zaslon za kuhinju uživo: stol, vrijeme čekanja, alergeni i napomene', route: 'kitchen' },
             { text: 'Kuhinja i šank vide samo svoje stavke', route: 'kitchen' },
@@ -149,8 +150,8 @@ export const hr: SiteCopy = {
           items: [
             { text: 'Mobitel konobara: hrana za iznijeti, stolovi koji zovu, računi za donijeti', route: 'waiter' },
             { text: 'Konobar bilježi kako je stol platio: gotovinom ili na terminalu', route: 'waiter' },
-            { text: 'Narudžbe s mobitela konobara; jedan račun i jedna zajednička košarica po stolu', route: 'waiter-ordering', note: 'novo' },
-            { text: 'Naplata za stolom: cijeli ili podijeljeni račun, gotovinom ili na terminalu', route: 'waiter-ordering', note: 'novo' },
+            { text: 'Narudžbe s mobitela konobara; jedno stanje i jedna zajednička košarica po stolu', route: 'waiter-ordering', note: 'novo' },
+            { text: 'Naplata za stolom: cijeli ili podijeljeni iznos, gotovinom ili na terminalu', route: 'waiter-ordering', note: 'novo' },
             { text: 'Pregled sale: svi stolovi na jednom mjestu; konobar se potvrđuje imenom i PIN-om', route: 'waiter' },
             { text: 'Raspored po zonama za svaku smjenu, da obavijest stigne pravom konobaru', route: 'waiter' },
             { text: 'Obavijesti i na zaključanom mobitelu', route: 'waiter', note: 'podešava se za svaki objekt' },
@@ -161,13 +162,13 @@ export const hr: SiteCopy = {
           headline: 'Što se prodalo, što su gosti samo gledali i što promijeniti.',
           items: [
             { text: 'Pregled dana i objašnjenje zašto se promet promijenio u odnosu na prošli tjedan', route: 'analytics' },
-            { text: 'Dnevni izvještaj i zatvaranje dana, usklađeno s blagajnom i terminalom', route: 'analytics' },
+            { text: 'Dnevni izvještaj i zatvaranje dana prema gotovini u ladici i terminalu', route: 'analytics' },
             { text: 'Jela koja gosti otvore, ali ne naruče', route: 'analytics' },
             { text: 'Koliko donose preporuke, u usporedbi sa stolovima kojima nisu prikazane', route: 'analytics' },
             { text: 'Uređivanje jelovnika na tri jezika; akcije i kombinacije', route: 'digital-menu' },
             { text: 'Vremena jelovnika i dnevni jelovnik, objavljen na vašoj web stranici', route: 'daily-menu', note: 'novo' },
             { text: 'Popis gostiju, kartica s pečatima, kodovi za popust i kampanje', route: 'loyalty', note: 'novo' },
-            { text: 'Blagajna: podjela računa, storno i popust uz razlog, smjene, X i Z izvještaj', route: 'till-basics', note: 'novo' },
+            { text: 'Naplata i smjene: podjela računa, storno i popust uz razlog, smjene, presjek smjene (X) i dnevni zaključak (Z), nisu fiskalna izvješća', route: 'till-basics', note: 'novo' },
             { text: 'Rezultati konobara, računi za osoblje i dnevnik svih izmjena', route: 'analytics' },
             { text: 'Dva ili više objekata pod jednom prijavom vlasnika', route: 'analytics' },
           ],
@@ -188,7 +189,7 @@ export const hr: SiteCopy = {
           title: 'Veze s drugim sustavima',
           headline: 'Radi uz vašu blagajnu i terminal, a ne umjesto njih.',
           items: [
-            { text: 'Fiskalni uređaj ostaje vaš; osoblje označi svaku narudžbu kad je otkucana', route: 'till' },
+            { text: 'Račun izdaje vaša blagajna; osoblje u tirumiju označi narudžbe za koje je račun izdan', route: 'till' },
             { text: 'Plaćanja na terminalu bilježe se po stolu, radi usklađivanja', route: 'till' },
             { text: 'Otvoreni API za blagajne i agent u objektu za blagajne na računalu', route: 'connections', note: 'novo' },
             { text: 'Veze s fiskalnim sustavima za Hrvatsku, Srbiju i Republiku Srpsku', route: 'connections', note: 'samo u testnom načinu' },
@@ -202,7 +203,7 @@ export const hr: SiteCopy = {
     languages: {
       eyebrow: 'Jezici',
       h2: 'Jelovnik za goste je na bosanskom, engleskom i arapskom',
-      text: 'Jezik bira mobitel gosta, a gost ga može i sam promijeniti. Arapski se čita zdesna nalijevo. Jelovnik napišete jednom; tirumi može automatski prevesti ostale jezike, a ono što je netko ručno ispravio automatski prijevod nikad ne prepiše. Hrvatski i srpski gosti čitaju bosanski jelovnik, jer su ti jezici vrlo bliski; posebnog hrvatskog ili srpskog jelovnika zasad nema.',
+      text: 'Jezik bira mobitel gosta, a gost ga može i sam promijeniti. Arapski se čita zdesna nalijevo. Jelovnik napišete jednom; tirumi može automatski prevesti ostale jezike, a ono što je netko ručno ispravio automatski prijevod ne prepisuje. Jelovnik za goste danas je na bosanskom, engleskom i arapskom; hrvatska verzija zasad ne postoji, pa objekt i dalje treba cjenik na hrvatskom jeziku.',
       langs: [
         { code: 'BS', name: 'Bosanski', note: 'za goste iz regije' },
         { code: 'EN', name: 'English', note: 'za strane goste' },
@@ -213,22 +214,22 @@ export const hr: SiteCopy = {
     },
     till: {
       eyebrow: 'Radi s onim što već imate',
-      h2: 'Blagajna i fiskalni uređaj ostaju. tirumi radi uz njih.',
-      text: 'tirumi nije fiskalni uređaj. Narudžbe idu u kuhinju, na šank i konobarima, a prodaja se i dalje otkucava na vašem certificiranom fiskalnom uređaju, kao i do sada.',
+      h2: 'Vaša blagajna ostaje. tirumi radi uz nju.',
+      text: 'tirumi ne izdaje račune. Narudžbe idu u kuhinju, na šank i konobarima, a račun i dalje izdaje vaša blagajna, koja ga fiskalizira vašim digitalnim certifikatom, kao i do sada.',
       points: [
         'tirumi ne izdaje fiskalne račune.',
-        'Osoblje označi svaku narudžbu kad je otkucana na fiskalnom uređaju, a dnevni izvještaj pokaže one koje još nisu.',
+        'Osoblje izda račun na blagajni kad gost plati i to označi u tirumiju; dnevni izvještaj pokaže narudžbe uz koje račun još nije zabilježen, da ih isti dan provjerite.',
         'Otvoreni API za blagajne je nov i još nije povezan ni u jednom objektu, pa izvještaji obuhvaćaju samo narudžbe poslane kroz tirumi.',
       ],
-      link: 'Kako tirumi radi uz blagajnu i fiskalni uređaj',
+      link: 'Kako tirumi radi uz vašu blagajnu',
     },
     fiscal: {
       eyebrow: 'Fiskalizacija, ukratko',
       h2: 'Fiskalizacija računa u Hrvatskoj, u četiri točke',
-      intro: 'Vlasnici nas najčešće pitaju o fiskalizaciji. Evo ukratko što danas kažu zakon i Porezna uprava.',
+      intro: 'Vlasnici nas često pitaju o fiskalizaciji. Evo ukratko što danas kažu zakon i Porezna uprava.',
       facts: [
         {
-          title: 'Svaki račun dobije JIR od Porezne uprave',
+          title: 'Račun se prijavljuje Poreznoj upravi, koja vraća JIR',
           text: 'Pri izdavanju računa naplatni uređaj šalje fiskalizacijsku poruku Poreznoj upravi, a ona vraća JIR. JIR, ZKI i QR kod ispisuju se na računu.',
         },
         {
@@ -258,11 +259,11 @@ export const hr: SiteCopy = {
         },
         {
           q: 'Izdaje li tirumi fiskalne račune?',
-          a: 'Ne. Svaka prodaja i dalje ide preko vašeg certificiranog fiskalnog uređaja. Osoblje u tirumiju označi da je narudžba otkucana, a dnevni izvještaj pokaže one koje još nisu.',
+          a: 'Ne. Račun i dalje izdaje vaša blagajna, koja ga fiskalizira vašim digitalnim certifikatom. Osoblje u tirumiju označi da je za narudžbu izdan račun, a dnevni izvještaj pokaže narudžbe uz koje račun još nije zabilježen.',
         },
         {
           q: 'Povezuje li se s mojom blagajnom?',
-          a: 'Još ni u jednom objektu. Otvoreni API za blagajne i agent u objektu novi su: izgrađeni su i isprobani u testnom načinu. Dok blagajna nije povezana, osoblje narudžbe otkucava na blagajni kao i do sada, a izvještaji obuhvaćaju narudžbe poslane kroz tirumi.',
+          a: 'Još ni u jednom objektu. Otvoreni API za blagajne i agent u objektu novi su: izgrađeni su i isprobani u testnom načinu. Dok blagajna nije povezana, osoblje za narudžbe izdaje račune na blagajni kao i do sada, a izvještaji obuhvaćaju narudžbe poslane kroz tirumi.',
         },
         {
           q: 'Mogu li gosti platiti karticom preko mobitela?',
@@ -278,11 +279,11 @@ export const hr: SiteCopy = {
         },
         {
           q: 'Što još ne radi?',
-          a: 'Nema narudžbi za dostavu ni za ponijeti i nema plaćanja karticom na mobitelu gosta. Novo je, izgrađeno i u demu, ali još ne u svakodnevnoj upotrebi u nekom objektu: opcije uz jelo, narudžbe preko konobara, kartica s pečatima, dnevni jelovnik, osnove blagajne i fiskalne veze (samo u testnom načinu). Poruke kampanja ne šalju se dok ne povežete WhatsApp ili e-mail i dok pravnik ne pregleda tekstove privola.',
+          a: 'Nema narudžbi za dostavu ni za ponijeti i nema plaćanja karticom na mobitelu gosta. Novo je, izgrađeno i u demu, ali još ne u svakodnevnoj upotrebi u nekom objektu: opcije uz jelo, narudžbe preko konobara, kartica s pečatima, dnevni jelovnik, naplata i smjene te fiskalne veze (samo u testnom načinu i isključene za svaki objekt). Poruke kampanja ne šalju se dok ne povežete WhatsApp ili e-mail i dok pravnik ne pregleda tekstove privola.',
         },
         {
-          q: 'Je li tirumi sada blagajna?',
-          a: 'Ima osnove blagajne (novo): račun po stolu, podjelu računa, storno i popuste uz razlog, smjene, ladicu s novcem te X i Z izvještaj. Nije fiskalni uređaj: račun i dalje izdaje vaša blagajna s fiskalnim uređajem i vašim certifikatom, a Z izvještaj u tirumiju je dnevni izvještaj, a ne fiskalni.',
+          q: 'Zamjenjuje li tirumi blagajnu?',
+          a: 'Ne. Ima naplatu i smjene (novo): stanje stola, podjelu, poništenje stavke i popust uz razlog, smjene i ladicu s novcem. Račun i dalje izdaje i fiskalizira vaša blagajna, a dnevni zaključak u tirumiju je interno izvješće, ne fiskalno.',
         },
         {
           q: 'Koliko košta?',
@@ -292,7 +293,7 @@ export const hr: SiteCopy = {
     },
     cta: {
       h2: 'Zakažite demo',
-      text: 'Pokazat ćemo vam cijeli sustav, na vašem i našem mobitelu, za otprilike 20 minuta, i odgovoriti na svako pitanje o vašem objektu.',
+      text: 'Pokazat ćemo vam cijeli sustav, na vašem i našem mobitelu, za otprilike 20 minuta, i odgovoriti na vaša pitanja o objektu.',
       primary: 'Zakažite demo',
       secondary: 'Što pokazuje demo',
     },
@@ -309,7 +310,7 @@ export const hr: SiteCopy = {
       cardLine: 'QR jelovnik sa slikama, alergenima i pretragom',
       eyebrow: 'Digitalni jelovnik',
       h1: 'QR jelovnik koji gostu odgovori prije nego što pozove konobara',
-      lede: 'Gost skenira kod na stolu i jelovnik se otvori u pregledniku, s fotografijom, alergenima, oznakama za prehranu, vremenom pripreme i porcijom uz svako jelo. Cijenu promijenite ili jelo označite kao rasprodano jednim dodirom.',
+      lede: 'Gost skenira kod na stolu i jelovnik se otvori u pregledniku, s fotografijom, alergenima, oznakama za prehranu, vremenom pripreme i porcijom, onako kako ih upišete za svako jelo. Cijenu promijenite ili jelo označite kao rasprodano jednim dodirom.',
       shot: {
         screen: 'guest-04-category-mains',
         alt: 'Kategorija jelovnika na mobitelu: jela s cijenama, vremenom pripreme i ikonama za prehranu, uz cijenu dnevnog ručka.',
@@ -339,8 +340,8 @@ export const hr: SiteCopy = {
       },
       pointsTitle: 'Što jelovnik radi',
       points: [
-        { title: 'Bez aplikacije i naloga', text: 'QR kod otvara jelovnik u svakom pregledniku. Gosta se pita samo za ime, ništa drugo.' },
-        { title: 'Alergeni i oznake za prehranu', text: 'Uz svako jelo stoje alergeni, oznake za prehranu, vrijeme pripreme i porcija, pa gosti manje pitaju.' },
+        { title: 'Bez aplikacije i registracije', text: 'QR kod otvara jelovnik u svakom pregledniku. Gosta se pita samo za ime, ništa drugo.' },
+        { title: 'Alergeni i oznake za prehranu', text: 'Uz jelo se prikazuju alergeni i oznake za prehranu koje je objekt upisao, uz vrijeme pripreme i porciju, kao podsjetnik; osoblje alergene i dalje provjerava s gostom.' },
         { title: 'Pretraga cijelog jelovnika', text: 'Gost koji traži „vodu“ ili „baklavu“ nađe je bez nagađanja kategorije. Rasprodana jela ostaju vidljiva i označena.' },
         { title: 'Istaknuta jela, akcije i kombinacije', text: 'Istaknite što želite prodati, postavite akcijsku cijenu na određeno vrijeme, označite novo i složite kombinacije uz doplatu.' },
         { title: 'QR kodovi pod vašom kontrolom', text: 'Jedan kod za svaki stol ili jedan za ulaz. Ako kod dospije u krive ruke, zamijenite ga jednim klikom.' },
@@ -360,10 +361,11 @@ export const hr: SiteCopy = {
         'Opcije i dodaci uz jelo (mlijeko, veličina, „bez luka“) su novo: izgrađeni su i u demu, ali još nisu u svakodnevnoj upotrebi u nekom objektu.',
         'Ako za cijeli objekt imate jedan QR kod, gost sam upisuje broj stola; kodovi za svaki stol to izbjegavaju.',
         'Na TV jelovniku cijene stoje bez oznake valute.',
+        'Alergeni i oznake za prehranu pokazuju ono što upišete; jelovnik gostima s alergijom kaže da to jave konobaru.',
       ],
       faqTitle: 'Pitanja o digitalnom jelovniku',
       faq: [
-        { q: 'Treba li gostu aplikacija ili nalog?', a: 'Ne. Jelovnik se otvori u pregledniku preko QR koda, a gosta pitamo samo za ime.' },
+        { q: 'Treba li gostu aplikacija ili registracija?', a: 'Ne. Jelovnik se otvori u pregledniku preko QR koda, a gosta pitamo samo za ime.' },
         { q: 'Mogu li prikazati alergene?', a: 'Da. Uz svako jelo mogu stajati alergeni, a vide se i na narudžbama u kuhinji.' },
         { q: 'Kako označim jelo kao rasprodano?', a: 'Jednim dodirom u uređivaču jelovnika. Jelo ostaje u jelovniku s oznakom da je rasprodano, pa se gost ne iznenadi. Novo: kuhinja može jelo rasprodati do kraja posluživanja ili brojati njegove porcije.' },
         { q: 'Mogu li gosti izabrati zobeno mlijeko ili izostaviti luk?', a: 'Da, uz opcije jela (novo): obavezni i neobavezni izbori, svaki s vlastitom doplatom, vidljivi na narudžbi u kuhinji.' },
@@ -392,7 +394,7 @@ export const hr: SiteCopy = {
       feature: {
         kind: 'languages',
         h2: 'Tri jezika, jedan jelovnik',
-        intro: 'Isti stol, ista jela, iste cijene. Mijenja se samo jezik, a na arapskom se cijeli jelovnik okrene zdesna nalijevo.',
+        intro: 'Isti stol, ista jela, iste cijene (demo restoran, izmišljeni podaci). Mijenja se samo jezik, a na arapskom se cijeli jelovnik okrene zdesna nalijevo.',
         items: [
           { code: 'EN', label: 'English', shot: { screen: 'guest-02-menu-home', alt: 'Jelovnik za goste na engleskom, s istaknutim jelima i akcijama.', caption: 'Engleski' } },
           { code: 'BS', label: 'Bosanski', shot: { screen: 'guest-14-menu-bosnian', alt: 'Isti jelovnik za goste na bosanskom.', caption: 'Bosanski' } },
@@ -405,12 +407,12 @@ export const hr: SiteCopy = {
         { title: 'Jezik bira mobitel', text: 'Jelovnik se otvori na jeziku mobitela gosta. Gost može promijeniti jezik kad god hoće.' },
         { title: 'Zdesna nalijevo', text: 'Na arapskom se cijeli jelovnik okrene, kako arapskim čitateljima odgovara.' },
         { title: 'Napišete jednom, ostalo se prevede', text: 'Jelovnik napišete na jednom jeziku, a tirumi automatski prevede ostale.' },
-        { title: 'Vaše ispravke ostaju', text: 'Tekst koji je netko ručno ispravio nikad ne prepiše sljedeći automatski prijevod.' },
+        { title: 'Vaše ispravke ostaju', text: 'Tekst koji je netko ručno ispravio ne prepisuje sljedeći automatski prijevod.' },
       ],
       limitsTitle: 'Dobro je znati',
       limits: [
         'Za goste danas postoje tri jezika: bosanski, engleski i arapski. Novi dolaze tek kad budu prevedeni i provjereni.',
-        'Nema hrvatskog ni srpskog jelovnika; hrvatski i srpski gosti čitaju bosanski jelovnik.',
+        'Hrvatska verzija jelovnika za goste zasad ne postoji, pa objekt i dalje treba cjenik na hrvatskom jeziku.',
         'Automatski prijevod treba netko pročitati prije nego što ga gosti vide; kvalitetu nismo provjerili za svaki jelovnik.',
         'Zasloni za osoblje i upravu su za sada na engleskom; upute za osoblje su na bosanskom i engleskom.',
       ],
@@ -418,7 +420,7 @@ export const hr: SiteCopy = {
       faq: [
         { q: 'Koje jezike gost može izabrati?', a: 'Bosanski, engleski i arapski. Jelovnik se otvori na jeziku mobitela, a gost ga može promijeniti.' },
         { q: 'Moram li sam prevoditi jelovnik?', a: 'Ne. tirumi može prevesti s jezika na kojem pišete. Prijevod ipak pročitajte; vaše ispravke se čuvaju.' },
-        { q: 'Mogu li hrvatski gosti dobiti hrvatski jelovnik?', a: 'Ne, zasad ne. Hrvatski gosti čitaju bosanski jelovnik, a novi jezici dolaze tek kad budu prevedeni i provjereni.' },
+        { q: 'Mogu li hrvatski gosti dobiti hrvatski jelovnik?', a: 'Ne, zasad ne. Jelovnik za goste danas je na bosanskom, engleskom i arapskom; hrvatska verzija zasad ne postoji, pa objekt i dalje treba cjenik na hrvatskom jeziku. Novi jezici dolaze tek kad budu prevedeni i provjereni.' },
         { q: 'Jesu li i zasloni za osoblje prevedeni?', a: 'Još nisu. Zasloni za osoblje i upravu su na engleskom; upute za osoblje su na bosanskom i engleskom.' },
       ],
       related: ['digital-menu', 'website', 'ordering'],
@@ -443,11 +445,11 @@ export const hr: SiteCopy = {
       feature: {
         kind: 'steps',
         h2: 'Sa stola, u četiri koraka',
-        intro: 'Što gost učini i gdje to stigne.',
+        intro: 'Što gost učini i gdje to stigne (demo restoran, izmišljeni podaci).',
         steps: [
           {
             title: 'Skenira i upiše ime',
-            text: 'QR kod na stolu otvara jelovnik. Bez aplikacije i bez naloga.',
+            text: 'QR kod na stolu otvara jelovnik. Bez aplikacije i bez registracije.',
             shot: { screen: 'guest-01-welcome', alt: 'Zaslon dobrodošlice na mobitelu koji traži samo ime gosta.', caption: 'Jedno pitanje' },
           },
           {
@@ -458,7 +460,7 @@ export const hr: SiteCopy = {
           {
             title: 'Prati, pozove, traži račun',
             text: 'Primljena, u pripremi, spremna, poslužena. Konobar i račun su na jedan dodir.',
-            shot: { screen: 'guest-11-order-tracking', alt: 'Račun stola: tijek narudžbe, podjela računa i zahtjev za račun.', caption: 'Račun stola' },
+            shot: { screen: 'guest-11-order-tracking', alt: 'Stanje stola: tijek narudžbe, podjela i zahtjev za račun.', caption: 'Stanje stola' },
           },
           {
             title: 'Konobar zna',
@@ -486,7 +488,7 @@ export const hr: SiteCopy = {
       ],
       faqTitle: 'Pitanja o naručivanju',
       faq: [
-        { q: 'Primaju li konobari i dalje narudžbe?', a: 'Da, kad god gost tako želi. Novo: konobari mogu primati narudžbe na svom mobitelu, na isti račun kao i narudžbe gostiju.' },
+        { q: 'Primaju li konobari i dalje narudžbe?', a: 'Da, kad god gost tako želi. Novo: konobari mogu primati narudžbe na svom mobitelu, na isto stanje stola kao i narudžbe gostiju.' },
         { q: 'Mogu li prijatelji za istim stolom naručivati zajedno?', a: 'Da (novo). Svatko dodaje jela na svom mobitelu u zajedničku košaricu stola, a ona u kuhinju ide jednom.' },
         { q: 'Može li gost platiti karticom preko mobitela?', a: 'Danas ne. Gost zatraži račun s mobitela i plati za stolom, gotovinom ili na vašem terminalu za kartice.' },
         { q: 'Što ako gost pogriješi u narudžbi?', a: 'Uklonjeno jelo može se vratiti u košaricu, a osoblje može otkazati narudžbu uz zabilježen razlog.' },
@@ -500,12 +502,12 @@ export const hr: SiteCopy = {
       meta: {
         title: 'Zaslon za kuhinju i šank u restoranu | tirumi',
         description:
-          'Narudžbe se pojave na zaslonu u kuhinji i na šanku čim su poslane: stol, vrijeme čekanja, alergeni i napomene. Mrežni pisač narudžbi nije obavezan.',
+          'Narudžbe se pojave na zaslonu u kuhinji i na šanku, a da ih nitko ne nosi: stol, vrijeme čekanja, alergeni i napomene. Mrežni pisač narudžbi nije obavezan.',
       },
       name: 'Zaslon za kuhinju i šank',
       cardLine: 'Narudžbe na pravom zaslonu, s alergenima',
       eyebrow: 'Zaslon za kuhinju i šank',
-      h1: 'Svaka narudžba na pravom zaslonu čim je poslana',
+      h1: 'Svaka narudžba na pravom zaslonu, a da je nitko ne nosi',
       lede: 'Nove, pripremane i gotove narudžbe sa stolom, vremenom čekanja, alergenima i napomenama. Kuhinja vidi hranu, šank piće, a kombinacija se sama podijeli između njih.',
       shot: {
         screen: 'kitchen-01-board',
@@ -520,7 +522,7 @@ export const hr: SiteCopy = {
         notes: [
           { title: 'Stol, dio sale i broj narudžbe', text: 'Stol 11 u vrtu, narudžba #011 i konobar kojem pripada.' },
           { title: 'Vrijeme, crveno kad kasni', text: 'Koliko se narudžba već priprema. Kad kasni, pocrveni.' },
-          { title: 'Alergeni uz svaku stavku', text: 'Svako jelo nosi svoje alergene, pa nitko ne mora pamtiti.' },
+          { title: 'Alergeni uz svaku stavku', text: 'Uz jelo se prikazuju alergeni koje je objekt upisao, kao podsjetnik; osoblje ih i dalje provjerava s gostom.' },
           { title: 'Jedan dodir po jelu', text: 'Jela se označavaju kao spremna jedno po jedno ili cijela narudžba odjednom.' },
         ],
       },
@@ -545,9 +547,9 @@ export const hr: SiteCopy = {
       limitsTitle: 'Dobro je znati',
       limits: [
         'Zaslon radi na bilo kojem tabletu ili zaslonu s web preglednikom.',
-        'Za ispis narudžbi treba mrežni pisač (Epson Server Direct Print ili Star CloudPRNT, 80 ili 58 mm), koji se kupuje posebno; odgovarajući modeli su u listopadu 2026. koštali oko 255 do 360 EUR (500 do 700 KM).',
+        'Za ispis narudžbi treba mrežni pisač (Epson Server Direct Print ili Star CloudPRNT, 80 ili 58 mm), koji se kupuje posebno; odgovarajući modeli stajali su u našoj provjeri cijena u BiH (listopad 2026.) oko 255 do 360 EUR po komadu (PDV nije naveden); cijene u Hrvatskoj mogu biti drukčije.',
         'Bez mrežnog pisača može se ispisivati s tableta preko Bluetooth ili USB pisača, ali tablet mora biti uključen, s otvorenim zaslonom za kuhinju.',
-        'Svaka narudžba se prije ispisa zaključa, pa se nikad ne ispiše dvaput; ali ugašen pisač ili pisač bez papira ipak neće ništa ispisati, pa je zaslon i dalje glavni.',
+        'Svaka narudžba se prije ispisa zaključa, kako se ne bi ispisala dvaput; ali ugašen pisač ili pisač bez papira ipak neće ništa ispisati, pa je zaslon i dalje glavni.',
         'Novo, u demu i još ne u svakodnevnoj upotrebi u nekom objektu: opcije jela ispod svake stavke i rasprodaja jela s kuhinjskog zaslona.',
       ],
       faqTitle: 'Pitanja o zaslonu za kuhinju',
@@ -556,7 +558,7 @@ export const hr: SiteCopy = {
         { q: 'Treba li mi pisač?', a: 'Ne. Zaslon radi i sam. Ako želite narudžbe na papiru, dodajte mrežni pisač Epson ili Star.' },
         { q: 'Ima li šank svoj zaslon?', a: 'Ima. Svako mjesto vidi samo svoje stavke, a kombinacija se podijeli između kuhinje i šanka.' },
         { q: 'Što ako nestane interneta?', a: 'Zaslon pokaže da se ponovno povezuje ili da je bez veze, pa osoblje zna da treba provjeriti; pokušava se ponovno povezati svakih 15 sekundi.' },
-        { q: 'Vide li se alergeni na narudžbi?', a: 'Da. Alergeni i napomena gosta nalaze se na svakoj narudžbi.' },
+        { q: 'Vide li se alergeni na narudžbi?', a: 'Da. Na narudžbi su napomena gosta i alergeni koje je objekt upisao za jelo, kao podsjetnik; osoblje alergene i dalje provjerava s gostom.' },
         { q: 'Može li kuhinja jelo označiti kao rasprodano?', a: 'Može (novo). S kuhinjskog zaslona: do kraja posluživanja, do kraja dana ili do sutra, ili brojanjem porcija.' },
       ],
       related: ['waiter', 'ordering', 'daily-menu'],
@@ -596,7 +598,7 @@ export const hr: SiteCopy = {
         { title: 'Moji stolovi', text: 'Što je koji stol naručio i koliko duguje. Konobar upiše je li plaćeno gotovinom ili na terminalu.' },
         { title: 'Zaslon sale', text: 'Zaslon na izdavanju prikazuje sve stolove: slobodan, zauzet, hrana spremna, zove, traži račun. Konobar se potvrđuje imenom i PIN-om.' },
         { title: 'Zone po smjeni', text: 'Voditelj smjene za večeras raspoređuje konobare na terasu, unutra ili u vrt, da obavijest stigne pravoj osobi.' },
-        { title: 'Brza prijava', text: 'Konobara možete napraviti za manje od minute; kartica za prijavu jednom prikaže adresu, korisničko ime, lozinku i PIN.' },
+        { title: 'Brza prijava', text: 'Konobara možete napraviti u nekoliko koraka; kartica za prijavu jednom prikaže adresu, korisničko ime, lozinku i PIN.' },
         { title: 'Kao aplikacija', text: 'Zaslon za konobara može se dodati na početni zaslon mobitela.' },
       ],
       limitsTitle: 'Dobro je znati',
@@ -612,7 +614,7 @@ export const hr: SiteCopy = {
         { q: 'Hoće li konobar dobiti obavijest kad je mobitel zaključan?', a: 'Može, ali to se mora podesiti za vaš objekt, a svaki konobar mora dopustiti obavijesti na svom mobitelu. To radimo zajedno s vama pri uvođenju.' },
         { q: 'Mogu li dva konobara dijeliti zonu?', a: 'Mogu. Voditelj smjene raspoređuje konobare po zonama za svaku smjenu.' },
         { q: 'Kako se konobari prijavljuju?', a: 'Korisničkim imenom i lozinkom s kartice koju napravi vlasnik; zaslon sale koristi ime i PIN svakog konobara.' },
-        { q: 'Mogu li konobari primati narudžbe na mobitelu?', a: 'Mogu (novo). Naručuju sa stranice stola na svom mobitelu, a narudžba ide na isti račun kao i narudžbe gostiju.' },
+        { q: 'Mogu li konobari primati narudžbe na mobitelu?', a: 'Mogu (novo). Naručuju sa stranice stola na svom mobitelu, a narudžba ide na isto stanje stola kao i narudžbe gostiju.' },
       ],
       related: ['waiter-ordering', 'kitchen', 'ordering'],
     },
@@ -641,11 +643,11 @@ export const hr: SiteCopy = {
           {
             title: 'Zašto se promet promijenio',
             text: 'U odnosu na prošli tjedan, rastavljeno na broj stolova, potrošnju po stolu i broj gostiju.',
-            shot: { screen: 'admin-02-why', alt: 'Naslov analitike: neto promet 18 % veći nego prošli tjedan, zbog 12 % više stolova i 5 % veće potrošnje po stolu.', caption: 'Analitika' },
+            shot: { screen: 'admin-02-why', alt: 'Naslov analitike u demo objektu (izmišljeni podaci): neto promet u odnosu na prošli tjedan, rastavljen na stolove, goste po stolu, stavke i potrošnju.', caption: 'Analitika' },
           },
           {
             title: 'Što se isplati učiniti',
-            text: 'Konkretni zadaci, uz to koliko vrijede u eurima tjedno, i kako stoji jelovnik.',
+            text: 'Konkretni zadaci, uz to koliko vrijede tjedno, u valuti objekta, i kako stoji jelovnik.',
             shot: { screen: 'admin-04-tiles', alt: 'Pločice analize jelovnika: što se isplati učiniti tjedno, što donose preporuke, struktura jelovnika i koliko jela ima točnu maržu.', caption: 'Analiza jelovnika' },
           },
         ],
@@ -653,15 +655,15 @@ export const hr: SiteCopy = {
       pointsTitle: 'Što vlasnik vidi',
       points: [
         { title: 'Zašto se promet promijenio', text: 'U odnosu na prošli tjedan, po broju stolova, potrošnji po stolu i broju gostiju; po dobu dana, danu i kategoriji.' },
-        { title: 'Dnevni izvještaj', text: 'Promet po načinu plaćanja, što je još neplaćeno, i zatvaranje dana prema stanju u blagajni i na terminalu.' },
-        { title: 'Gledano, ali nenaručeno', text: 'Jela koja gosti otvore, a ne naruče, u eurima tjedno, uz prijedlog: nova slika, bolji opis ili provjera cijene.' },
+        { title: 'Dnevni izvještaj', text: 'Promet po načinu plaćanja, što je još neplaćeno, i zatvaranje dana prema gotovini u ladici i zbroju s terminala.' },
+        { title: 'Gledano, ali nenaručeno', text: 'Jela koja gosti otvore, a ne naruče, tjedno, u valuti objekta, uz prijedlog: nova slika, bolji opis ili provjera cijene.' },
         { title: 'Koliko donose preporuke', text: 'Koliko je puta koja preporuka prikazana, prihvaćena i plaćena, u usporedbi sa stolovima kojima nije prikazana nijedna.' },
-        { title: 'Rezultati konobara', text: 'Stolovi, promet, brzina i ocjene gostiju za svakog konobara.' },
+        { title: 'Rezultati konobara', text: 'Stolovi, promet, brzina i ocjene gostiju za svakog konobara. Osoblju recite što se o njima bilježi.' },
         { title: 'Dnevnik i računi', text: 'Tko je što otkazao, vratio, ponovno ispisao ili promijenio, i kada. Vlasnik jednom prijavom vidi više objekata.' },
       ],
       limitsTitle: 'Dobro je znati',
       limits: [
-        'Nijedna blagajna u objektu još nije povezana s tirumijem (API za blagajne je nov), pa se svi brojevi odnose na narudžbe poslane kroz tirumi, a ne na prodaju otkucanu samo na blagajni.',
+        'Nijedna blagajna u objektu još nije povezana s tirumijem (API za blagajne je nov), pa se svi brojevi odnose na narudžbe poslane kroz tirumi, a ne na prodaju zabilježenu samo na blagajni.',
         'Marže i podjela jela prema uspješnosti procjene su dok za svako jelo ne unesete trošak namirnica.',
         'Prognoza pripreme postaje korisna tek nakon nekoliko tjedana prodaje.',
         '„Koliko je aplikacija zaradila“ je gornja granica dok ne uključite kontrolnu skupinu stolova; s manje od 100 narudžbi na svakoj strani piše da rezultat nije pouzdan.',
@@ -670,8 +672,8 @@ export const hr: SiteCopy = {
       faq: [
         { q: 'Uključuje li moje podatke s blagajne?', a: 'Još ne. Nijedna blagajna u objektu nije povezana, pa izvještaji obuhvaćaju narudžbe poslane kroz tirumi. Otvoreni API za blagajne je nov.' },
         { q: 'Mogu li vidjeti dva objekta zajedno?', a: 'Da. Jedna prijava vlasnika vidi sve objekte jedan uz drugi, a osoblje svakog objekta vidi samo svoj.' },
-        { q: 'Mogu li zatvoriti dan u tirumiju?', a: 'Da. Dnevni izvještaj uspoređuje ono što je osoblje upisalo sa stanjem u blagajni i na terminalu.' },
-        { q: 'Tko smije mijenjati stvari i bilježi li se to?', a: 'Vlasnik postavlja menadžere, a svako otkazivanje, povrat, ponovni ispis i izmjena upisuju se u dnevnik koji se ne može mijenjati.' },
+        { q: 'Mogu li zatvoriti dan u tirumiju?', a: 'Da. Dnevni izvještaj uspoređuje ono što je osoblje upisalo s gotovinom u ladici i zbrojem s terminala.' },
+        { q: 'Tko smije mijenjati stvari i bilježi li se to?', a: 'Vlasnik postavlja menadžere, a svako otkazivanje, povrat, ponovni ispis i izmjena upisuju se u dnevnik izmjena koji osoblje i menadžeri ne mogu uređivati.' },
       ],
       related: ['waiter', 'till-basics', 'loyalty'],
     },
@@ -685,7 +687,7 @@ export const hr: SiteCopy = {
       name: 'Rezervacije',
       cardLine: 'Zahtjevi za stol koje potvrđujete ili odbijate',
       eyebrow: 'Rezervacije',
-      h1: 'Zahtjeve za stol odgovorite za nekoliko sekundi',
+      h1: 'Na zahtjeve za stol odgovorite jednim dodirom',
       lede: 'Gost izabere dan, sat i broj osoba te ostavi ime i broj telefona. Vi potvrdite, odbijete ili predložite drugi termin. Dok netko ne odgovori, to je samo zahtjev.',
       shot: {
         screen: 'guest-16-reserve',
@@ -697,9 +699,9 @@ export const hr: SiteCopy = {
         h2: 'Zahtjev, odgovor, stol',
         intro: 'Ništa nije rezervirano dok netko iz vašeg objekta ne kaže da jest.',
         steps: [
-          { title: 'Gost pita', text: 'Dan, sat i broj osoba, ime i broj telefona. Bez naloga.' },
+          { title: 'Gost pita', text: 'Dan, sat i broj osoba, ime i broj telefona. Bez registracije.' },
           { title: 'Vi odgovorite', text: 'Potvrdite, odbijete ili predložite drugi termin iz pregleda rezervacija.' },
-          { title: 'Gost vidi odgovor', text: 'Na svojoj stranici rezervacije unutar nekoliko sekundi, a na WhatsAppu ako ste ga postavili.' },
+          { title: 'Gost vidi odgovor', text: 'Na svojoj stranici rezervacije čim odgovorite, a na WhatsAppu ako ste ga postavili.' },
           { title: 'Planovi se mijenjaju', text: 'Gost može dodati rezervaciju u kalendar i otkazati je do termina.' },
         ],
       },
@@ -708,8 +710,8 @@ export const hr: SiteCopy = {
         { title: 'Vaša pravila', text: 'Najraniji i najkasniji termin, najveća skupina i koliko unaprijed se mora rezervirati.' },
         { title: 'Vi odlučujete', text: 'Zahtjevi čekaju u pregledu rezervacija: potvrdite, odbijete ili predložite drugi termin.' },
         { title: 'Gostova stranica', text: 'Gost vaš odgovor vidi na privatnoj poveznici, može ga dodati u kalendar i otkazati do termina.' },
-        { title: 'Javite gostu s mobitela', text: 'Jedan dodir otvara WhatsApp, Viber ili SMS na vašem mobitelu; besplatno i bez postavljanja.' },
-        { title: 'Automatske WhatsApp poruke', text: '„Primljeno“, „potvrđeno“, „odbijeno“ i „otkazano“, na jeziku gosta, s vašeg WhatsApp Business broja.' },
+        { title: 'Javite gostu s mobitela', text: 'Jedan dodir otvara WhatsApp, Viber ili SMS na vašem mobitelu, bez posebnog postavljanja; poruka ide s vašeg broja, uz uobičajene troškove operatera.' },
+        { title: 'Automatske WhatsApp poruke', text: '„Primljeno“, „potvrđeno“, „odbijeno“ i „otkazano“, na jeziku gosta, s vašeg WhatsApp Business broja, gostima koji su rezervirali s WhatsApp brojem.' },
       ],
       second: {
         h2: 'Pregled rezervacija',
@@ -723,14 +725,14 @@ export const hr: SiteCopy = {
       limitsTitle: 'Dobro je znati',
       limits: [
         'Automatske WhatsApp poruke trebaju Meta poslovni račun, vaš WhatsApp broj i karticu za Metine naknade po poruci.',
-        'Gosti bez WhatsAppa ne dobiju automatsku poruku, ali odgovor uvijek vide na svojoj stranici rezervacije.',
+        'Gosti bez WhatsAppa ne dobiju automatsku poruku, ali odgovor vide na svojoj stranici rezervacije.',
         'Rezervacija je zahtjev dok na nju ne odgovorite; tirumi sam ništa ne potvrđuje.',
       ],
       faqTitle: 'Pitanja o rezervacijama',
       faq: [
-        { q: 'Treba li gostu nalog?', a: 'Ne. Dovoljni su ime i broj telefona.' },
+        { q: 'Mora li se gost registrirati?', a: 'Ne. Dovoljni su ime i broj telefona.' },
         { q: 'Potvrđuje li tirumi rezervacije automatski?', a: 'Ne. Netko iz vašeg objekta potvrdi, odbije ili predloži drugi termin.' },
-        { q: 'Kako gost saznaje odgovor?', a: 'Na svojoj stranici rezervacije, koja se osvježi unutar nekoliko sekundi, i na WhatsAppu ako ste ga postavili ili ako dodirnete „Javi gostu“.' },
+        { q: 'Kako gost saznaje odgovor?', a: 'Na svojoj stranici rezervacije, koja se sama osvježava, i na WhatsAppu ako ste ga postavili ili ako dodirnete „Javi gostu“.' },
         { q: 'Mogu li isključiti rezervacije?', a: 'Da, u bilo kojem trenutku, u postavkama usluge.' },
       ],
       related: ['website', 'analytics', 'digital-menu'],
@@ -790,47 +792,47 @@ export const hr: SiteCopy = {
 
     till: {
       meta: {
-        title: 'Radi uz vašu blagajnu i fiskalni uređaj | tirumi',
+        title: 'Radi uz vašu blagajnu i fiskalizaciju | tirumi',
         description:
-          'tirumi radi uz vašu blagajnu i certificirani fiskalni uređaj i ne izdaje fiskalne račune. Što bilježi, što kaže hrvatski zakon i što je u planu.',
+          'tirumi radi uz vašu blagajnu, koja račune fiskalizira vašim certifikatom, i sam ne izdaje fiskalne račune. Što bilježi, što kaže hrvatski zakon i što je u planu.',
       },
-      name: 'Blagajna i fiskalni uređaj',
+      name: 'Blagajna i fiskalizacija',
       cardLine: 'Uz vašu blagajnu, pošteno objašnjeno',
-      eyebrow: 'Blagajna i fiskalni uređaj',
-      h1: 'Blagajna i fiskalni uređaj ostaju. tirumi radi uz njih.',
-      lede: 'tirumi prima narudžbe i šalje ih u kuhinju, na šank i konobarima. Nije fiskalni uređaj: svaka prodaja i dalje ide preko vašeg certificiranog fiskalnog uređaja, kako zakon traži. Nove osnove blagajne bilježe plaćanja i zatvaraju dan, ali ne izdaju fiskalne račune.',
+      eyebrow: 'Blagajna i fiskalizacija',
+      h1: 'Vaša blagajna ostaje. tirumi radi uz nju.',
+      lede: 'tirumi prima narudžbe i šalje ih u kuhinju, na šank i konobarima. Ne izdaje i ne fiskalizira račune: račun i dalje izdaje vaša blagajna, koja ga fiskalizira vašim digitalnim certifikatom. Nova naplata i smjene bilježe plaćanja i zatvaraju dan, ali ne izdaju fiskalne račune.',
       shot: {
         screen: 'admin-11-cash',
-        alt: 'Dvije narudžbe na popisu narudžbi. Na svakoj su stol, iznos, gotovina ili terminal i gumb „Mark fiscalized“ za osoblje.',
-        caption: 'Narudžbe: osoblje upiše gotovinu ili terminal, pa pritisne „Mark fiscalized“ kad je prodaja otkucana',
+        alt: 'Dvije narudžbe na popisu narudžbi. Na svakoj su stol, iznos, gotovina ili terminal i gumb „Mark rung up“ za osoblje.',
+        caption: 'Narudžbe: osoblje upiše gotovinu ili terminal, pa pritisne „Mark rung up“ kad je za prodaju izdan račun na blagajni',
       },
       feature: {
         kind: 'flow',
         h2: 'Tko što radi u jednoj prodaji',
-        intro: 'tirumi vodi narudžbu. Prodaju vodi vaša blagajna i fiskalni uređaj, kako zakon traži.',
+        intro: 'tirumi vodi narudžbu. Račun izdaje vaša blagajna i fiskalizira ga vašim digitalnim certifikatom.',
         laneTirumi: 'tirumi',
-        laneYours: 'Vaša blagajna i fiskalni uređaj',
+        laneYours: 'Vaša blagajna',
         steps: [
           { who: 'tirumi', title: 'Gost naruči', text: 'S mobitela, za stolom.' },
-          { who: 'tirumi', title: 'Kuhinja, šank i konobar to vide', text: 'Na svojim zaslonima, čim je poslana.' },
-          { who: 'yours', title: 'Prodaja se otkuca', text: 'Osoblje je otkuca na blagajni; fiskalni uređaj ispiše račun.' },
-          { who: 'tirumi', title: 'Označeno kao otkucano', text: 'Osoblje označi narudžbu; dnevni izvještaj pokaže što još fali.' },
+          { who: 'tirumi', title: 'Kuhinja, šank i konobar to vide', text: 'Na svojim zaslonima, a da je nitko ne nosi.' },
+          { who: 'yours', title: 'Račun se izdaje', text: 'Osoblje izda račun na blagajni, koja ga fiskalizira vašim certifikatom.' },
+          { who: 'tirumi', title: 'Označeno u tirumiju', text: 'Osoblje označi da je račun izdan; dnevni izvještaj pokaže narudžbe uz koje račun još nije zabilježen.' },
         ],
-        planned: 'Novo, samo u testnom načinu: otvoreni API za blagajne i veze s fiskalnim sustavima. U Hrvatskoj račun uvijek izdaje vaša blagajna s fiskalnim uređajem i vašim certifikatom.',
-        shot: { screen: 'admin-03-flag', alt: 'Dnevni izvještaj s upozorenjem: neke narudžbe još nisu označene kao fiskalizirane; otkucajte ih na blagajni, pa ih označite pod „Orders“.', caption: 'Dnevni izvještaj upozorava na narudžbe koje još nisu označene' },
+        planned: 'Novo, samo u testnom načinu: otvoreni API za blagajne i veze s fiskalnim sustavima. U Hrvatskoj račun uvijek izdaje vaša blagajna, koja ga fiskalizira vašim certifikatom.',
+        shot: { screen: 'admin-03-flag', alt: 'Dnevni izvještaj s upozorenjem da uz neke narudžbe još nije zabilježen fiskalni račun: provjerite je li za svaku izdan račun na blagajni pri plaćanju, pa to zabilježite pod „Orders“.', caption: 'Dnevni izvještaj upozorava na narudžbe uz koje još nije zabilježen račun' },
       },
       pointsTitle: 'Što tirumi radi danas',
       points: [
-        { title: 'Ne izdaje račune', text: 'tirumi ne izdaje fiskalne račune i ne smije se pokazivati inspektoru kao fiskalni sustav.' },
-        { title: 'Bilježi da je otkucano', text: 'Osoblje svaku narudžbu označi kao fiskaliziranu i može upisati broj računa s fiskalnog uređaja.' },
-        { title: 'Pokaže što fali', text: 'Dnevni izvještaj pokaže koliko narudžbi još nije označeno kao otkucano na fiskalnom uređaju.' },
+        { title: 'Ne izdaje račune', text: 'tirumi ne izdaje fiskalne račune i nije fiskalni sustav; inspektoru ga predstavite kao sustav za narudžbe.' },
+        { title: 'Bilježi da je račun izdan', text: 'Osoblje označi da je za narudžbu izdan račun na blagajni i može upisati broj tog računa.' },
+        { title: 'Pokaže što fali', text: 'Dnevni izvještaj pokaže koliko narudžbi još nema zabilježen fiskalni račun, da ih isti dan provjerite.' },
         { title: 'Bilježi terminal', text: 'Konobar označi „terminal“ ili „gotovina“, pa se zbroj s terminala može uskladiti s narudžbama.' },
       ],
       sections: [
         {
           h2: 'Na čemu radimo',
           paras: [
-            'Novo, a isprobano samo u testnom načinu: otvoreni API na koji se može povezati svaki proizvođač blagajni te veze koje prodaju predaju vlastitom fiskalnom sustavu objekta u Hrvatskoj, Srbiji i Republici Srpskoj. Hrvatska veza izgrađena je i isprobana samo prema testnom okruženju Porezne uprave i isključena je za svaki objekt. Planiramo se povezati s fiskalnim sustavom koji vaš objekt već ima, a ne postati fiskalni sustav.',
+            'Novo, a isprobano samo u testnom načinu: otvoreni API na koji se može povezati svaki proizvođač blagajni te veze koje prodaju predaju vlastitom fiskalnom sustavu objekta u Srbiji i Republici Srpskoj. Za Hrvatsku, gdje softver blagajne fiskalizira svaki račun certifikatom objekta, veza je izrađena za to, isprobana samo na testnom servisu Porezne uprave i isključena za svaki objekt: tirumi danas Poreznoj upravi ništa ne šalje.',
             'Kad to bude radilo u pravom objektu, napisat ćemo ovdje. Ne prije.',
           ],
         },
@@ -846,15 +848,15 @@ export const hr: SiteCopy = {
       limitsTitle: 'Dobro je znati',
       limits: [
         'tirumi nije fiskalni uređaj i ne izdaje fiskalne račune.',
-        'Nijedna blagajna (POS) još nije povezana u objektu: otvoreni API za blagajne i veze s fiskalnim sustavima novi su i isprobani samo u testnom načinu. Osoblje prodaju otkucava na blagajni kao i do sada.',
+        'Nijedna blagajna (POS) još nije povezana u objektu: otvoreni API za blagajne i veze s fiskalnim sustavima novi su i isprobani samo u testnom načinu. Račune i dalje izdaje vaša blagajna, kao i do sada.',
         'Terminal za kartice nije povezan; plaćanja na njemu se upisuju ručno.',
         'Povrat novca u tirumiju je samo zabilješka; sam povrat ide preko terminala ili blagajne.',
       ],
       faqTitle: 'Pitanja o blagajni i fiskalizaciji',
       faq: [
-        { q: 'Izdaje li tirumi fiskalne račune?', a: 'Ne. Izdaje ih vaš certificirani fiskalni uređaj. tirumi samo čuva broj računa koji osoblje upiše.' },
-        { q: 'Moram li mijenjati blagajnu?', a: 'Ne. tirumi radi uz blagajnu i fiskalni uređaj koje već imate.' },
-        { q: 'Hoće li se narudžbe same pojaviti na blagajni?', a: 'Još ni u jednom objektu. Otvoreni API za blagajne je izgrađen (novo, isproban u testnom načinu); blagajna se pojavi tek kad je njezin proizvođač poveže. Do tada osoblje prodaju otkucava na blagajni kao i do sada.' },
+        { q: 'Izdaje li tirumi fiskalne račune?', a: 'Ne. Izdaje ih vaša blagajna, koja ih fiskalizira vašim digitalnim certifikatom. tirumi samo čuva broj računa koji osoblje upiše.' },
+        { q: 'Moram li mijenjati blagajnu?', a: 'Ne. tirumi radi uz blagajnu koju već imate.' },
+        { q: 'Hoće li se narudžbe same pojaviti na blagajni?', a: 'Još ni u jednom objektu. Otvoreni API za blagajne je izgrađen (novo, isproban u testnom načinu); blagajna se pojavi tek kad je njezin proizvođač poveže. Do tada osoblje račune izdaje na blagajni kao i do sada.' },
         { q: 'Odnosi li se novi zakon o fiskalizaciji na tirumi?', a: 'Zakon se odnosi na obveznike fiskalizacije, a tirumi nije fiskalni sustav i ne izdaje račune. Za svoj objekt pitajte knjigovođu.' },
       ],
       related: ['till-basics', 'connections', 'analytics'],
@@ -862,15 +864,15 @@ export const hr: SiteCopy = {
 
     'waiter-ordering': {
       meta: {
-        title: 'Narudžbe preko konobara, jedan račun po stolu | tirumi',
+        title: 'Narudžbe preko konobara i stanje stola | tirumi',
         description:
-          'Konobari primaju narudžbe na mobitelu, na isti račun kao i gosti. Jedna zajednička košarica po stolu i još jedna runda jednim dodirom. Novo, u demu.',
+          'Konobari primaju narudžbe na mobitelu, na isti stol kao i gosti. Jedna zajednička košarica po stolu i još jedna runda jednim dodirom. Novo, u demu.',
       },
-      name: 'Narudžbe preko konobara i račun stola',
-      cardLine: 'Narudžbe s mobitela konobara, jedan račun po stolu',
+      name: 'Narudžbe preko konobara i stanje stola',
+      cardLine: 'Narudžbe s mobitela konobara, jedno stanje po stolu',
       eyebrow: 'Novo · Narudžbe preko konobara',
-      h1: 'Narudžbu prima mobitel konobara. Stol ima jedan račun.',
-      lede: 'Konobari primaju narudžbe na svom mobitelu, s istim jelovnikom, opcijama i narudžbama za kuhinju kao i gosti. Što god stol naruči, s bilo kojeg mobitela, ide na jedan račun. Novo: izgrađeno i u demu, još nije u svakodnevnoj upotrebi u nekom objektu.',
+      h1: 'Narudžbu prima mobitel konobara. Stol ima jedno stanje.',
+      lede: 'Konobari primaju narudžbe na svom mobitelu, s istim jelovnikom, opcijama i narudžbama za kuhinju kao i gosti. Što god stol naruči, s bilo kojeg mobitela, ide na isto stanje stola. Novo: izgrađeno i u demu, još nije u svakodnevnoj upotrebi u nekom objektu.',
       shot: {
         screen: 'waiter-04-order-pad',
         alt: 'Blok za narudžbe konobara na mobitelu: brze tipke za najčešće naručivana jela, kategorije jelovnika, košarica gostiju koja čeka i runda spremna za slanje.',
@@ -879,7 +881,7 @@ export const hr: SiteCopy = {
       feature: {
         kind: 'steps',
         h2: 'Jedan stol, od prve runde do plaćanja',
-        intro: 'Gosti i konobar dodaju na isti stol, a kuhinja svaku rundu dobije samo jednom.',
+        intro: 'Gosti i konobar dodaju na isti stol, a kuhinja svaku rundu dobije samo jednom (demo restoran, izmišljeni podaci).',
         steps: [
           {
             title: 'Konobar prima narudžbu',
@@ -887,13 +889,13 @@ export const hr: SiteCopy = {
             shot: { screen: 'waiter-04-order-pad', alt: 'Blok za narudžbe s brzim tipkama i rundom spremnom za slanje.', caption: 'Blok za narudžbe' },
           },
           {
-            title: 'Jedan račun za stol',
-            text: 'Sve runde na jednom računu, tko god ih je naručio. Zajednička košarica gostiju čeka na istom zaslonu dok je netko ne pošalje.',
-            shot: { screen: 'waiter-03-table-check', alt: 'Stol 13 na mobitelu konobara: 84,50 KM za platiti, košarica gostiju s četiri jela i već naručene runde.', caption: 'Račun stola 13' },
+            title: 'Jedno stanje za stol',
+            text: 'Sve runde na stanju stola, tko god ih je naručio. Zajednička košarica gostiju čeka na istom zaslonu dok je netko ne pošalje.',
+            shot: { screen: 'waiter-03-table-check', alt: 'Stol 13 na mobitelu konobara: 84,50 KM za platiti, košarica gostiju s četiri jela i već naručene runde.', caption: 'Stanje stola 13' },
           },
           {
             title: 'Naplata za stolom',
-            text: 'Cijeli račun, po stavkama, po gostu, na jednake dijelove ili po iznosu, gotovinom ili na vašem terminalu za kartice.',
+            text: 'Cijeli iznos, po stavkama, po gostu, na jednake dijelove ili po iznosu, gotovinom ili na vašem terminalu za kartice.',
             shot: { screen: 'waiter-05-pay', alt: 'Naplata stola 13 na mobitelu konobara: sve, po stavkama, po gostu, na jednake dijelove ili iznos; gotovina, kartica ili drugo.', caption: 'Naplata' },
           },
         ],
@@ -901,21 +903,21 @@ export const hr: SiteCopy = {
       pointsTitle: 'Što se mijenja u sali',
       points: [
         { title: 'Blok za narudžbe na mobitelu', text: 'Brze tipke za najčešće naručivana jela, pretraga i kategorije, opcije uz svaku stavku i napomena za kuhinju.' },
-        { title: 'Jedan račun po stolu', text: 'Narudžbe gostiju i konobara idu na isti račun, pa stol plaća jednom.' },
+        { title: 'Jedno stanje po stolu', text: 'Narudžbe gostiju i konobara idu na isto stanje stola, pa stol plaća jednom.' },
         { title: 'Zajednička košarica stola', text: 'Prijatelji dodaju jela na svojim mobitelima u jednu košaricu, svaka stavka s njihovim imenom, a u kuhinju ide jednom.' },
         { title: 'Još jedna runda', text: 'Jedan dodir vraća pića iz zadnje runde u košaricu na provjeru i slanje. Što je rasprodano, imenuje se, a ne izostavlja tiho.' },
-        { title: 'Naplata za stolom', text: 'Naplatite cijeli račun ili ga podijelite po stavkama, po gostu, na jednake dijelove ili po iznosu, gotovinom ili na terminalu za kartice.' },
+        { title: 'Naplata za stolom', text: 'Naplatite cijeli iznos ili ga podijelite po stavkama, po gostu, na jednake dijelove ili po iznosu, gotovinom ili na terminalu za kartice.' },
       ],
       limitsTitle: 'Dobro je znati',
       limits: [
         'Novo: izgrađeno, isprobano i u demu, ali još nije u svakodnevnoj upotrebi u nekom objektu.',
         'Plaćanje karticom na mobitelu gosta ostaje isključeno. Gosti plaćaju konobaru gotovinom ili na vašem terminalu za kartice; tirumi plaćanje zabilježi, ali terminal nije povezan.',
-        'U Hrvatskoj račun i dalje izdaje vaša blagajna s fiskalnim uređajem; osoblje uz plaćanje može upisati njegov broj računa.',
+        'U Hrvatskoj gost pri plaćanju mora dobiti fiskalizirani račun s vaše blagajne; osoblje može upisati njegov broj.',
         'Jelo koje je rasprodano odbija se kad se runda pošalje, a konobar vidi koje je.',
       ],
       faqTitle: 'Pitanja o narudžbama preko konobara',
       faq: [
-        { q: 'Mogu li gosti i dalje sami naručivati?', a: 'Mogu. Gosti i konobari dodaju na isti stol i sve ide na jedan račun.' },
+        { q: 'Mogu li gosti i dalje sami naručivati?', a: 'Mogu. Gosti i konobari dodaju na isti stol i sve ide na isto stanje stola.' },
         { q: 'Što je zajednička košarica?', a: 'Svi za stolom dodaju jela na svom mobitelu u jednu košaricu. Uz svaku stavku vidi se tko ju je dodao, a cijela košarica u kuhinju ide jednom, a šalje je gost ili konobar.' },
         { q: 'Može li konobar ponoviti zadnju rundu?', a: 'Može. „Još jedna runda“ vraća pića iz zadnje runde u košaricu na provjeru i slanje; rasprodano piće se imenuje.' },
         { q: 'Koristi li se već u nekom objektu?', a: 'Još ne. Izgrađeno je, isprobano i u demu. Napisat ćemo ovdje kad bude radilo u pravom objektu.' },
@@ -942,7 +944,7 @@ export const hr: SiteCopy = {
       feature: {
         kind: 'steps',
         h2: 'Pridruži se, potvrdi, skupljaj',
-        intro: 'Naručivanje radi jednako, pridružio se gost ili ne.',
+        intro: 'Naručivanje radi jednako, pridružio se gost ili ne (demo restoran, izmišljeni podaci).',
         steps: [
           {
             title: 'Pridruživanje nakon narudžbe',
@@ -964,9 +966,9 @@ export const hr: SiteCopy = {
       pointsTitle: 'Što radi',
       points: [
         { title: 'Kartica s pečatima', text: 'Pečati za plaćene posjete iznad najmanjeg iznosa koji odredite, nagrada koju izaberete (jelo ili popust u iznosu) i dnevno ograničenje po mobitelu.' },
-        { title: 'Kodovi za popust', text: 'Popust u postotku ili iznosu, uz datume, ograničenje broja uporaba i najmanju narudžbu. Osoblje ih primijeni na račun stola.' },
+        { title: 'Kodovi za popust', text: 'Popust u postotku ili iznosu, uz datume, ograničenje broja uporaba i najmanju narudžbu. Osoblje ih primijeni na stanje stola.' },
         { title: 'Kampanje za one koji su pristali', text: 'Poruke dobrodošlice, povratka i jednokratne poruke članovima koji su označili taj kanal, uz kontrolnu skupinu kojoj se ne šalje, da vidite učinak.' },
-        { title: 'Jedan zahtjev za recenziju za sve', text: 'Svaki gost koji ocijeni posjet vidi istu poveznicu za recenziju, bez obzira na ocjenu. Niska ocjena vas upozori da se možete javiti gostu.' },
+        { title: 'Jedan zahtjev za recenziju za sve', text: 'Svaki gost koji ocijeni posjet vidi istu poveznicu za recenziju, bez obzira na ocjenu. Niska ocjena vas upozori, da to možete provjeriti.' },
         { title: 'Gostova stranica s podacima', text: 'Gost vidi što čuvate, može to ispraviti, preuzeti, povući privolu ili sve izbrisati.' },
         { title: 'Prikriveno u administraciji', text: 'Brojevi telefona u popisima su djelomično skriveni, a svaki izvoz i brisanje upisuje se u dnevnik izmjena.' },
       ],
@@ -991,7 +993,7 @@ export const hr: SiteCopy = {
         { q: 'Moraju li se gosti pridružiti da bi naručili?', a: 'Ne. Naručivanje radi jednako u oba slučaja, a kartica se nudi tek nakon što je narudžba poslana.' },
         { q: 'Upisuje li pridruživanje gosta u ponude?', a: 'Ne. Svaki kanal ponuda je zasebna prazna kućica, a povući privolu jednako je lako kao je dati.' },
         { q: 'Mogu li danas poslati kampanju?', a: 'Još ne. Poruke se ne šalju dok ne povežete WhatsApp ili e-mail i dok pravnik ne pregleda tekstove privola.' },
-        { q: 'Skrivate li loše recenzije?', a: 'Ne. Svaki gost koji ocijeni posjet vidi istu poveznicu za recenziju. Niska ocjena vas i privatno upozori, da se možete javiti gostu.' },
+        { q: 'Skrivate li loše recenzije?', a: 'Ne. Svaki gost koji ocijeni posjet vidi istu poveznicu za recenziju. Niska ocjena vas i privatno upozori, da to možete provjeriti.' },
       ],
       related: ['ordering', 'analytics', 'till-basics'],
     },
@@ -1061,19 +1063,19 @@ export const hr: SiteCopy = {
 
     'till-basics': {
       meta: {
-        title: 'Osnove blagajne: podjela računa, smjene, X i Z | tirumi',
+        title: 'Naplata i smjene: podjela, presjek (X) i zaključak (Z) | tirumi',
         description:
-          'Račun po stolu, podjela računa, storno i popust uz razlog, povrat, smjene i ladica s novcem, X i Z izvještaj te izvoz. tirumi nije fiskalni uređaj.',
+          'Stanje stola, podjela, storno i popust uz razlog, povrat, smjene i ladica s novcem, presjek smjene (X), dnevni zaključak (Z) i izvoz. Ništa od toga nije fiskalno.',
       },
-      name: 'Osnove blagajne',
-      cardLine: 'Podjela računa, smjene, X i Z izvještaj',
-      eyebrow: 'Novo · Osnove blagajne',
+      name: 'Naplata i smjene',
+      cardLine: 'Podjela, smjene, presjek (X) i zaključak (Z)',
+      eyebrow: 'Novo · Naplata i smjene (nefiskalno)',
       h1: 'Naplatite, zatvorite smjenu, prebrojite ladicu',
-      lede: 'Svaki stol ima jedan račun. Naplatite cijeli ili podijeljeni, stornirajte ili dajte popust uz razlog, zatvorite smjenu prema novcu koji ste prebrojili i zatvorite dan numeriranim izvještajem. tirumi nije fiskalni uređaj: fiskalni račun i dalje dolazi s blagajne vašeg objekta. Novo: izgrađeno i u demu, još nije u svakodnevnoj upotrebi u nekom objektu.',
+      lede: 'Svaki stol ima jedno stanje. Naplatite cijeli iznos ili dio, stornirajte ili dajte popust uz razlog, zatvorite smjenu prema novcu koji ste prebrojili i zatvorite dan numeriranim dnevnim zaključkom (Z), koji nije fiskalno izvješće. tirumi ne izdaje fiskalne račune: račun i dalje izdaje i fiskalizira blagajna vašeg objekta. Novo: izgrađeno i u demu, još nije u svakodnevnoj upotrebi u nekom objektu.',
       shot: {
         screen: 'till-01-check',
-        alt: 'Blagajna: otvoreni stolovi lijevo s iznosom koji svaki duguje, te račun stola 1 sa svim stavkama i 29,00 KM za platiti.',
-        caption: 'Blagajna: otvoreni stolovi i jedan račun',
+        alt: 'Naplata: otvoreni stolovi lijevo s iznosom koji svaki duguje, te stanje stola 1 sa svim stavkama i 29,00 KM za platiti.',
+        caption: 'Naplata: otvoreni stolovi i stanje jednog stola',
       },
       feature: {
         kind: 'gallery',
@@ -1081,43 +1083,43 @@ export const hr: SiteCopy = {
         intro: 'Svaki korak bilježi tko ga je napravio i zašto, a ništa se ne ispravlja neprimjetno.',
         items: [
           {
-            title: 'Naplata računa',
-            text: 'Cijeli račun, po stavkama, po gostu, na jednake dijelove ili po iznosu. Gotovina s izračunatim kusurom, terminal za kartice ili više plaćanja.',
-            shot: { screen: 'till-02-pay-panel', alt: 'Naplata 29,00 KM za stol 1: sve, po stavkama, po gostu, na jednake dijelove ili iznos; gotovina, kartica ili drugo; primljeni iznos.', caption: 'Naplata računa' },
+            title: 'Naplata stola',
+            text: 'Cijeli iznos, po stavkama, po gostu, na jednake dijelove ili po iznosu. Gotovina uz izračun ostatka, terminal za kartice ili više plaćanja.',
+            shot: { screen: 'till-02-pay-panel', alt: 'Naplata 29,00 KM za stol 1: sve, po stavkama, po gostu, na jednake dijelove ili iznos; gotovina, kartica ili drugo; primljeni iznos.', caption: 'Naplata stola' },
           },
           {
-            title: 'X izvještaj tijekom smjene',
+            title: 'Presjek smjene (X)',
             text: 'Prodaja, popusti, storna, PDV i novac koji ladica treba imati, bez zatvaranja ičega.',
-            shot: { screen: 'till-04-x-panel', alt: 'X izvještaj: 15 narudžbi za 546,00 KM, bez popusta i storna, PDV 17 % 79,33 KM, gotovina 63,00 KM, početno stanje 100,00 KM, 163,00 KM očekivano u ladici.', caption: 'X izvještaj' },
+            shot: { screen: 'till-04-x-panel', alt: 'Presjek smjene (X): 15 narudžbi za 546,00 KM, bez popusta i storna, PDV 17 % 79,33 KM, gotovina 63,00 KM, početno stanje 100,00 KM, 163,00 KM očekivano u ladici.', caption: 'Presjek smjene (X), nije fiskalno izvješće' },
           },
           {
             title: 'Zatvaranje smjene',
-            text: 'Prebrojite ladicu. Razlika se prijavi, nikad ne ispravlja.',
+            text: 'Prebrojite ladicu. Razlika se zabilježi i ne može se naknadno ispraviti.',
             shot: { screen: 'till-05-shift-panel', alt: 'Zatvaranje smjene: očekivano 163,00 KM, prebrojeno 163,00 KM, ladica se slaže.', caption: 'Zatvaranje smjene' },
           },
         ],
       },
-      pointsTitle: 'Što radi blagajna',
+      pointsTitle: 'Što radi naplata',
       points: [
-        { title: 'Jedan račun po stolu', text: 'Narudžbe gostiju i konobara na jednom računu, sa svakom stavkom i onim što je plaćeno.' },
+        { title: 'Jedno stanje po stolu', text: 'Narudžbe gostiju i konobara na jednom stanju stola, sa svakom stavkom i onim što je plaćeno.' },
         { title: 'Podjela na bilo koji način', text: 'Po stavkama, po gostu, na jednake dijelove ili po iznosu; svaki dio plaća se zasebno.' },
         { title: 'Storno, popust, povrat', text: 'Za svako treba razlog i odgovarajuće ovlaštenje, a upisuje se u dnevnik izmjena.' },
         { title: 'Smjene i ladica s novcem', text: 'Otvorite s početnim stanjem, bilježite unos i izdavanje novca i zatvorite prema novcu koji ste prebrojili.' },
-        { title: 'X i Z izvještaj', text: 'X tijekom smjene. Z zatvara dan brojem bez rupa i zbrojevima po načinu plaćanja, stopi PDV-a i konobaru.' },
+        { title: 'Presjek smjene (X) i dnevni zaključak (Z)', text: 'Presjek tijekom smjene. Dnevni zaključak ima redni broj i zbrojeve po načinu plaćanja, stopi PDV-a i konobaru; nije fiskalno izvješće.' },
         { title: 'Izvoz za knjigovođu', text: 'Dnevni zbrojevi ili svaka stavka, kao CSV datoteka.' },
       ],
       limitsTitle: 'Dobro je znati',
       limits: [
         'Novo: izgrađeno i u demu, ali još nije u svakodnevnoj upotrebi u nekom objektu.',
-        'tirumi nije fiskalni uređaj. U Hrvatskoj račun i dalje izdaje blagajna vašeg objekta s fiskalnim uređajem i vašim certifikatom. Z izvještaj u tirumiju je njegov numerirani dnevni izvještaj, a ne fiskalni; fiskalna strana ostaje na blagajni vašeg objekta.',
+        'tirumi ne izdaje fiskalne račune. U Hrvatskoj račun i dalje izdaje blagajna vašeg objekta i fiskalizira ga vašim certifikatom. Presjek smjene (X) i dnevni zaključak (Z) u tirumiju nisu fiskalna izvješća; fiskalna strana ostaje na blagajni vašeg objekta.',
         'Plaćanje karticom na mobitelu gosta ostaje isključeno; terminal za kartice se bilježi, nije povezan.',
-        'Napojnice karticom isključene su dok ih ne uključimo za vaš objekt; gotovinske napojnice mogu se zabilježiti.',
-        'Još nema načina rada bez interneta: blagajni treba internetska veza.',
+        'Napojnice karticom nisu uključene. U Hrvatskoj se napojnica karticom prijavljuje Poreznoj upravi preko vaše blagajne; gotovinske napojnice mogu se zabilježiti.',
+        'Još nema načina rada bez interneta: naplati treba internetska veza.',
       ],
-      faqTitle: 'Pitanja o blagajni',
+      faqTitle: 'Pitanja o naplati i smjenama',
       faq: [
-        { q: 'Zamjenjuje li ovo moju blagajnu s fiskalnim uređajem?', a: 'Ne. U Hrvatskoj račun i dalje izdaje blagajna vašeg objekta, s vašim certifikatom. tirumi bilježi plaćanje i može čuvati broj računa koji osoblje upiše.' },
-        { q: 'Je li Z izvještaj fiskalni izvještaj?', a: 'Ne. To je numerirani dnevni izvještaj iz tirumija. Fiskalna strana ostaje na blagajni vašeg objekta.' },
+        { q: 'Zamjenjuje li ovo moju blagajnu?', a: 'Ne. U Hrvatskoj račun i dalje izdaje i fiskalizira blagajna vašeg objekta, s vašim certifikatom. tirumi bilježi plaćanje i može čuvati broj računa koji osoblje upiše.' },
+        { q: 'Je li dnevni zaključak (Z) fiskalno izvješće?', a: 'Ne. Presjek smjene (X) i dnevni zaključak (Z) nisu fiskalna izvješća, nego interni izvještaji iz tirumija. Fiskalna strana ostaje na blagajni vašeg objekta.' },
         { q: 'Može li konobar stornirati stavku?', a: 'Samo uz ovlaštenje koje mu date, i uvijek uz razlog koji ulazi u dnevnik izmjena.' },
         { q: 'Mogu li gosti za istim stolom platiti zasebno?', a: 'Mogu. Podijelite po stavkama, po gostu, na jednake dijelove ili po iznosu; svaki dio plaća se zasebno.' },
       ],
@@ -1134,48 +1136,48 @@ export const hr: SiteCopy = {
       cardLine: 'Otvoreni API za blagajne, fiskalne veze u testnom načinu',
       eyebrow: 'Novo · Povezivanje',
       h1: 'Otvorena vrata za vašu blagajnu i fiskalni sustav iza nje',
-      lede: 'Proizvođač blagajne može se s tirumijem povezati jednom: narudžbe, plaćanja i zatvaranja dana stižu na blagajnu, a blagajna može slati runde i brojeve računa natrag. Fiskalne veze izgrađene su i isprobane samo na testnim sustavima. Novo: ništa još nije povezano ni u jednom objektu.',
+      lede: 'Proizvođač blagajne može se s tirumijem povezati jednom; tada narudžbe, plaćanja i zatvaranja dana mogu stizati na blagajnu, a blagajna može slati runde i brojeve računa natrag. Fiskalne veze izgrađene su i isprobane samo na testnim sustavima. Novo: ništa još nije povezano ni u jednom objektu.',
       shot: {
         screen: 'admin-31-connections',
-        alt: 'Povezivanje: primjer blagajne u oblaku s adresom za webhook, gumbi za dodavanje blagajne ili agenta u objektu te fiskalni računi postavljeni na certificirani fiskalni uređaj.',
+        alt: 'Povezivanje: primjer blagajne u oblaku s adresom za webhook, gumbi za dodavanje blagajne ili agenta u objektu te postavka prema kojoj račun izdaje i fiskalizira blagajna objekta.',
         caption: 'Stranica Povezivanje u administraciji',
       },
       feature: {
         kind: 'flow',
         h2: 'Tko što radi kad je blagajna povezana',
-        intro: 'tirumi prima narudžbu. Vaša blagajna i certificirani fiskalni uređaj vode prodaju.',
+        intro: 'tirumi prima narudžbu. Račun izdaje vaša blagajna i fiskalizira ga vašim digitalnim certifikatom.',
         laneTirumi: 'tirumi',
-        laneYours: 'Vaša blagajna i fiskalni uređaj',
+        laneYours: 'Vaša blagajna',
         steps: [
           { who: 'tirumi', title: 'Narudžba je poslana', text: 'Od gosta ili konobara, s mobitela.' },
           { who: 'tirumi', title: 'Stiže na vašu blagajnu', text: 'Kao potpisana poruka ili preko agenta u objektu na računalu.' },
-          { who: 'yours', title: 'Prodaja se fiskalizira', text: 'Vaša blagajna i certificirani uređaj izdaju račun.' },
+          { who: 'yours', title: 'Prodaja se fiskalizira', text: 'Vaša blagajna izdaje račun i fiskalizira ga vašim certifikatom.' },
           { who: 'yours', title: 'Broj se vraća', text: 'Blagajna javi broj računa; tirumi ga čuva uz plaćanje.' },
         ],
-        planned: 'Fiskalne veze za Hrvatsku, Srbiju i Republiku Srpsku isprobane su samo na testnim sustavima (u Hrvatskoj na testnom okruženju Porezne uprave) i isključene su za svaki objekt. U Hrvatskoj račun uvijek izdaje blagajna vašeg objekta, s vašim certifikatom.',
-        shot: { screen: 'admin-31-fiscal-panel', alt: 'Fiskalni računi, Federacija BiH: računi dolaze s vašeg certificiranog fiskalnog uređaja, osoblje uz plaćanje upisuje njegov broj računa, a tirumi tamo ne izdaje fiskalne račune.', caption: 'Fiskalne postavke za objekt u Federaciji BiH' },
+        planned: 'Fiskalne veze za Hrvatsku, Srbiju i Republiku Srpsku isprobane su samo na testnim sustavima (u Hrvatskoj na testnom servisu Porezne uprave) i isključene su za svaki objekt; tirumi danas Poreznoj upravi ništa ne šalje. U Hrvatskoj račun uvijek izdaje i fiskalizira blagajna vašeg objekta, s vašim certifikatom.',
+        shot: { screen: 'admin-31-fiscal-panel', alt: 'Primjer iz BiH, fiskalne postavke za objekt u Federaciji BiH: račune izdaje fiskalni uređaj objekta, osoblje uz plaćanje upisuje broj računa, a tirumi ne izdaje fiskalne račune.', caption: 'Primjer iz demo objekta u BiH; u Hrvatskoj račun izdaje i fiskalizira vaša blagajna.' },
       },
       pointsTitle: 'Što je izgrađeno',
       points: [
         { title: 'Otvoreni API za blagajne', text: 'Objavljen i dokumentiran: otvoriti račun, pročitati ga, poslati rundu u kuhinju, uskladiti stavke jelovnika i prijaviti broj računa.' },
         { title: 'Potpisane poruke', text: 'Narudžbe, plaćanja, storna i zatvaranja dana šalju se potpisana i ponavljaju se oko 14 sati ako blagajna ne odgovori.' },
         { title: 'Agent u objektu', text: 'Mali program na računalu u objektu, za blagajne i fiskalne uređaje koji su ondje, a ne u oblaku.' },
-        { title: 'Sigurna ponavljanja', text: 'Svaki zapis nosi ključ, pa ponovljena poruka nikad ne napravi drugu narudžbu ni drugi račun.' },
-        { title: 'Fiskalni adapteri u testnom načinu', text: 'Hrvatska (testno okruženje Porezne uprave), Srbija (sandbox odobrenog fiskalnog servisa u oblaku) i Republika Srpska (testno okruženje).' },
+        { title: 'Sigurna ponavljanja', text: 'Svaki zapis nosi ključ, kako ponovljena poruka ne bi napravila drugu narudžbu ni drugo plaćanje.' },
+        { title: 'Fiskalni adapteri u testnom načinu', text: 'Hrvatska (veza izrađena za fiskalizaciju certifikatom objekta, isprobana samo na testnom servisu Porezne uprave i isključena za svaki objekt; tirumi Poreznoj upravi ništa ne šalje), Srbija (sandbox odobrenog fiskalnog servisa u oblaku) i Republika Srpska (testno okruženje).' },
       ],
       limitsTitle: 'Dobro je znati',
       limits: [
         'Novo: izgrađeno i isprobano, ali nije povezano ni s jednom blagajnom ni fiskalnim sustavom u nekom objektu.',
         'Fiskalne veze su samo u testnom načinu i isključene su za svaki objekt.',
-        'U Hrvatskoj račun izdaje blagajna vašeg objekta s fiskalnim uređajem i vašim certifikatom; tirumi ne izdaje fiskalne račune.',
+        'U Hrvatskoj račun izdaje blagajna vašeg objekta i fiskalizira ga vašim certifikatom; tirumi ne izdaje fiskalne račune.',
         'Proizvođač blagajne mora sam izgraditi svoju stranu veze; API je otvoren za svakoga.',
       ],
       faqTitle: 'Pitanja o povezivanju',
       faq: [
         { q: 'Koje se blagajne mogu povezati?', a: 'Svaka blagajna čiji proizvođač izgradi vezu prema otvorenom API-ju. Nijedna još nije povezana u nekom objektu.' },
-        { q: 'Hoće li tirumi fiskalizirati moju prodaju?', a: 'Ne. tirumi nije fiskalni uređaj. U Hrvatskoj račun uvijek izdaje blagajna vašeg objekta, s vašim certifikatom. Veze koje prodaju predaju vlastitom fiskalnom sustavu objekta (Hrvatska, Srbija, Republika Srpska) isprobane su samo u testnom načinu i isključene su.' },
+        { q: 'Hoće li tirumi fiskalizirati moju prodaju?', a: 'Ne. tirumi ne izdaje i ne fiskalizira račune. U Hrvatskoj račun izdaje blagajna vašeg objekta i fiskalizira ga vašim certifikatom. Fiskalne veze za Hrvatsku, Srbiju i Republiku Srpsku isprobane su samo u testnom načinu i isključene su za svaki objekt; tirumi danas Poreznoj upravi ništa ne šalje.' },
         { q: 'Mora li moja blagajna biti u oblaku?', a: 'Ne. Blagajna na računalu u objektu može razgovarati s tirumijem preko agenta u objektu.' },
-        { q: 'Kako su veze zaštićene?', a: 'Svaka blagajna dobije svoj token, poruke su potpisane, a tajne se čuvaju u trezoru, a ne u postavkama.' },
+        { q: 'Kako su veze zaštićene?', a: 'Svaka blagajna dobije svoj token, poruke su potpisane, a pristupni ključevi čuvaju se odvojeno od postavki.' },
       ],
       related: ['till', 'till-basics', 'analytics'],
     },
@@ -1194,7 +1196,7 @@ export const hr: SiteCopy = {
     pairs: [
       {
         caption: 'Mobitel gosta i zaslon u kuhinji',
-        a: { screen: 'guest-11-order-tracking', alt: 'Mobitel gosta s računom stola i tijekom narudžbe.', caption: 'Gost' },
+        a: { screen: 'guest-11-order-tracking', alt: 'Mobitel gosta sa stanjem stola i tijekom narudžbe.', caption: 'Gost' },
         b: { screen: 'kitchen-01-board', alt: 'Zaslon u kuhinji s novim narudžbama, onima u pripremi i gotovim.', caption: 'Kuhinja' },
       },
       {
@@ -1318,11 +1320,11 @@ export const hr: SiteCopy = {
     meta: {
       title: 'Privatnost podataka na web stranici tirumi',
       description:
-        'Što web stranica tirumi prikuplja (samo ono što pošaljete u obrascu za demo), zašto, tko to obrađuje, koliko dugo čuvamo podatke i koja su vaša prava.',
+        'Što web stranica tirumi prikuplja (obrasci, provjera web stranice), zašto i na kojoj osnovi, tko to obrađuje, kamo podaci putuju, koliko ih čuvamo i koja su vaša prava.',
     },
     name: 'Privatnost',
     h1: 'Obavijest o privatnosti',
-    updated: 'Zadnja izmjena: 29. studenoga 2026.',
+    updated: 'Zadnja izmjena: 30. studenoga 2026.',
     lede: 'Ova obavijest se odnosi na ovu web stranicu. Proizvod tirumi koji se koristi u objektima ima svoju obavijest o privatnosti za goste.',
     sections: [
       {
@@ -1334,30 +1336,51 @@ export const hr: SiteCopy = {
       {
         h2: 'Što prikupljamo',
         paras: [
-          'Samo ono što upišete u obrazac „Zakažite demo“: ime, objekt, grad, e-mail, po želji broj telefona i poruku, vrstu objekta i kako ste čuli za nas.',
+          'Obrazac „Zakažite demo“: ime, objekt, grad, e-mail, po želji broj telefona i poruku, vrstu objekta i kako ste čuli za nas.',
+          'Besplatna provjera web stranice i obrazac „Možemo to popraviti“: vidi odjeljak „Provjera web stranice“ u nastavku.',
           'Stranica ne postavlja kolačiće i nema skripti za oglase ni praćenje. Web hosting zbog sigurnosti čuva uobičajene zapise poslužitelja (na primjer IP adresu i vrijeme zahtjeva).',
+        ],
+      },
+      {
+        h2: 'Provjera web stranice',
+        paras: [
+          'Adresu koju upišete u besplatnu provjeru web stranice dohvaća naš alat za provjeru, a šalje se i usluzi Google PageSpeed Insights. Rezultat (provjerena adresa i njezine ocjene, bez sadržaja stranice) ponovno koristimo 24 sata, a brišemo ga nakon 30 dana.',
+          'Da ograničimo broj provjera, do 2 dana čuvamo kod napravljen od vaše IP adrese i dana: to je „posoljeni“ hash koji se ne može pretvoriti natrag u IP adresu.',
+          'Ako preko obrasca „Možemo to popraviti“ zatražite da vam popravimo stranicu, primamo i vaše ime, telefon ili e-mail, adresu stranice i njezine ocjene.',
         ],
       },
       {
         h2: 'Zašto ih koristimo',
         paras: [
-          'Da odgovorimo na vaš zahtjev i dogovorimo demo, kako ste i tražili. Vaše podatke ne prodajemo niti ih koristimo za nepovezani marketing.',
+          'Da odgovorimo na vaš zahtjev i dogovorimo demo, kako ste i tražili, i da vam se javimo u vezi s vašom web stranicom ako to zatražite. Vaše podatke ne prodajemo niti ih koristimo za nepovezani marketing.',
         ],
       },
       {
-        h2: 'Tko ih obrađuje',
+        h2: 'Pravna osnova',
         paras: [
-          'Obrazac obrađuje usluga za obrasce našeg web hostinga (Netlify), koja ih prosljeđuje na naš e-mail. Vaši podaci se čuvaju tamo i u našem poštanskom sandučiću.',
+          'Obrasci („Zakažite demo“ i „Možemo to popraviti“): radnje na vaš zahtjev prije sklapanja ugovora i naš legitimni interes da odgovorimo na poslovne upite.',
+          'Provjera web stranice: naš legitimni interes da pružamo alat i spriječimo zlouporabu.',
+          'Zapisi poslužitelja: naš legitimni interes za sigurnost.',
+        ],
+      },
+      {
+        h2: 'Izvršitelji obrade i prijenosi',
+        paras: [
+          'Netlify, Inc. (SAD) hostira ovu stranicu, obrasce, provjeru web stranice i spremište njezinih podataka. Obrazac preko usluge za obrasce Netlifyja stiže na naš e-mail, a poruke iz obrazaca prima i naš pružatelj e-pošte. Google prima adresu koju provjeravate.',
+          'Podaci se mogu prenositi izvan Bosne i Hercegovine, Europske unije i Srbije. [zaštitna mjera: potvrditi s odvjetnikom]',
         ],
       },
       {
         h2: 'Koliko dugo ih čuvamo',
-        paras: ['Najviše 24 mjeseca od posljednjeg kontakta, osim ako postanete korisnik ili ranije zatražite brisanje.'],
+        paras: [
+          'Poruke iz obrazaca najviše 24 mjeseca od posljednjeg kontakta, osim ako postanete korisnik ili ranije zatražite brisanje.',
+          'Rezultat provjere web stranice brišemo nakon 30 dana, a kod od IP adrese i dana nakon najviše 2 dana.',
+        ],
       },
       {
         h2: 'Vaša prava',
         paras: [
-          'Možete tražiti uvid u svoje podatke, ispravak ili brisanje, ili se usprotiviti njihovoj uporabi, pišući na kerim@horalix.com. U Bosni i Hercegovini možete se žaliti Agenciji za zaštitu ličnih podataka (AZLP), a u Hrvatskoj Agenciji za zaštitu osobnih podataka (AZOP).',
+          'Možete tražiti uvid u svoje podatke, ispravak ili brisanje, ograničenje obrade ili prenosivost podataka, usprotiviti se njihovoj uporabi te povući privolu ako ste je dali, pišući na kerim@horalix.com. U Bosni i Hercegovini možete se žaliti Agenciji za zaštitu ličnih podataka (AZLP), a u Hrvatskoj Agenciji za zaštitu osobnih podataka (AZOP).',
         ],
       },
     ],
