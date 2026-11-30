@@ -183,7 +183,7 @@ export function offConfirmation(state: FeatureState): { title: string; body: str
     case 'dayparts':
       return { title, action, body: `${plural(u.dishes ?? 0, 'dish', 'dishes')} in your menu times can then be ordered whenever you are open. Your menu times are kept for when you switch this back on.` };
     case 'stock_86':
-      return { title, action, body: `${plural(u.counted ?? 0, 'counted dish stops selling out by its count', 'counted dishes stop selling out by their count')}, and guests no longer see how many are left. Counts are kept.${u.held_off ? ` ${u.held_off === 1 ? 'The dish its count already sold out stays' : `The ${u.held_off} dishes their count already sold out stay`} sold out until you bring ${u.held_off === 1 ? 'it' : 'them'} back.` : ''}` };
+      return { title, action, body: `${plural(u.counted ?? 0, 'counted dish stops selling out by its count', 'counted dishes stop selling out by their count')}, and guests no longer see how many are left. Counts are kept.${u.held_off ? ` ${u.held_off === 1 ? 'A dish already sold out at 0 stays' : `${u.held_off} dishes already sold out at 0 stay`} sold out until you bring ${u.held_off === 1 ? 'it' : 'them'} back.` : ''}` };
     case 'till':
       return { title, action, body: `Payments will no longer need an open shift.${u.open_shifts ? ` ${plural(u.open_shifts, 'shift is', 'shifts are')} open now and stay open until someone closes them.` : ''}` };
     case 'crm':

@@ -103,7 +103,7 @@ describe('Setup → Features', () => {
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText('Switch off stock counts?')).toBeTruthy();
     expect(within(dialog).getByText(/3 counted dishes stop selling out by their count/)).toBeTruthy();
-    expect(within(dialog).getByText(/The dish its count already sold out stays sold out/)).toBeTruthy();
+    expect(within(dialog).getByText(/A dish already sold out at 0 stays sold out/)).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Keep it on' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(setCalls()).toHaveLength(0);

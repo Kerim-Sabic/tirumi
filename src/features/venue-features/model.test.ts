@@ -66,9 +66,9 @@ describe('offConfirmation', () => {
 
   it('says what will change, with the server\'s counts', () => {
     expect(offConfirmation(row('stock_86', { usage: { counted: 3, at_zero: 1, held_off: 1 } }))!.body)
-      .toBe('3 counted dishes stop selling out by their count, and guests no longer see how many are left. Counts are kept. The dish its count already sold out stays sold out until you bring it back.');
+      .toBe('3 counted dishes stop selling out by their count, and guests no longer see how many are left. Counts are kept. A dish already sold out at 0 stays sold out until you bring it back.');
     expect(offConfirmation(row('stock_86', { usage: { counted: 4, at_zero: 2, held_off: 2 } }))!.body)
-      .toMatch(/The 2 dishes their count already sold out stay sold out until you bring them back\.$/);
+      .toMatch(/ 2 dishes already sold out at 0 stay sold out until you bring them back\.$/);
     // At 0 but never sold out by the count (set while counting was off): it becomes orderable, so nothing is said.
     expect(offConfirmation(row('stock_86', { usage: { counted: 1, at_zero: 1, held_off: 0 } }))!.body).toMatch(/Counts are kept\.$/);
     expect(offConfirmation(row('stock_86', { usage: { counted: 1, at_zero: 0 } }))!.body)
