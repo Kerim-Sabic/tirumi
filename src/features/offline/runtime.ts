@@ -8,7 +8,7 @@ import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { currentVenueSlug } from '@/lib/current-venue';
+import { shownVenueSlug } from '@/lib/current-venue';
 import { classifyError, isWaiting, touches, type Intent } from './model';
 import { OfflineQueue, type EnqueueInput, type QueueState, type Sender } from './queue';
 import { hydrateQueries, persistQueries, ReadCache } from './read-cache';
@@ -42,7 +42,12 @@ function deferred(db: Promise<OfflineDb>, pick: (db: OfflineDb) => Table<{ key: 
   };
 }
 
-export const ownerFor = (userId: string) => `${currentVenueSlug() ?? 'home'}|${userId}`;
+/**
+ * Whose queue and copies these are: the restaurant and the user. The restaurant as the database
+ * answers it (shownVenueSlug), so the key is the same before and after the staff screen has
+ * remembered which restaurant it is at.
+ */
+export const ownerFor = (userId: string) => `${shownVenueSlug()}|${userId}`;
 
 export interface RuntimeOptions {
   db?: Promise<OfflineDb>;
@@ -93,7 +98,7 @@ export function createOfflineRuntime(opts: RuntimeOptions = {}): OfflineRuntime 
   const ready = (async () => {
     await queue.load();
     const sync = (await meta.get('sync').catch(() => undefined)) as { at?: number } | undefined;
-    if (sync?.at) queue.markSynced(sync.at);
+    if (sync?.at) queue.restoreSyncTime(sync.at);
     if (!opts.wire) return;
     const auth = (supabase as { auth?: typeof supabase.auth }).auth;
     const { data } = await (auth?.getSession?.() ?? Promise.resolve({ data: { session: null } }))
@@ -226,6 +231,32 @@ export function useWaitingFor(what: Parameters<typeof touches>[1] | null): Inten
     [items, key]);
 }
 
+const warmed = new Set<string>();
+
+/**
+ * Load the code of the screens this device moves to (the pad and the table page from the waiter's
+ * home or the till) while the connection is there, so moving between them works during a drop
+ * even where no service worker holds the app (docs/offline.md section 5).
+ */
+export function warmStaffScreens(device: 'phone' | 'tablet' | 'till'): void {
+  if (typeof window === 'undefined' || navigator.onLine === false || device === 'tablet') return;
+  const load: Record<string, () => Promise<unknown>> = {
+    pad: () => import('@/features/waiter/OrderPad'),
+    table: () => import('@/features/waiter/TableCheckPage'),
+    ...(device === 'phone' ? { home: () => import('@/pages/WaiterDashboard') } : {}),
+  };
+  // Soon after the screen is up, not "some time": the drop may come in the next minute.
+  const idle = (window as { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+  const later = (fn: () => void) => (idle ? idle(fn, { timeout: 800 }) : setTimeout(fn, 300));
+  later(() => {
+    for (const [name, run] of Object.entries(load)) {
+      if (warmed.has(name)) continue;
+      warmed.add(name);
+      void run().catch(() => { warmed.delete(name); });
+    }
+  });
+}
+
 const installed = new WeakSet<QueryClient>();
 
 /**
@@ -241,7 +272,7 @@ export function useOfflineReads(): void {
     let unsubscribe: (() => void) | null = null;
     void rt.ready.then(async () => {
       await hydrateQueries(client, rt.reads);
-      unsubscribe = persistQueries(client, rt.reads, (at) => rt.queue.markSynced(at));
+      unsubscribe = persistQueries(client, rt.reads, (at) => rt.queue.markSynced(at), () => rt.queue.markUnreachable());
     });
     return () => {
       // The client lives as long as the app; a remount does not install twice.

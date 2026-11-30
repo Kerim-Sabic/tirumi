@@ -13,6 +13,7 @@
  */
 import { hashKey, type QueryClient, type QueryKey } from '@tanstack/react-query';
 import type { Table } from './store';
+import { classifyError } from './model';
 
 export const READ_MAX_AGE_MS = 12 * 60 * 60_000;
 
@@ -101,11 +102,17 @@ export class ReadCache {
 
 /**
  * Keep every successful answer of a persisted query. Returns the unsubscribe.
- * `onAnswer` hears every successful query answer (the time of the last sync).
+ * `onAnswer` hears every successful query answer (the time of the last sync); `onNoServer` every
+ * read that found no server.
  */
-export function persistQueries(client: QueryClient, cache: ReadCache, onAnswer?: (at: number) => void): () => void {
+export function persistQueries(client: QueryClient, cache: ReadCache, onAnswer?: (at: number) => void, onNoServer?: () => void): () => void {
   return client.getQueryCache().subscribe((event) => {
-    if (event.type !== 'updated' || event.action.type !== 'success') return;
+    if (event.type !== 'updated') return;
+    if (event.action.type === 'error') {
+      if (classifyError(event.action.error) === 'network') onNoServer?.();
+      return;
+    }
+    if (event.action.type !== 'success') return;
     // setQueryData from a hydration or an optimistic patch is not an answer from the server.
     if ((event.action as { manual?: boolean }).manual) return;
     onAnswer?.(event.query.state.dataUpdatedAt || Date.now());

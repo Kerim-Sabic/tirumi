@@ -17,9 +17,10 @@ export interface BandText {
  *   offline             "Offline: 3 actions waiting" · "Last sync 21:04. Keep working: …"
  *   server unreachable  "No connection to the server: 3 actions waiting" · "Trying again by itself. …"
  *   back, sending       "Back online: sending 3 actions…"
+ *   server out of reach, nothing waiting   "No connection to the server" · "Last sync 21:04. Keep working: …"
  *   needs a look        "1 action needs a look" (also when online and nothing waits)
  */
-export function bandText(s: { online: boolean; waiting: number; attention: number; sending: boolean; lastSync: string; device: Device; durable: boolean }): BandText | null {
+export function bandText(s: { online: boolean; reachable?: boolean; waiting: number; attention: number; sending: boolean; lastSync: string; device: Device; durable: boolean }): BandText | null {
   const sync = `Last sync ${s.lastSync}.`;
   const keep = s.durable ? '' : ' This browser cannot keep them through a reload: do not reload until they are sent.';
   if (!s.online) {
@@ -33,6 +34,13 @@ export function bandText(s: { online: boolean; waiting: number; attention: numbe
     return s.sending
       ? { tone: 'sending', title: `Back online: sending ${actions(s.waiting)}…`, detail: `${sync} Each is applied once.` }
       : { tone: 'offline', title: `No connection to the server: ${actions(s.waiting)} waiting`, detail: `${sync} Trying again by itself.${keep}` };
+  }
+  if (s.reachable === false && s.attention === 0) {
+    return {
+      tone: 'offline',
+      title: 'No connection to the server',
+      detail: `${sync} Keep working: what you tap is kept on this ${s.device} and sent in order when the connection is back.`,
+    };
   }
   if (s.attention > 0) {
     return {

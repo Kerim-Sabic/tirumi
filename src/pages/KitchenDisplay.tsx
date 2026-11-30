@@ -63,7 +63,7 @@ import {
 import type { Database } from '@/integrations/supabase/types';
 import { useKitchenPickups } from '@/features/pickup/kitchen-pickups';
 import { newIdempotencyKey } from '@/contracts/idempotency';
-import { OfflineBand, isRetryable, offlineRuntime, runOrQueue, useOfflineQueue } from '@/features/offline';
+import { OfflineBand, isRetryable, offlineRuntime, runOrQueue, useOfflineQueue, useOfflineReads } from '@/features/offline';
 import { overlayBoard, servedWaiting, waitingByOrder } from '@/features/offline/kitchen';
 
 /** What this tablet keeps of the board for an internet drop (docs/offline.md). */
@@ -393,6 +393,8 @@ const KitchenDisplay = () => {
   const connection = useStaffRealtime();
   const [loadError, setLoadError] = useState(false);
   const offlineQueue = useOfflineQueue();
+  // The sold-out board's answers are kept for an internet drop whether or not the band is showing.
+  useOfflineReads();
   /** Tickets this tablet changed during an internet drop, not confirmed yet. */
   const waitingTickets = useMemo(() => waitingByOrder(orders, offlineQueue.items), [orders, offlineQueue.items]);
   /**
@@ -912,6 +914,7 @@ const KitchenDisplay = () => {
     if (error) {
       console.error('Error fetching orders:', error);
       setLoadError(true);
+      if (isRetryable(error)) offlineRuntime().queue.markUnreachable();
       // Opened (or reloaded) during an internet drop: the board as it was at the last sync.
       if (!historyView && ordersRef.current.length === 0 && isRetryable(error)) {
         await offlineRuntime().ready;
@@ -1758,10 +1761,10 @@ const KitchenDisplay = () => {
           on the server either way — what this promises is how old the board
           on the screen is. */}
       {/* Offline, or taps waiting on this tablet (docs/offline.md): how many, and how old the board is. */}
-      {(!online || offlineQueue.items.length > 0) && (
+      {(!online || !offlineQueue.reachable || offlineQueue.items.length > 0) && (
         <OfflineBand device="tablet" variant="solid" className="mx-4 sm:mx-6 mt-3" />
       )}
-      {loadError && online && offlineQueue.items.length === 0 && (
+      {loadError && online && offlineQueue.reachable && offlineQueue.items.length === 0 && (
         <div role="alert" className="mx-4 sm:mx-6 mt-3 rounded-xl bg-destructive text-destructive-foreground px-4 py-3 flex items-center gap-3">
           <WifiOff className="w-5 h-5 shrink-0" />
           <p className="text-sm font-sans font-semibold">

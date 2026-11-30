@@ -9,24 +9,26 @@
  * Nothing is drawn while all is well. `solid` is the kitchen display's loud banner (seen across
  * a kitchen); the phones and the till use the tinted band they already had.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertTriangle, CloudOff, Loader2, WifiOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useOnline } from '@/hooks/useOnline';
 import { cn } from '@/lib/utils';
 import { clockText } from './model';
 import OfflineSheet from './OfflineSheet';
-import { useOfflineQueue, useOfflineReads } from './runtime';
+import { useOfflineQueue, useOfflineReads, warmStaffScreens } from './runtime';
 import { bandText, type Device } from './strings';
 
 export default function OfflineBand({ device, variant = 'tint', className }: { device: Device; variant?: 'tint' | 'solid'; className?: string }) {
   // Keep this screen's answers for an outage, and put them back after a reload.
   useOfflineReads();
+  // And the code of the screens it moves to, while the connection is there.
+  useEffect(() => { warmStaffScreens(device); }, [device]);
   const online = useOnline();
   const state = useOfflineQueue();
   const [open, setOpen] = useState(false);
   const text = bandText({
-    online, waiting: state.waiting, attention: state.attention, sending: state.sending,
+    online, reachable: state.reachable, waiting: state.waiting, attention: state.attention, sending: state.sending,
     lastSync: clockText(state.lastSyncAt), device, durable: state.durable,
   });
   const count = state.items.length;

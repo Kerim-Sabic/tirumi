@@ -21,7 +21,7 @@ import { formatClock } from '@/lib/timing';
 import type { ModifierSnapshot } from '@/contracts/order';
 import { placeStaffOrder, staffCartView, waiterCheck, WAITER_KEYS, type CartViewLine } from './api';
 import { money, sendErrorMessage, shownOptions } from './model';
-import { OfflineBand, WaitingMark, runOrQueue, useWaitingFor } from '@/features/offline';
+import { OfflineBand, WaitingMark, runOrQueue, useOfflineQueue, useWaitingFor } from '@/features/offline';
 import { useOnline } from '@/hooks/useOnline';
 import type { RoundDisplayLine } from './offline';
 
@@ -81,6 +81,7 @@ const TableCheckPage = () => {
 
   const data = check.data;
   const online = useOnline();
+  const { reachable } = useOfflineQueue();
   /** Rounds this phone keeps for the table until the connection is back (docs/offline.md). */
   const waitingRounds = useWaitingFor({ checkId }).filter((i) => i.kind === 'order.place');
   const orders = [...(data?.orders ?? [])].filter((o) => o.status !== 'cancelled').reverse();
@@ -108,7 +109,7 @@ const TableCheckPage = () => {
 
       <main className="mx-auto max-w-3xl space-y-4 px-3 pt-3">
         <OfflineBand device="phone" />
-        {check.isError && (online || !data) && (
+        {check.isError && ((online && reachable) || !data) && (
           <div role="alert" className="flex items-center gap-3 rounded-xl border-2 border-destructive/40 bg-destructive/5 px-3 py-2 text-sm font-semibold">
             <CloudOff className="h-4 w-4 shrink-0 text-destructive" aria-hidden />
             <span className="min-w-0 flex-1">{data ? 'Could not refresh: this may be out of date.' : 'This table could not be loaded.'}</span>

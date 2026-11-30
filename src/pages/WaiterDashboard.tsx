@@ -78,7 +78,8 @@ import { Slot } from '@/components/slots';
 import { SoldOutButton } from '@/features/menu-time/SoldOutButton';
 import TablePicker from '@/features/waiter/TablePicker';
 import { newIdempotencyKey } from '@/contracts/idempotency';
-import { OfflineBand, WaitingMark, isRetryable, offlineRuntime, runOrQueue, staffPass, useOfflineQueue } from '@/features/offline';
+import { OfflineBand, WaitingMark, isRetryable, offlineRuntime, runOrQueue, staffPass, useOfflineQueue, useOfflineReads } from '@/features/offline';
+import { warmStaffScreens } from '@/features/offline/runtime';
 import { useOnline } from '@/hooks/useOnline';
 
 /** What this phone keeps of its home screen for an internet drop (docs/offline.md). */
@@ -210,8 +211,11 @@ const WaiterDashboard = () => {
   const connection = useStaffRealtime();
   const online = useOnline();
   const queueState = useOfflineQueue();
+  // Kept for an internet drop whether or not the band is showing: the answers and the code of the pad and the table page.
+  useOfflineReads();
+  useEffect(() => { warmStaffScreens('phone'); }, []);
   /** The offline band takes the place of the "could not refresh" strip while offline or while taps wait. */
-  const showOfflineBand = !online || queueState.items.length > 0;
+  const showOfflineBand = !online || !queueState.reachable || queueState.items.length > 0;
   /** This phone's taps the server has not confirmed yet: order id / alert id → what is waiting. */
   const waitingOn = useMemo(() => {
     const map = new Map<string, string>();
@@ -268,6 +272,7 @@ const WaiterDashboard = () => {
     ]);
 
     if (mine.error || free.error) {
+      if (isRetryable(mine.error ?? free.error)) offlineRuntime().queue.markUnreachable();
       if (isLatest()) { setStale(true); void restoreKept(); }
       return;
     }
@@ -314,6 +319,7 @@ const WaiterDashboard = () => {
 
     if (!isLatest()) return;
     if (ord.error || calls.error || bills.error) {
+      if (isRetryable(ord.error ?? calls.error ?? bills.error)) offlineRuntime().queue.markUnreachable();
       setStale(true);
       void restoreKept();
       return;
@@ -334,6 +340,7 @@ const WaiterDashboard = () => {
       }
       setStaffNames(map);
     }
+    offlineRuntime().queue.markSynced();
     // Kept for an internet drop: a reload offline opens on this, with the time of the last sync.
     if (waiterRef.current) {
       const kept: HomeSnapshot = {

@@ -119,6 +119,18 @@ describe('the offline band', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Trying again by itself.');
   });
 
+  it('the server out of reach with nothing waiting still says so, with the last sync (cafe Wi-Fi up, internet down)', async () => {
+    render(wrap(<OfflineBand device="till" />));
+    await act(async () => { await rt.ready; });
+    rt.queue.markSynced(new Date(2026, 10, 30, 20, 58).getTime());
+    act(() => { rt.queue.markUnreachable(); });
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('No connection to the server');
+    expect(alert).toHaveTextContent('Last sync 20:58.');
+    act(() => { rt.queue.markSynced(); });
+    await waitFor(() => expect(document.querySelector('[data-offline-band]')).toBeNull());
+  });
+
   it('a refused action stays until a person decides: the reason, "Send without it", "Discard"', async () => {
     server.refuse.set('k1', new RpcError('Unavailable: Ćevapi', 'P0002', '["cevapi"]', 400));
     render(wrap(<OfflineBand device="phone" />));

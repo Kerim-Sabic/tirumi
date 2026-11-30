@@ -51,6 +51,8 @@ export interface QueueState extends QueueSummary {
   lastSyncAt: number | null;
   /** False when the browser says it is offline. */
   online: boolean;
+  /** False after a request found no server (cafe Wi-Fi up, its internet down), until one gets an answer. */
+  reachable: boolean;
   /** False when the queue lives in memory only (no IndexedDB): it does not survive a reload. */
   durable: boolean;
 }
@@ -103,6 +105,7 @@ export class OfflineQueue {
   private timer: unknown = null;
   private listeners = new Set<(state: QueueState) => void>();
   private lastSyncAt: number | null = null;
+  private reachable = true;
   private state: QueueState;
   /** Moves on every wipe: a pass that started before a sign-out stops and writes nothing back. */
   private generation = 0;
@@ -176,8 +179,24 @@ export class OfflineQueue {
 
   /** The server answered something (a read succeeded): the time the band shows. */
   markSynced(at: number = this.now()): void {
+    const was = this.reachable;
+    this.reachable = true;
+    if (this.lastSyncAt !== null && at <= this.lastSyncAt) { if (!was) this.emit(); return; }
+    this.lastSyncAt = at;
+    this.emit();
+  }
+
+  /** The time of the last sync as stored before a reload: says nothing about the server now. */
+  restoreSyncTime(at: number): void {
     if (this.lastSyncAt !== null && at <= this.lastSyncAt) return;
     this.lastSyncAt = at;
+    this.emit();
+  }
+
+  /** A request found no server: the band says so even when nothing is waiting. */
+  markUnreachable(): void {
+    if (!this.reachable) return;
+    this.reachable = false;
     this.emit();
   }
 
@@ -316,6 +335,7 @@ export class OfflineQueue {
         // Signed out while it was on its way: the server has it, this device keeps nothing.
         if (!alive()) return;
         this.lastSyncAt = this.now();
+        this.reachable = true;
         if (outcome.notice) {
           await persist({ ...current, status: 'done', result: outcome.result ?? null, notice: outcome.notice, doneAt: this.now(), lastError: null });
         } else {
@@ -347,6 +367,7 @@ export class OfflineQueue {
           break;
         }
         // network, busy, auth: the same key, later. Everything after it waits its turn.
+        if (kind === 'network') this.reachable = false;
         const wait = backoffDelay(Math.min(current.attempts, 7), this.random);
         await persist({ ...current, status: 'queued', lastError: message, nextAt: this.now() + wait });
         this.schedule(wait);
@@ -376,7 +397,7 @@ export class OfflineQueue {
   private buildState(): QueueState {
     const items = ownIntents([...this.intents.values()], this.owner);
     return {
-      owner: this.owner, items, ...summarize(items), lastSyncAt: this.lastSyncAt, online: this.isOnline(), durable: this.durable,
+      owner: this.owner, items, ...summarize(items), lastSyncAt: this.lastSyncAt, online: this.isOnline(), reachable: this.reachable, durable: this.durable,
     };
   }
 
