@@ -16,16 +16,31 @@
 export interface RpcError { code?: string; message: string; details?: string | null }
 export type ApiRpc = (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: RpcError | null }>;
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
 const problem = (status: number, code: string, message: string) => json(status, { error: { code, message } });
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const IDEM = /^[A-Za-z0-9._:-]{8,128}$/;
 
 /** Postgres error -> HTTP status and a stable code for the till. */
+/** The dish ids a sold-out refusal names: DETAIL is a JSON array of menu item ids. */
+export function unavailableIds(details: string | null | undefined): string[] {
+  try {
+    const v = JSON.parse(details ?? '[]');
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && UUID.test(x)) : [];
+  } catch {
+    return [];
+  }
+}
+
 export function mapError(e: RpcError): Response {
   const m = e.message ?? '';
+  // A dish is sold out (the menu's own stock or availability check). Not retryable as it is: the till removes
+  // the named dishes from the round and sends a new round under a new Idempotency-Key. Nothing was saved.
+  if (m.startsWith('Unavailable:')) {
+    return json(409, { error: { code: 'unavailable', message: m, item_ids: unavailableIds(e.details), retryable: false } });
+  }
   if (m.includes('idempotency_conflict')) return problem(409, 'idempotency_conflict', 'This Idempotency-Key was used for a different request');
   if (m.includes('idempotency_in_progress')) return problem(409, 'in_progress', 'The first request with this key has not finished; retry shortly');
   switch (e.code) {

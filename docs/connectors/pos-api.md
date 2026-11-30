@@ -28,7 +28,7 @@ Base address: `https://<project>.supabase.co/functions/v1/connector-api`
 | `Authorization: Bearer <connection token>` | On every call. A wrong or switched-off token is `401`. |
 | `Idempotency-Key: <uuid>` | On every write. One key per intent (one round, one receipt), **kept across retries**. The same key with the same body returns the first answer (with `"replayed": true`); the same key with another body is `409 idempotency_conflict`. Keys are kept 7 days. |
 | Money | Integers in minor units (`1850` = 18.50) and an ISO 4217 `currency`. Never floats. |
-| Errors | `{"error": {"code", "message"}}`: `400` missing key or bad JSON, `401` token, `403` the restaurant switched the API off, `404` unknown check or item, `409` key conflict or still in progress, `422` invalid input, `500` ours (retry with the same key). |
+| Errors | `{"error": {"code", "message"}}`: `400` missing key or bad JSON, `401` token, `403` the restaurant switched the API off, `404` unknown check or item, `409` key conflict, still in progress, or **`unavailable`** (a dish is sold out), `422` invalid input, `500` ours (retry with the same key). |
 
 ### 2.1 `check.open` — `POST /v1/checks`
 
@@ -54,6 +54,8 @@ Returns `{ "check_id": "…", "table_number": 8, "opened": true }`. If the table
 }
 ```
 A line names a tirumi `menu_item_id`, or the till's own `external_id` once mapped with `menu.sync`. tirumi prices the round from its own menu (options included), refuses items that are sold out or not on this restaurant's menu, opens the table's check if there is none, sends the round to the kitchen display (unless the connection's `send_to_kitchen` is `false`), and emits `order.placed` with `added_via: "connector"`. Answer `201`: `{ "order_id", "order_code", "check_id", "total_minor", "currency", "sent_to_kitchen" }`.
+
+**Sold-out dishes.** If a dish in the round is sold out (its portions are used up, or it is switched off), the whole round is refused and nothing is saved: `409` with `"error": {"code": "unavailable", "message": "Unavailable: House Burger", "item_ids": ["…"], "retryable": false}`. `item_ids` names the dishes to take off the round. The till must not send the same round again: it removes those dishes and sends a new round. The refused attempt did not use its Idempotency-Key, so the corrected round may reuse it. tirumi prices the round from its own menu (options included), refuses items that are sold out or not on this restaurant's menu, opens the table's check if there is none, sends the round to the kitchen display (unless the connection's `send_to_kitchen` is `false`), and emits `order.placed` with `added_via: "connector"`. Answer `201`: `{ "order_id", "order_code", "check_id", "total_minor", "currency", "sent_to_kitchen" }`.
 
 ### 2.4 `menu.sync` — `POST /v1/menu/sync`
 

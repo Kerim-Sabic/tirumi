@@ -159,3 +159,19 @@ describe('the open POS API router', () => {
     expect(await r.text()).not.toContain('secret internals');
   });
 });
+
+describe('a sold-out round answers 409 with the dish ids (never retried)', () => {
+  it('maps the menu\'s stock refusal to 409 unavailable with item_ids from DETAIL', () => {
+    const ids = ['c0000000-0000-0000-0000-000000000001', 'not-a-uuid'];
+    const r = mapError({ code: 'P0002', message: 'Unavailable: House Burger', details: JSON.stringify(ids) });
+    expect(r.status).toBe(409);
+    return r.json().then((body: { error: { code: string; item_ids: string[]; retryable: boolean } }) => {
+      expect(body.error).toMatchObject({ code: 'unavailable', item_ids: [ids[0]], retryable: false });
+    });
+  });
+
+  it('a refusal without a readable DETAIL still says sold out, with no ids', () => {
+    const r = mapError({ code: 'P0002', message: 'Unavailable: Soup', details: null });
+    return r.json().then((body: { error: { item_ids: string[] } }) => expect(body.error.item_ids).toEqual([]));
+  });
+});

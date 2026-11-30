@@ -1161,6 +1161,7 @@ DECLARE
   v_line jsonb;
   v_item uuid;
   v_unavailable text;
+  v_unavailable_ids jsonb;
   v_total numeric(10,2);
   v_order public.orders;
   v_lines jsonb;
@@ -1195,12 +1196,16 @@ BEGIN
       'menu_item_id', v_item, 'quantity', LEAST(GREATEST(COALESCE((v_line ->> 'quantity')::integer, 1), 1), 50)));
   END LOOP;
 
-  SELECT string_agg(COALESCE(mi.name, r.id::text), ', ') INTO v_unavailable
+  -- Same refusal as the menu's own (D's stock trigger): 'Unavailable: <dish>' with the dish ids as a JSON array
+  -- in DETAIL, so the till can take those dishes off the round. The router maps it to 409 and never retries it.
+  SELECT string_agg(COALESCE(mi.name, r.id::text), ', '), COALESCE(jsonb_agg(r.id), '[]'::jsonb)
+    INTO v_unavailable, v_unavailable_ids
     FROM (SELECT DISTINCT (x ->> 'menu_item_id')::uuid AS id FROM jsonb_array_elements(v_items) x) r
     LEFT JOIN public.menu_items mi ON mi.id = r.id
    WHERE mi.id IS NULL OR mi.venue_id <> v_c.venue_id OR NOT public.menu_item_orderable(mi);
   IF v_unavailable IS NOT NULL THEN
-    RAISE EXCEPTION 'Unavailable: %', v_unavailable USING ERRCODE = 'no_data_found';
+    RAISE EXCEPTION 'Unavailable: %', v_unavailable
+      USING ERRCODE = 'no_data_found', DETAIL = v_unavailable_ids::text;
   END IF;
 
   v_s := public.connector_resolve_check(v_c.venue_id, _check_ref, true);

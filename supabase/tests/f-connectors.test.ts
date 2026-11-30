@@ -664,3 +664,39 @@ describe('the venue agent hub', () => {
       [JSON.stringify({ kind: 'fiscal', adapter: 'ba-srp-ofs', name: 'OFS', enabled: true, config: {} }), key()])).toContain('venue agent');
   });
 });
+
+describe('sold-out dishes on the open POS API (D\'s stock refusal)', () => {
+  it('a round with a sold-out dish is refused whole, naming the dish ids; nothing is saved; a corrected round goes through under the same key', async () => {
+    await flag('connector.pos_api');
+    await flag('stock_86');
+    const { token } = await (async () => {
+      const { connector, token: t } = await saveConnector({ kind: 'webhook', name: 'Cloud till', enabled: true,
+        config: { url: 'https://till.example/hooks' } });
+      return { id: connector.id, token: t as string };
+    })();
+    // One burger left; two asked for.
+    await db.exec(`INSERT INTO public.menu_item_stock(menu_item_id, venue_id, remaining) VALUES ('${BURGER}', '${VENUE}', 1)`);
+    const k = key();
+    let err: { message: string; code?: string; detail?: string } | null = null;
+    try {
+      await db.query(`SELECT public.connector_post_order($1, 'table:7', $2::jsonb, $3) AS r`,
+        [token, JSON.stringify([{ menu_item_id: BURGER, quantity: 2 }, { menu_item_id: COLA, quantity: 1 }]), k]);
+    } catch (e) {
+      err = e as { message: string; code?: string; detail?: string };
+    }
+    expect(err?.message).toMatch(/^Unavailable: House Burger/);
+    expect(JSON.parse(err?.detail ?? 'null')).toEqual([BURGER]);
+    // Nothing was written: no order, no lines, no key, the stock untouched, no event.
+    expect((await one<{ n: number }>(`SELECT count(*)::int n FROM public.orders`)).n).toBe(0);
+    expect((await one<{ n: number }>(`SELECT count(*)::int n FROM public.order_items`)).n).toBe(0);
+    expect((await one<{ n: number }>(`SELECT count(*)::int n FROM public.idempotency_keys WHERE key = $1`, [k])).n).toBe(0);
+    expect((await one<{ r: number }>(`SELECT remaining r FROM public.menu_item_stock WHERE menu_item_id = $1`, [BURGER])).r).toBe(1);
+    expect((await events('order.placed'))).toHaveLength(0);
+    // The till takes the sold-out dish off the round and sends it again under the same key: it goes through.
+    const ok = await as<{ total_minor: number; replayed?: boolean }>(null,
+      `SELECT public.connector_post_order($1, 'table:7', $2::jsonb, $3) AS r`,
+      [token, JSON.stringify([{ menu_item_id: BURGER, quantity: 1 }, { menu_item_id: COLA, quantity: 1 }]), k]);
+    expect(ok.total_minor).toBe(2200);
+    expect((await one<{ r: number }>(`SELECT remaining r FROM public.menu_item_stock WHERE menu_item_id = $1`, [BURGER])).r).toBe(0);
+  });
+});

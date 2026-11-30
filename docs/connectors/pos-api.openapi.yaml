@@ -225,8 +225,9 @@ components:
     Error:
       description: |
         400 bad JSON or no Idempotency-Key; 401 token; 403 the restaurant switched the API off;
-        404 unknown check or item; 409 idempotency_conflict or in_progress; 422 invalid input;
-        500 retry with the same key.
+        404 unknown check or item; 409 idempotency_conflict, in_progress, or unavailable (a dish is
+        sold out: the round is refused whole, do not resend it, take item_ids off it); 422 invalid
+        input; 500 retry with the same key.
       content:
         application/json:
           schema:
@@ -240,8 +241,13 @@ components:
                   code:
                     type: string
                     enum: [unauthorized, disabled, forbidden, not_found, invalid, conflict, idempotency_conflict, in_progress,
-                           idempotency_key_required, bad_json, method_not_allowed, server_error]
+                           unavailable, idempotency_key_required, bad_json, method_not_allowed, server_error]
                   message: { type: string }
+                  item_ids:
+                    type: array
+                    description: For unavailable - the sold-out dishes to take off the round.
+                    items: { type: string, format: uuid }
+                  retryable: { type: boolean, const: false }
   schemas:
     OrderLineInput:
       type: object
