@@ -106,9 +106,9 @@ export const en: SiteCopy = {
       eyebrow: 'Everything it does',
       h2: 'Six parts of one system',
       intro:
-        'Everything below is in the product today. Where something needs a purchase or a setup step on your side, it says so.',
+        'Everything below is in the product today. Where something needs a purchase or a setup step on your side, it says so. Items marked new are built and in the demo, but not yet in daily use at a venue.',
       legendLive: 'Works out of the box',
-      legendSetup: 'Needs something from you',
+      legendSetup: 'New, or needs something from you',
       groups: [
         {
           title: 'For guests',
@@ -119,6 +119,8 @@ export const en: SiteCopy = {
             { text: 'Search the whole menu; sold-out dishes stay visible and labelled', route: 'digital-menu' },
             { text: 'Menu in Bosnian, English and Arabic (right to left)', route: 'languages' },
             { text: 'Order from the phone, with a note for the kitchen', route: 'ordering' },
+            { text: 'Options and extras on a dish: milk, size, “no onion”', route: 'digital-menu', note: 'new' },
+            { text: 'Join a stamp card after ordering; see or delete own data', route: 'loyalty', note: 'new' },
             { text: 'Follow the order: received, preparing, ready, served', route: 'ordering' },
             { text: 'Call the waiter, ask for the bill, split the bill', route: 'ordering' },
             { text: 'Book a table online and see the answer on a private page', route: 'reservations' },
@@ -133,6 +135,7 @@ export const en: SiteCopy = {
             { text: '“All day” count of every dish waiting, cooking and ready', route: 'kitchen' },
             { text: 'Mark dishes ready; undo a mis-tap within a time you set', route: 'kitchen' },
             { text: 'History and reprint; a clear Live / Offline signal', route: 'kitchen' },
+            { text: 'Sell out a dish until the end of service, or count portions', route: 'daily-menu', note: 'new' },
             { text: 'Tickets on an Epson or Star network printer', route: 'kitchen', note: 'printer bought separately' },
           ],
         },
@@ -142,6 +145,8 @@ export const en: SiteCopy = {
           items: [
             { text: 'Waiter’s phone: food to carry, tables calling, bills to bring', route: 'waiter' },
             { text: 'Record how each table paid: cash or card terminal', route: 'waiter' },
+            { text: 'Take orders on the phone; one bill and one shared cart per table', route: 'waiter-ordering', note: 'new' },
+            { text: 'Take payment at the table: whole, split, cash or terminal', route: 'waiter-ordering', note: 'new' },
             { text: 'Floor monitor: every table at a glance, act with name and PIN', route: 'waiter' },
             { text: 'Sections per shift, so alerts reach the right waiter', route: 'waiter' },
             { text: 'Alerts on a locked phone', route: 'waiter', note: 'set up per venue' },
@@ -156,6 +161,9 @@ export const en: SiteCopy = {
             { text: 'Dishes guests looked at but did not order', route: 'analytics' },
             { text: 'Suggestion results, measured against tables shown none', route: 'analytics' },
             { text: 'Menu editor in three languages; promotions and combos', route: 'digital-menu' },
+            { text: 'Menu times and a daily menu, published to your website', route: 'daily-menu', note: 'new' },
+            { text: 'Guest list, stamp card, discount codes and campaigns', route: 'loyalty', note: 'new' },
+            { text: 'Till: split, void and discount with a reason, shifts, X and Z', route: 'till-basics', note: 'new' },
             { text: 'Waiter performance, staff accounts and an audit log', route: 'analytics' },
             { text: 'Two or more venues under one owner login', route: 'analytics' },
           ],
@@ -178,6 +186,8 @@ export const en: SiteCopy = {
           items: [
             { text: 'Your fiscal printer stays; staff mark each order once it is rung up', route: 'till' },
             { text: 'Card terminal payments recorded per table for reconciliation', route: 'till' },
+            { text: 'Open till API and a venue agent for tills on a PC', route: 'connections', note: 'new' },
+            { text: 'Fiscal connections for Croatia, Serbia and Republika Srpska', route: 'connections', note: 'test mode only' },
             { text: 'Epson Server Direct Print and Star CloudPRNT ticket printers', route: 'kitchen', note: 'printer bought separately' },
             { text: '“Tell the guest” by WhatsApp, Viber or text, from your own phone', route: 'reservations' },
             { text: 'Automatic WhatsApp messages about reservations', route: 'reservations', note: 'needs a WhatsApp Business account' },
@@ -200,11 +210,11 @@ export const en: SiteCopy = {
     till: {
       eyebrow: 'Works with what you have',
       h2: 'Your till and fiscal printer stay. tirumi works beside them.',
-      text: 'tirumi is not a till and not a fiscal device. Orders go to your kitchen, bar and waiters; the sale is still rung up on your own certified fiscal device, as today.',
+      text: 'tirumi is not a fiscal device. Orders go to your kitchen, bar and waiters; the sale is still rung up on your own certified fiscal device, as today.',
       points: [
         'tirumi does not issue fiscal receipts.',
         'Staff mark each order once it is rung up on your fiscal device, and the daily report shows the ones still missing.',
-        'There is no direct link to tills (POS) yet, so tirumi’s reports cover orders placed through tirumi.',
+        'An open till API is new and not yet connected at any venue, so tirumi’s reports cover orders placed through tirumi.',
       ],
       link: 'How tirumi works with your till and fiscal printer',
     },
@@ -247,7 +257,7 @@ export const en: SiteCopy = {
         },
         {
           q: 'Does it connect to my till?',
-          a: 'Not yet. Orders reach the kitchen, the bar and the waiters, and staff ring them into the till as usual. That is why tirumi’s reports cover orders placed through tirumi, not sales rung only into the till.',
+          a: 'Not yet at any venue. An open till API and a venue agent are new: built, and tried in test mode. Until a till is connected, staff ring orders into the till as usual, and tirumi’s reports cover orders placed through tirumi.',
         },
         {
           q: 'Can guests pay by card on their phone?',
@@ -263,7 +273,11 @@ export const en: SiteCopy = {
         },
         {
           q: 'What does it not do yet?',
-          a: 'No delivery or take-away ordering, no loyalty points or discount codes, and no options or extras on a dish (combos and sale prices do exist). The ready time a guest sees is an estimate, not a promise.',
+          a: 'No delivery or take-away ordering and no card payment on the guest’s phone. Dish options, waiter ordering, the stamp card, the daily menu, till basics and fiscal connections are new: built and in the demo, not yet in daily use at a venue. Campaign messages send nothing until you connect WhatsApp or e-mail and a lawyer has reviewed the consent texts.',
+        },
+        {
+          q: 'Is tirumi a till now?',
+          a: 'It has till basics (new): a check per table, split bills, voids and discounts with a reason, shifts, the cash drawer and X and Z reports. It is not a fiscal device: in BiH every sale still goes through your certified fiscal device, and tirumi’s Z report is a daily report, not a fiscal one.',
         },
         {
           q: 'How much does it cost?',
@@ -311,6 +325,11 @@ export const en: SiteCopy = {
             text: 'Your sections rotate with photos and prices, and a QR code to open the full menu.',
             shot: { screen: 'tv-02-board', alt: 'A TV menu board showing a brunch section: four dishes with prices and a QR code.', caption: 'The TV menu board' },
           },
+          {
+            title: 'Options and extras (new)',
+            text: 'Milk, size and extras with their surcharges. A required choice must be made before the dish goes in the order, and the kitchen ticket shows what was chosen.',
+            shot: { screen: 'guest-17-options', alt: 'A flat white on a phone: allergens, a required choice of milk with oat milk at 0.50 KM extra, and Add to order.', caption: 'Choosing the milk' },
+          },
         ],
       },
       pointsTitle: 'What the menu does',
@@ -333,7 +352,7 @@ export const en: SiteCopy = {
       },
       limitsTitle: 'Good to know',
       limits: [
-        'Dishes have no options or extras yet (no “add cheese”); combos and sale prices do exist.',
+        'Options and extras on a dish (milk, size, “no onion”) are new: built and in the demo, not yet in daily use at a venue.',
         'With a single QR code for the whole venue, the guest types the table number; codes per table avoid that.',
         'Prices on the TV board are shown as plain numbers, without the currency.',
       ],
@@ -341,11 +360,12 @@ export const en: SiteCopy = {
       faq: [
         { q: 'Does the guest need an app or an account?', a: 'No. The menu opens in the phone’s browser from the QR code, and the only question is the guest’s name.' },
         { q: 'Can I show allergens?', a: 'Yes. Every dish can list its allergens, and they also appear on the kitchen tickets.' },
-        { q: 'How do I mark a dish as sold out?', a: 'One tap in the menu editor. The dish stays on the menu, labelled sold out, so guests are not surprised.' },
+        { q: 'How do I mark a dish as sold out?', a: 'One tap in the menu editor. The dish stays on the menu, labelled sold out, so guests are not surprised. New: the kitchen can sell a dish out until the end of service, or count its portions.' },
+        { q: 'Can guests choose oat milk or leave out the onion?', a: 'Yes, with dish options (new): required and optional choices, each with its own surcharge, shown on the kitchen ticket.' },
         { q: 'Can I run a lunch deal or a happy hour?', a: 'Yes. Set a sale price with a start and end time; the menu shows the old and the new price while it runs.' },
         { q: 'Do I need a printer for the QR codes?', a: 'Any printer will do. tirumi makes a printable sheet with one code per table, or one code for the door.' },
       ],
-      related: ['languages', 'ordering', 'website'],
+      related: ['languages', 'ordering', 'daily-menu'],
     },
 
     languages: {
@@ -455,17 +475,19 @@ export const en: SiteCopy = {
         'Online card payment on the guest’s phone is not switched on; guests pay at the table in cash or on your terminal.',
         'The ready time the guest sees is an estimate; tirumi does not yet model real kitchen times, so it is not a promise.',
         'No delivery or take-away ordering: tirumi is for guests at your tables.',
+        'Dish options, the table’s shared cart and “another round” are new: built and in the demo, not yet in daily use at a venue.',
         'A phone left idle for three hours can no longer order to that table, so an old link cannot reach someone else’s table.',
       ],
       faqTitle: 'Questions about ordering',
       faq: [
-        { q: 'Do waiters still take orders?', a: 'Yes, whenever guests prefer. tirumi adds a second way to order; it does not remove the waiter.' },
+        { q: 'Do waiters still take orders?', a: 'Yes, whenever guests prefer. New: waiters can take orders on their own phone, onto the same bill as the guests’ orders.' },
+        { q: 'Can friends at one table order together?', a: 'Yes (new). Everyone adds dishes on their own phone into the table’s shared cart, and it goes to the kitchen once.' },
         { q: 'Can a guest pay by card on the phone?', a: 'Not today. Guests ask for the bill from the phone and pay at the table in cash or on your card terminal.' },
         { q: 'What if a guest orders by mistake?', a: 'A removed dish can be undone in the cart, and staff can cancel an order with a recorded reason.' },
         { q: 'Can I pause ordering when the kitchen is full?', a: 'Yes. Turn ordering off and the menu stays visible with a short explanation. You can also tell the system the kitchen is running late.' },
         { q: 'Can guests at one table split the bill?', a: 'Yes. They can divide the tab between them from the phone.' },
       ],
-      related: ['kitchen', 'waiter', 'digital-menu'],
+      related: ['waiter-ordering', 'kitchen', 'digital-menu'],
     },
 
     kitchen: {
@@ -488,9 +510,9 @@ export const en: SiteCopy = {
         kind: 'anatomy',
         h2: 'What one ticket tells the cook',
         intro: 'Everything needed to cook and plate, without walking to the pass to ask.',
-        shot: { screen: 'kitchen-01-ticket', alt: 'One kitchen ticket for table 11: garden section, order 052, a red late marker of 17 minutes, dishes with allergen warnings and Ready buttons.', caption: 'One ticket on the kitchen display' },
+        shot: { screen: 'kitchen-01-ticket', alt: 'One kitchen ticket for table 11: garden section, order 011, a red late marker of 17 minutes, dishes with allergen warnings and Ready buttons.', caption: 'One ticket on the kitchen display' },
         notes: [
-          { title: 'Table, section and order', text: 'Table 11 in the garden, order #052, and the waiter it belongs to.' },
+          { title: 'Table, section and order', text: 'Table 11 in the garden, order #011, and the waiter it belongs to.' },
           { title: 'Time, red when late', text: 'How long the order has been cooking. Late tickets turn red.' },
           { title: 'Allergens on every line', text: 'Each dish carries its allergens, so nobody has to remember them.' },
           { title: 'One tap per dish', text: 'Mark dishes ready one by one, or the whole ticket at once.' },
@@ -520,6 +542,7 @@ export const en: SiteCopy = {
         'Printed tickets need a network printer (Epson Server Direct Print or Star CloudPRNT, 80 or 58 mm), bought separately; we priced suitable models at about 500 to 700 KM each in October 2026.',
         'Without a network printer, a tablet with a Bluetooth or USB printer can print, but it must stay on with the kitchen screen open.',
         'Each ticket is claimed before printing so it never prints twice, but a printer that is off or out of paper still fails; the screen stays the source of truth.',
+        'New, in the demo and not yet in daily use at a venue: dish options under each line, and selling a dish out from the kitchen screen.',
       ],
       faqTitle: 'Questions about the kitchen display',
       faq: [
@@ -528,8 +551,9 @@ export const en: SiteCopy = {
         { q: 'Does the bar get its own screen?', a: 'Yes. Each station sees only its own items, and a combo is split between kitchen and bar.' },
         { q: 'What happens if the internet drops?', a: 'The screen says it is reconnecting or offline, so staff know to check; it keeps trying every 15 seconds.' },
         { q: 'Are allergens on the tickets?', a: 'Yes. Allergens and the guest’s note are on every ticket.' },
+        { q: 'Can the kitchen mark a dish sold out?', a: 'Yes (new). From the kitchen screen, until the end of service, the day or tomorrow, or by counting portions.' },
       ],
-      related: ['waiter', 'ordering', 'till'],
+      related: ['waiter', 'ordering', 'daily-menu'],
     },
 
     waiter: {
@@ -574,6 +598,7 @@ export const en: SiteCopy = {
         'Alerts on a locked phone are set up per venue, and each waiter must allow notifications on their phone.',
         'Sections are set per shift; if nobody is assigned, tables show “No waiter yet”.',
         'The card terminal is not connected; the waiter records the method, and the day report matches it.',
+        'Taking orders and payment on the waiter’s phone is new: built and in the demo, not yet in daily use at a venue.',
       ],
       faqTitle: 'Questions about the waiter app',
       faq: [
@@ -581,8 +606,9 @@ export const en: SiteCopy = {
         { q: 'Will a waiter get alerts with the phone locked?', a: 'It can, but it takes setting up for your venue, and each waiter has to allow notifications on their phone. We do that with you during setup.' },
         { q: 'Can two waiters share a section?', a: 'Yes. The manager assigns waiters to sections for each shift.' },
         { q: 'How do waiters sign in?', a: 'With a username and password from a login card the owner creates; the floor monitor uses each waiter’s name and PIN.' },
+        { q: 'Can waiters take orders on the phone?', a: 'Yes (new). They order from the table’s page on their phone, and it lands on the same bill as the guests’ orders.' },
       ],
-      related: ['kitchen', 'ordering', 'analytics'],
+      related: ['waiter-ordering', 'kitchen', 'ordering'],
     },
 
     analytics: {
@@ -629,19 +655,19 @@ export const en: SiteCopy = {
       ],
       limitsTitle: 'Good to know',
       limits: [
-        'tirumi is not connected to your till, so every figure covers orders placed through tirumi, not sales rung only into the till.',
+        'No till is connected to tirumi at a venue yet (the till API is new), so every figure covers orders placed through tirumi, not sales rung only into the till.',
         'Margins and the star / puzzle / dog view are estimates until you enter a food cost for each dish.',
         'The prep forecast needs several weeks of sales before it is useful.',
         '“What the app earned” is an upper bound unless you switch on the comparison group (holdout); with fewer than 100 orders per side it says the result is not reliable.',
       ],
       faqTitle: 'Questions about analytics',
       faq: [
-        { q: 'Does it include sales from my till?', a: 'No. tirumi is not connected to tills yet, so its reports cover orders placed through tirumi.' },
+        { q: 'Does it include sales from my till?', a: 'Not yet. No till is connected at a venue, so the reports cover orders placed through tirumi. The open till API is new.' },
         { q: 'Can I see two venues together?', a: 'Yes. One owner login sees all venues side by side; each venue’s staff see only their own.' },
         { q: 'Can I close the day in tirumi?', a: 'Yes. The daily report matches what staff recorded against the cash drawer and the terminal batch.' },
         { q: 'Who can change things, and is it recorded?', a: 'The owner appoints managers, and every cancel, refund note, reprint and change is written to an audit log that cannot be edited.' },
       ],
-      related: ['waiter', 'till', 'digital-menu'],
+      related: ['waiter', 'till-basics', 'loyalty'],
     },
 
     reservations: {
@@ -766,7 +792,7 @@ export const en: SiteCopy = {
       cardLine: 'Beside your till, honestly explained',
       eyebrow: 'Till and fiscal printer',
       h1: 'Your till and fiscal printer stay. tirumi works beside them.',
-      lede: 'tirumi takes orders and sends them to your kitchen, bar and waiters. It is not a till and not a fiscal device: every sale still goes through your own certified fiscal device, as the law requires.',
+      lede: 'tirumi takes orders and sends them to your kitchen, bar and waiters. It is not a fiscal device: every sale still goes through your own certified fiscal device, as the law requires. Its new till basics record payments and close the day, but issue no fiscal receipts.',
       shot: {
         screen: 'admin-11-cash',
         alt: 'Two orders in the orders list. Each shows the table, what it owes, cash or terminal, and a Mark fiscalized button for staff.',
@@ -784,7 +810,7 @@ export const en: SiteCopy = {
           { who: 'yours', title: 'The sale is rung up', text: 'Staff ring it into your till; your fiscal device prints the receipt.' },
           { who: 'tirumi', title: 'Marked as rung up', text: 'Staff mark the order; the daily report shows what is still missing.' },
         ],
-        planned: 'Planned, not built: sending paid orders to your fiscal printer automatically.',
+        planned: 'New, test mode only: an open till API and fiscal connections. In the Federation of BiH the receipt always comes from your certified device.',
         shot: { screen: 'admin-03-flag', alt: 'Daily report with a warning: 12 orders not yet marked fiscalized, ring them into the POS, then mark them under Orders.', caption: 'The daily report flags orders not yet marked' },
       },
       pointsTitle: 'What tirumi does today',
@@ -798,7 +824,7 @@ export const en: SiteCopy = {
         {
           h2: 'What we are working on',
           paras: [
-            'Planned, not built: sending paid orders straight to an existing certified fiscal printer and writing the receipt number back, starting with printers whose makers publish integration drivers. Under the new FBiH law we plan to connect to an approved fiscal system, not to become one.',
+            'New, and tried only in test mode: an open API that any till maker can connect to, and connections that hand a sale to a venue’s own fiscal system in Croatia, Serbia and Republika Srpska. In the Federation of BiH an automatic link to a certified fiscal printer stays locked until the tax administration gives a written opinion. Under the new FBiH law we plan to connect to an approved fiscal system, not to become one.',
             'We will say so on this page when it works at a real venue, and not before.',
           ],
         },
@@ -814,7 +840,7 @@ export const en: SiteCopy = {
       limitsTitle: 'Good to know',
       limits: [
         'tirumi is not a fiscal device and issues no fiscal receipts.',
-        'There is no till (POS) integration today; staff ring sales into the till as usual.',
+        'No till (POS) is connected at a venue yet: the open till API and the fiscal connections are new and tried only in test mode. Staff ring sales into the till as usual.',
         'The card terminal is not connected; payments on it are recorded by hand.',
         'Refunds in tirumi are records only; the refund itself happens on your terminal or till.',
       ],
@@ -822,10 +848,330 @@ export const en: SiteCopy = {
       faq: [
         { q: 'Does tirumi issue fiscal receipts?', a: 'No. Your certified fiscal device issues them. tirumi only stores the receipt number that staff record.' },
         { q: 'Do I have to change my till?', a: 'No. tirumi works beside the till and fiscal device you already have.' },
-        { q: 'Will orders appear in my till automatically?', a: 'Not today. A direct link to fiscal printers is planned; until then staff ring sales into the till as usual.' },
+        { q: 'Will orders appear in my till automatically?', a: 'Not yet at any venue. An open till API is built (new, tried in test mode); a till appears once its maker connects it. Until then staff ring sales into the till as usual.' },
         { q: 'Does the new fiscal law affect tirumi?', a: 'The new FBiH law regulates software that issues receipts, and tirumi does not issue receipts. The law may also require your venue to register systems that talk to its fiscal software; the details are still being set by bylaws. Ask your accountant about your venue.' },
       ],
-      related: ['analytics', 'waiter', 'kitchen'],
+      related: ['till-basics', 'connections', 'analytics'],
+    },
+
+    'waiter-ordering': {
+      meta: {
+        title: 'Waiter ordering on the phone, one bill per table | tirumi',
+        description:
+          'Waiters take orders on their phone into the same bill as the guests’ own orders. One shared cart per table and another round in one tap. New, in the demo.',
+      },
+      name: 'Waiter ordering and the table’s bill',
+      cardLine: 'Orders from the waiter’s phone, one bill per table',
+      eyebrow: 'New · Waiter ordering',
+      h1: 'The waiter’s phone takes the order. The table keeps one bill.',
+      lede: 'Waiters take orders on their own phone, with the same menu, options and kitchen tickets as guests. Whatever a table orders, from any phone, lands on one bill. New: built and in the demo, not yet in daily use at a venue.',
+      shot: {
+        screen: 'waiter-04-order-pad',
+        alt: 'The waiter’s order pad on a phone: quick keys for the most-ordered dishes, menu categories, the guests’ cart waiting and the round about to be sent.',
+        caption: 'The waiter’s order pad at table 13',
+      },
+      feature: {
+        kind: 'steps',
+        h2: 'One table, from the first round to payment',
+        intro: 'Guests and the waiter add to the same table, and the kitchen gets each round once.',
+        steps: [
+          {
+            title: 'The waiter takes the order',
+            text: 'Quick keys for the dishes the venue sells most, the whole menu and options on each line. One tap sends the round.',
+            shot: { screen: 'waiter-04-order-pad', alt: 'The order pad with quick keys and the round about to be sent.', caption: 'The order pad' },
+          },
+          {
+            title: 'One bill for the table',
+            text: 'Every round on one check, whoever placed it. The guests’ shared cart waits on the same screen until someone sends it.',
+            shot: { screen: 'waiter-03-table-check', alt: 'Table 13 on the waiter’s phone: 84.50 KM to pay, the guests’ cart with four dishes, and the rounds already ordered.', caption: 'Table 13’s bill' },
+          },
+          {
+            title: 'Payment at the table',
+            text: 'The whole bill, by item, by guest, equally or an amount, in cash or on your card terminal.',
+            shot: { screen: 'waiter-05-pay', alt: 'Taking payment for table 13 on the waiter’s phone: everything, by item, by guest, split equally or an amount; cash, card or other.', caption: 'Taking payment' },
+          },
+        ],
+      },
+      pointsTitle: 'What changes on the floor',
+      points: [
+        { title: 'Order pad on the phone', text: 'Quick keys for the most-ordered dishes, search and categories, options on each line and a note for the kitchen.' },
+        { title: 'One bill per table', text: 'Guest orders and waiter orders land on the same check, so the table pays once.' },
+        { title: 'The table’s shared cart', text: 'Friends add dishes on their own phones into one cart, each line with their name, and it reaches the kitchen once.' },
+        { title: 'Another round', text: 'One tap puts the last round’s drinks back in the cart to check and send. Anything sold out is named, not dropped quietly.' },
+        { title: 'Payment at the table', text: 'Take the whole bill or split it by item, by guest, equally or by amount, in cash or on the card terminal.' },
+      ],
+      limitsTitle: 'Good to know',
+      limits: [
+        'New: built, tested and in the demo, but not yet in daily use at a venue.',
+        'Card payment on the guest’s phone stays off. Guests pay the waiter in cash or on your card terminal, which tirumi records but is not connected to.',
+        'In BiH every sale still goes through your certified fiscal device; staff type its receipt number with the payment.',
+        'A dish that has sold out is refused when the round is sent, and the waiter sees which one.',
+      ],
+      faqTitle: 'Questions about waiter ordering',
+      faq: [
+        { q: 'Can guests still order by themselves?', a: 'Yes. Guests and waiters add to the same table, and everything lands on one bill.' },
+        { q: 'What is the shared cart?', a: 'Everyone at the table adds dishes on their own phone into one cart. Each line shows who added it, and the whole cart goes to the kitchen once, sent by a guest or by the waiter.' },
+        { q: 'Can the waiter repeat the last round?', a: 'Yes. “Another round” puts the last round’s drinks back in the cart to check and send; a sold-out drink is named.' },
+        { q: 'Is it in use at a venue?', a: 'Not yet. It is built, tested and in the demo. We will say so here when it runs at a real venue.' },
+      ],
+      related: ['waiter', 'ordering', 'till-basics'],
+    },
+
+    loyalty: {
+      meta: {
+        title: 'Stamp card, guest list and messages for cafés | tirumi',
+        description:
+          'Guests join a stamp card after they order, with a separate opt-in for offers. Rewards, discount codes, campaigns and a page where guests see their own data.',
+      },
+      name: 'Guest loyalty and messages',
+      cardLine: 'Stamp card, discount codes, the guest’s own data page',
+      eyebrow: 'New · Guest loyalty',
+      h1: 'A stamp card guests join after they order, never before',
+      lede: 'Once the order is sent, a guest can join your stamp card with a mobile number. Offers are a separate choice for each channel, unticked. You see who comes back; the guest can see, correct or delete what you keep. New: built and in the demo, not yet in daily use at a venue.',
+      shot: {
+        screen: 'guest-18-stamps-join',
+        alt: 'After ordering, on a phone: collect stamps with a mobile number, and two unticked boxes for offers on WhatsApp and by e-mail.',
+        caption: 'Joining the stamp card after the order',
+      },
+      feature: {
+        kind: 'steps',
+        h2: 'Join, confirm, collect',
+        intro: 'Ordering works the same whether a guest joins or not.',
+        steps: [
+          {
+            title: 'Join after ordering',
+            text: 'A mobile number, and one unticked box for each channel of offers. Joining the card signs nobody up for offers.',
+            shot: { screen: 'guest-18-stamps-join', alt: 'The stamp card offer under a sent order, with a phone number field and unticked boxes.', caption: 'Join' },
+          },
+          {
+            title: 'Confirm the number',
+            text: 'The guest sends a short code to your WhatsApp Business number, which proves the number is theirs. Stamps start then.',
+            shot: { screen: 'guest-19-stamps-joined', alt: 'Order sent, and a code the guest sends on WhatsApp to confirm the number.', caption: 'Confirm' },
+          },
+          {
+            title: 'Their own page',
+            text: 'Stamps, rewards and codes, what they agreed to, and buttons to correct, download or delete their data.',
+            shot: { screen: 'guest-20-guest-page', alt: 'The guest’s own page: the stamp card, the messages they agreed to with switches, and their details.', caption: 'The guest’s page' },
+          },
+        ],
+      },
+      pointsTitle: 'What it does',
+      points: [
+        { title: 'Stamp card', text: 'Stamps on paid visits above a minimum you set, a reward you choose (a dish or an amount off) and a daily limit per phone.' },
+        { title: 'Discount codes', text: 'Percent or amount off, with dates, a use limit and a minimum order. Staff apply them to the table’s bill.' },
+        { title: 'Campaigns to those who agreed', text: 'Welcome, win-back and one-off messages to members who ticked that channel, with a held-out group so you can see the effect.' },
+        { title: 'One review request for everyone', text: 'Every guest who rates the visit sees the same review link, whatever the rating. A low rating alerts you, so you can follow up.' },
+        { title: 'The guest’s own data page', text: 'Guests see what you keep, correct it, download it, withdraw a consent or delete everything.' },
+        { title: 'Masked in the admin', text: 'Phone numbers are masked in lists, and every export and deletion is written to the audit log.' },
+      ],
+      second: {
+        h2: 'Your guests, in one place',
+        text: 'Members, how often they come back, rewards redeemed, codes used, messages sent and data requests waiting for an answer.',
+        shot: {
+          screen: 'admin-23-guests',
+          alt: 'The Guests overview: members, checks with a member, visits per member, rewards, codes used, messages, held-out guests and data requests.',
+          caption: 'The Guests overview',
+        },
+      },
+      limitsTitle: 'Good to know',
+      limits: [
+        'New: built and in the demo, not yet in daily use at a venue.',
+        'Campaigns and offers send nothing until you connect a WhatsApp Business number or an e-mail sender and a lawyer has reviewed the consent texts, which are drafts today.',
+        'Guests confirm their number on WhatsApp, so the stamp card needs your WhatsApp Business number connected.',
+        'Your venue is responsible for its guests’ data and tirumi processes it for you; the agreement for that is a draft until a lawyer has reviewed it.',
+      ],
+      faqTitle: 'Questions about guest loyalty',
+      faq: [
+        { q: 'Do guests have to join to order?', a: 'No. Ordering works the same either way, and the card is offered only after an order is sent.' },
+        { q: 'Does joining sign the guest up for offers?', a: 'No. Each channel of offers is its own unticked box, and withdrawing is as easy as agreeing.' },
+        { q: 'Can I send a campaign today?', a: 'Not yet. Messages send nothing until you connect WhatsApp or e-mail and a lawyer has reviewed the consent texts.' },
+        { q: 'Do you hide bad reviews?', a: 'No. Every guest who rates a visit sees the same review link. A low rating also alerts you privately, so you can follow up.' },
+      ],
+      related: ['ordering', 'analytics', 'till-basics'],
+    },
+
+    'daily-menu': {
+      meta: {
+        title: 'Daily menu, menu times and sold-out dishes | tirumi',
+        description:
+          'Breakfast, lunch and dinner by the clock, a daily menu on your guest menu and website, and dishes sold out from the kitchen or counted by portion.',
+      },
+      name: 'Daily menu and sold-out',
+      cardLine: 'Menu times, a daily menu, portions counted',
+      eyebrow: 'New · Daily menu and sold-out',
+      h1: 'The right menu at the right hour, and nothing you cannot serve',
+      lede: 'Set breakfast, lunch and dinner times, publish today’s daily menu in a minute, and sell out a dish from the kitchen or count its portions. New: built and in the demo, not yet in daily use at a venue.',
+      shot: {
+        screen: 'admin-29-daily-menu',
+        alt: 'The daily menu editor: today’s date, published at 08:23, and the title in English and Bosnian.',
+        caption: 'The daily menu editor',
+      },
+      feature: {
+        kind: 'gallery',
+        h2: 'Three ways the menu follows the day',
+        intro: 'Each one changes what guests can order, on their phones and on your website.',
+        items: [
+          {
+            title: 'Menu times',
+            text: 'Breakfast, lunch and dinner each sell on the days and hours you set, by the restaurant’s clock.',
+            shot: { screen: 'admin-28-times-panel', alt: 'Menu times: breakfast on now until 11:30, lunch 11:30 to 16:00, dinner 16:00 to 23:00, each with a switch.', caption: 'Menu times' },
+          },
+          {
+            title: 'Sold out from the kitchen',
+            text: 'One tap stops orders for a dish until the end of service, the end of the day or tomorrow, or until you switch it back.',
+            shot: { screen: 'kitchen-05-sold-out-panel', alt: 'The kitchen’s sold-out sheet: dishes by category, each with an 86 button, and one counted dish with 19 left.', caption: 'The kitchen’s sold-out sheet' },
+          },
+          {
+            title: 'Counted portions',
+            text: 'Set how many portions you have. Each order takes one off, and at zero the dish sells out by itself.',
+            shot: { screen: 'admin-30-stock-panel', alt: 'Stock list: mezze breakfast with 19 left, burger combo low with 3 left, chocolate lava cake sold out, raspberry mojito sold out until switched back.', caption: 'Counted and sold-out dishes' },
+          },
+        ],
+      },
+      pointsTitle: 'What it does',
+      points: [
+        { title: 'Menu times', text: 'Each dish can belong to breakfast, lunch or dinner. A dish with no menu time sells whenever you are open.' },
+        { title: 'Daily menu', text: 'Pick today’s dishes and publish them: they show at the top of the guest menu and on your website, all day.' },
+        { title: 'Sold out until…', text: 'From the kitchen screen or the waiter’s phone: until the end of service, the day, tomorrow, or until you switch it back.' },
+        { title: 'Portion counting', text: 'Each order takes a portion off; at zero the dish sells out. The count can reset every day or every service.' },
+        { title: 'Portions come back', text: 'If an order is cancelled before the kitchen starts it, its portions go back on the count.' },
+      ],
+      limitsTitle: 'Good to know',
+      limits: [
+        'New: built and in the demo, not yet in daily use at a venue.',
+        'A special price for the daily menu is not charged yet; dishes on it sell at their normal menu price.',
+        'Portion counting is switched on for a venue by us; there is no switch for it in the admin yet.',
+        'A dish sold out mid-service reaches guests’ open menus within about 30 seconds. An order sent in that moment is refused, and the guest sees which dish.',
+      ],
+      faqTitle: 'Questions about the daily menu',
+      faq: [
+        { q: 'Can I have a separate breakfast and lunch menu?', a: 'Yes. Set menu times and the dishes each one sells; outside its time a dish cannot be ordered.' },
+        { q: 'Where does the daily menu appear?', a: 'At the top of the guest menu, and on your website once you publish it.' },
+        { q: 'Who can mark a dish sold out?', a: 'The kitchen from its screen, waiters from their phone, and managers in the admin.' },
+        { q: 'What happens when a counted dish runs out?', a: 'At zero it sells out by itself. An order that would take more is refused, and the guest sees which dish.' },
+      ],
+      related: ['digital-menu', 'kitchen', 'website'],
+    },
+
+    'till-basics': {
+      meta: {
+        title: 'Till basics: split bills, shifts, X and Z reports | tirumi',
+        description:
+          'A check per table, split bills, voids and discounts with a reason, refunds, shifts and the cash drawer, X and Z reports and an export. Not a fiscal device.',
+      },
+      name: 'Till basics',
+      cardLine: 'Split bills, shifts, X and Z reports',
+      eyebrow: 'New · Till basics',
+      h1: 'Take payment, close the shift, count the drawer',
+      lede: 'Every table has one check. Take payment whole or split, void or discount with a reason, close the shift against the cash you counted, and close the day with a numbered report. tirumi is not a fiscal device: the fiscal receipt still comes from your certified device. New: built and in the demo, not yet in daily use at a venue.',
+      shot: {
+        screen: 'till-01-check',
+        alt: 'The till: open tables on the left with what each owes, and table 1’s check with every line and 29.00 KM to pay.',
+        caption: 'The till: open tables and one check',
+      },
+      feature: {
+        kind: 'gallery',
+        h2: 'From the first payment to the drawer count',
+        intro: 'Every step records who did it and why, and nothing is quietly corrected.',
+        items: [
+          {
+            title: 'Pay the check',
+            text: 'The whole check, by item, by guest, equally or an amount. Cash with the change worked out, the card terminal, or several payments.',
+            shot: { screen: 'till-02-pay-panel', alt: 'Paying table 1’s 29.00 KM: everything, by item, by guest, split equally or an amount; cash, card or other; the amount received.', caption: 'Paying a check' },
+          },
+          {
+            title: 'X report during the shift',
+            text: 'Sales, discounts, voids, VAT and the cash the drawer should hold, without closing anything.',
+            shot: { screen: 'till-04-x-panel', alt: 'X report: 15 orders for 546.00 KM, no discounts or voids, VAT 17% 79.33 KM, cash 63.00 KM, float 100.00 KM, 163.00 KM expected in the drawer.', caption: 'The X report' },
+          },
+          {
+            title: 'Close the shift',
+            text: 'Count the drawer. A difference is reported, never corrected.',
+            shot: { screen: 'till-05-shift-panel', alt: 'Closing the shift: expected 163.00 KM, counted 163.00 KM, the drawer is right.', caption: 'Closing the shift' },
+          },
+        ],
+      },
+      pointsTitle: 'What the till does',
+      points: [
+        { title: 'One check per table', text: 'Guest orders and waiter orders on one bill, with every line and what has been paid.' },
+        { title: 'Split any way', text: 'By item, by guest, equally or by amount; each share is paid on its own.' },
+        { title: 'Void, discount, refund', text: 'Each needs a reason and the right permission, and goes into the audit log.' },
+        { title: 'Shifts and cash drawer', text: 'Open with a float, record cash in and out, and close against the cash you counted.' },
+        { title: 'X and Z reports', text: 'X during the shift. Z closes the day with a gap-free number and totals by payment method, VAT rate and waiter.' },
+        { title: 'Export for your accountant', text: 'Daily totals, or every line, as a CSV file.' },
+      ],
+      limitsTitle: 'Good to know',
+      limits: [
+        'New: built and in the demo, not yet in daily use at a venue.',
+        'Not a fiscal device. In the Federation of BiH every sale still goes through your certified fiscal device, staff type its receipt number with the payment, and tirumi’s Z report is a daily report, not a fiscal one.',
+        'Card payment on the guest’s phone stays off; the card terminal is recorded, not connected.',
+        'Card tips cannot be recorded in BiH until the tax administration has given its opinion; cash tips can.',
+        'There is no offline mode yet: the till needs an internet connection.',
+      ],
+      faqTitle: 'Questions about the till',
+      faq: [
+        { q: 'Does this replace my fiscal cash register?', a: 'No. In BiH the fiscal receipt still comes from your certified device. tirumi records the payment and the receipt number.' },
+        { q: 'Is the Z report a fiscal report?', a: 'No. It is tirumi’s numbered daily report. The fiscal daily report still comes from your fiscal device.' },
+        { q: 'Can a waiter void a line?', a: 'Only with the permission you give, and always with a reason that goes into the audit log.' },
+        { q: 'Can guests at one table pay separately?', a: 'Yes. Split by item, by guest, equally or by amount; each share is paid on its own.' },
+      ],
+      related: ['till', 'waiter-ordering', 'connections'],
+    },
+
+    connections: {
+      meta: {
+        title: 'Connections for tills and fiscal systems | tirumi',
+        description:
+          'An open API for tills, a venue agent for tills on a PC, and fiscal connections tried in test mode only. tirumi never issues fiscal receipts in FBiH.',
+      },
+      name: 'Connections for tills and fiscal systems',
+      cardLine: 'Open till API, fiscal connections in test mode',
+      eyebrow: 'New · Connections',
+      h1: 'An open door for your till, and for the fiscal system behind it',
+      lede: 'Any till maker can connect to tirumi once: orders, payments and day closes reach the till, and the till can send rounds and receipt numbers back. Fiscal connections are built and tried against test systems only. New: nothing is connected at a venue yet.',
+      shot: {
+        screen: 'admin-31-connections',
+        alt: 'Connections: an example cloud till with its webhook address, buttons to add a till or a venue agent, and fiscal receipts set to the certified fiscal device.',
+        caption: 'The Connections page in the admin',
+      },
+      feature: {
+        kind: 'flow',
+        h2: 'Who does what once a till is connected',
+        intro: 'tirumi takes the order. Your till and certified fiscal device handle the sale.',
+        laneTirumi: 'tirumi',
+        laneYours: 'Your till and fiscal device',
+        steps: [
+          { who: 'tirumi', title: 'The order is placed', text: 'By a guest or a waiter, on a phone.' },
+          { who: 'tirumi', title: 'It reaches your till', text: 'As a signed message, or through the venue agent on a PC.' },
+          { who: 'yours', title: 'The sale is fiscalized', text: 'Your till and certified device issue the receipt.' },
+          { who: 'yours', title: 'The number comes back', text: 'The till reports the receipt number; tirumi keeps it with the payment.' },
+        ],
+        planned: 'Fiscal connections for Croatia, Serbia and Republika Srpska are tried against test systems only. In the Federation of BiH tirumi never issues fiscal receipts.',
+        shot: { screen: 'admin-31-fiscal-panel', alt: 'Fiscal receipts, Federation of BiH: receipts come from your certified fiscal device, staff type its receipt number at payment, and tirumi does not issue fiscal receipts there.', caption: 'Fiscal settings for a venue in the Federation of BiH' },
+      },
+      pointsTitle: 'What is built',
+      points: [
+        { title: 'Open till API', text: 'Published and documented: open a check, read it, post a round to the kitchen, match menu items, report a receipt number.' },
+        { title: 'Signed messages', text: 'Orders, payments, voids and day closes go out signed, and are retried for about 14 hours if the till does not answer.' },
+        { title: 'Venue agent', text: 'A small program on a PC at the venue, for tills and fiscal devices that live there rather than in the cloud.' },
+        { title: 'Safe retries', text: 'Every write carries a key, so a repeated message never makes a second order or a second receipt.' },
+        { title: 'Fiscal adapters in test mode', text: 'Croatia (the tax administration’s test environment), Serbia (an approved cloud fiscal service’s sandbox) and Republika Srpska (a test environment).' },
+      ],
+      limitsTitle: 'Good to know',
+      limits: [
+        'New: built and tested, but not connected to any till or fiscal system at a venue.',
+        'Fiscal connections are test-mode only and switched off for every venue.',
+        'In the Federation of BiH tirumi never issues fiscal receipts: the receipt comes from your certified device, and staff type its number.',
+        'A till maker has to build its side of the connection; the API is open to any of them.',
+      ],
+      faqTitle: 'Questions about connections',
+      faq: [
+        { q: 'Which tills can connect?', a: 'Any till whose maker builds against the open API. None is connected at a venue yet.' },
+        { q: 'Will tirumi fiscalize my sales?', a: 'No. tirumi is not a fiscal device. In the Federation of BiH the receipt always comes from your certified device. For Croatia, Serbia and Republika Srpska, connections that hand a sale to the venue’s own fiscal system are tried only in test mode and are switched off.' },
+        { q: 'Does my till have to be in the cloud?', a: 'No. A till on a PC at the venue can talk to tirumi through the venue agent.' },
+        { q: 'How are connections kept safe?', a: 'Each till gets its own token, messages are signed, and secrets are kept in a vault, not in the settings.' },
+      ],
+      related: ['till', 'till-basics', 'analytics'],
     },
   },
 

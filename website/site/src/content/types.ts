@@ -33,7 +33,27 @@ export type ScreenId =
   | 'admin-04-tiles'
   | 'kitchen-01-ticket'
   | 'floor-02-crop'
-  | 'tv-02-board';
+  | 'tv-02-board'
+  // phase-1 features (screens-tirumi-v3, 2026-11-30)
+  | 'guest-17-options'
+  | 'guest-18-stamps-join'
+  | 'guest-19-stamps-joined'
+  | 'guest-20-guest-page'
+  | 'waiter-03-table-check'
+  | 'waiter-04-order-pad'
+  | 'waiter-05-pay'
+  | 'till-01-check'
+  | 'admin-23-guests'
+  | 'admin-29-daily-menu'
+  | 'admin-31-connections'
+  // crops of one panel
+  | 'till-02-pay-panel'
+  | 'till-04-x-panel'
+  | 'till-05-shift-panel'
+  | 'admin-28-times-panel'
+  | 'admin-30-stock-panel'
+  | 'kitchen-05-sold-out-panel'
+  | 'admin-31-fiscal-panel';
 
 export interface Meta {
   /** <title>, 30-62 characters, unique. The brand is appended by the layout only if it fits. */

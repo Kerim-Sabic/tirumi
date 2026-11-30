@@ -9,6 +9,7 @@ Purpose: the marketing site may list only what is below, with the status below.
 - **LIVE**: the code is on `main` and runs in production at a pilot café in Sarajevo, with no known blocker. Evidence of production use is an internal review of the pilot's live data on 2026-11-21 ("live review", not published) unless said otherwise.
 - **PARTIAL**: on `main`, but switched off, not connected, needs a purchase or setup the venue must do, or only part of it exists.
 - **BUILT**: finished on a branch or in a worktree, not on `main` / not in production.
+- **BUILT (in the demo)**: on `main`, tested and running in the offline demo (section 8), but not yet in daily use at any venue. The website calls these "new".
 - **PLANNED**: only in docs, no code.
 
 **Evidence** is a path in the app (the root of this repository) unless it starts with another root. `docs/` = the app's docs. "Audit" = `docs/master-product-audit.md` (2026-07-31 baseline, findings later marked fixed in its summary table).
@@ -144,14 +145,41 @@ Purpose: the marketing site may list only what is below, with the status below.
 
 ---
 
+## 8. New in phase 1 (2026-11-30)
+
+Added by WebFeatures (task t109) from the phase-1 architecture (`docs/architecture/phase1.md`), the team's notes on what was merged, and the demo captures in `demo-pitch/screens-tirumi-v3` (2026-11-30). All of it is on `main` (merged 2026-11-30, main `03a0605`), passed the full test bar there, and runs in the offline demo; **none of it is in daily use at a venue yet**. Status for all rows: **BUILT (in the demo)**. The website marks each as "new" and never presents it as proven at a venue.
+
+| # | Service | What it does for the venue | Status | Evidence | Best screenshot |
+|---|---|---|---|---|---|
+| N1 | Dish options and extras (modifiers) | Required and optional choices per dish (milk, size, extras, "no onion") with surcharges; required groups block "Add" until chosen; shown on the cart, the tab, the kitchen card and printed tickets. | BUILT (in the demo) | `src/features/modifiers/`; migrations `20261203*`; phase1.md §3A | guest-17-options.png |
+| N2 | Waiter ordering on the phone | Order pad with quick keys for the most-sold items, search, options per line; the round goes to the kitchen like a guest order. | BUILT (in the demo) | `src/features/waiter/`; `staff_place_order` (migration `20261204000100`) | waiter-04-order-pad.png |
+| N3 | One bill per table, shared cart, another round | Guest and waiter orders on one check; every phone at the table edits one shared cart that is sent once; "another round" re-adds the last round's drinks and names anything sold out. | BUILT (in the demo) | `guest_cart_*`, `another_round`; phase1.md §3B | waiter-03-table-check.png, guest-21-shared-cart.png |
+| N4 | Guest CRM: join after ordering, stamp card, rewards | A guest joins with a mobile number only after an order exists; the number is confirmed by a code sent to the venue's WhatsApp Business number; stamps on paid checks above a minimum, daily cap per phone, reward as a dish or an amount. | BUILT (in the demo) | `src/features/crm/`; migrations `20261205*`; phase1.md §3C | guest-18-stamps-join.png, guest-19-stamps-joined.png, admin-26-guests-loyalty.png |
+| N5 | Consent per channel and the guest's own data page | Offers are a separate unticked box per channel (WhatsApp, e-mail); the guest page shows stamps, rewards, codes and consents, and lets the guest correct, download, withdraw or delete. Consent texts are lawyer **drafts**. | BUILT (in the demo) | `crm_guest_page`, `guest_forget_me` (C's version); `/guest/me` | guest-20-guest-page.png |
+| N6 | Discount codes | Percent or amount off, dates, use limits, minimum order; applied to the check through the till's adjustment ledger. | BUILT (in the demo) | `crm_redeem_code` → `apply_adjustment` | admin-27-guests-codes.png |
+| N7 | Campaigns with a held-out group | Welcome, win-back, one-off messages to members who consented, with a holdout. **Sends nothing**: the sender (`crm-send`) is sandbox-only, no WhatsApp or e-mail channel is connected anywhere, and the consent texts await a lawyer. | BUILT (in the demo), sending OFF | `supabase/functions/crm-send` (sandbox only) | admin-25-guests-campaigns.png |
+| N8 | Review request for every rating | One neutral review link for every rating (never filtered by score); a low rating alerts the owner. | BUILT (in the demo) | `guest_submit_visit_rating` (C's version) | none |
+| N9 | Menu times (dayparts) | Breakfast, lunch, dinner by day and hour, by the venue's clock; a dish with no menu time sells whenever the venue is open. | BUILT (in the demo) | `src/features/menu-time/`; migration `20261206000100` | admin-28-menu-times.png |
+| N10 | Daily menu ("dnevni meni") | Today's dishes published to the top of the guest menu and the venue's website. The stored special price is **not charged** (dishes sell at their menu price). | BUILT (in the demo) | `admin_publish_daily_menu`, `public_get_daily_menu` | admin-29-daily-menu.png |
+| N11 | Sold out until… and portion counting | Kitchen, waiter or manager sells a dish out until end of service, day, tomorrow or manual; counted portions go down with each order and sell out at 0; unstarted cancelled lines give portions back. Counting cannot be switched on from the admin yet (we switch it per venue); a sold-out reaches open guest menus within about 30 s. | BUILT (in the demo) | `staff_set_item_availability`, `admin_set_stock`, order_items trigger | kitchen-05-sold-out.png, admin-30-stock.png |
+| N12 | Till basics: checks, payments, split | Till screen with open checks; pay whole, by item, by guest, equally or by amount; cash with change, card terminal (recorded), several payments. | BUILT (in the demo) | `src/features/till/`; migrations `20261207*`; phase1.md §3E | till-01-check.png, till-02-pay.png, till-03-split.png, waiter-05-pay.png |
+| N13 | Void, discount and refund with a reason | Each needs a permission and a reason and writes the audit log; refunds are recorded against the payment (money moves on the terminal or in cash). | BUILT (in the demo) | `void_order_line`, `apply_adjustment`, `record_refund` | till-01-check.png |
+| N14 | Shifts, cash drawer, X and Z reports, export | Shift with float, cash in/out, close against counted cash (difference reported, never corrected); X report during the shift; Z closes the day with a gap-free number and totals by payment method, VAT rate and waiter; CSV export. The Z is "tirumi's daily report", **not a fiscal report**. | BUILT (in the demo) | `open_shift`, `close_shift_v2`, `x_report`, `close_day`, `accounting_export` | till-04-x-report.png, till-05-shift-close.png, till-06-day-close.png |
+| N15 | Open till (POS) API and venue agent | Documented API (`docs/connectors/pos-api.md`, OpenAPI and AsyncAPI): signed webhooks with retries, check open/get, post a round, menu mapping, report the fiscal receipt number; a venue agent for tills on a PC. No till maker has connected yet. | BUILT (in the demo), test mode | `supabase/functions/connector-*`, `agent/` | admin-31-connections.png |
+| N16 | Fiscal adapters | Croatia (CIS test environment), Serbia (an approved cloud ESIR's sandbox), Republika Srpska (OFS test environment); FBiH Tring adapter is emulator-only. **All flags locked off for every venue; no pack or seed may switch them on.** In FBiH no code path issues a receipt. | BUILT, test mode only | `supabase/functions/_shared/fiscal/`, `src/contracts/fiscal.ts`; phase1.md §3F | admin-31-connections.png |
+
+Rows above that this section supersedes: G15 (split now also by item, by guest, equally or amount at the till), O12 (refunds now recorded per payment with a reason), I8 (Tring adapter exists, emulator only, locked), I10 (open POS API exists, not connected anywhere).
+
+---
+
 ## Limits a customer must be told
 
 Each is a fact in the product today, not a roadmap.
 
 1. **Not a fiscal device.** The app issues no fiscal receipts and must not be shown to an inspector as a fiscal system. Every sale still goes through the venue's certified fiscal device; the app only stores the receipt number. Evidence: `docs/fiscalization-workflow.md` ("Read this part first"); `docs/fiscalization-bih.md`.
-2. **No cash-register (POS) integration.** Orders do not flow into the till. At the pilot café, "sales rung only into the fiscal till are invisible", so every revenue, best-seller and waiter figure describes **QR orders only**. Evidence: internal note 2026-11-16 (finding 1); live review 2026-11-21.
+2. **No cash-register (POS) connected anywhere.** An open till API exists (N15) but no till maker has connected; orders do not flow into any till. At the pilot café, "sales rung only into the fiscal till are invisible", so every revenue, best-seller and waiter figure describes **QR orders only**. Evidence: internal note 2026-11-16 (finding 1); live review 2026-11-21.
 3. **Online card payment is not switched on at the pilot café and needs a merchant account.** It stays off until Monri issues an online merchant account (a physical terminal's account does not cover e-commerce) and sandbox cases pass. A physical terminal can be used at the table and is only recorded, not connected. Evidence: `docs/monri-go-live.md`; live review ("Monri not connected").
-4. **Refunds are records only.** Cancelling is complete; a refund is noted internally, with no call to the payment provider and no refund screen. Evidence: Audit P2-18.
+4. **Refunds are records only.** Cancelling is complete; a refund is recorded against the payment with a reason (N13), with no call to any payment provider: the money moves on the card terminal or in cash. Evidence: Audit P2-18; `record_refund`.
 5. **Three guest languages: Bosnian, English, Arabic.** No other language exists in the code. Staff and admin screens are in English only (training sheets also in Bosnian). Evidence: `src/lib/i18n.ts`; `docs/restaurant-staff-training.md` ("The staff screens are in English"); `docs/restaurant-staff-training.bs.md`.
 6. **Prices in KM (BAM) by default.** Other currencies are a pack setting but are not tested or sold here. Evidence: `restaurants/_base/locale.ts`.
 7. **Arabic card form is in English.** The Monri card sheet falls back to English for Arabic guests. Evidence: Audit P2-25.
@@ -160,9 +188,16 @@ Each is a fact in the product today, not a roadmap.
 10. **WhatsApp reservation messages need setup.** The venue needs a Meta business account, its own WhatsApp number and a card. Guests without WhatsApp get no automatic message but see the answer on their page. Evidence: `docs/whatsapp-messages.md`.
 11. **No promised order time.** The guest sees status steps; a real ETA is not modelled. Evidence: `docs/growth-and-merchandising.md` item 10.
 12. **Menu engineering and margins are estimates** until the venue enters a food cost for each dish; the forecast needs several weeks of sales. Evidence: live review (no dish costs entered; forecast warning).
-13. **No loyalty, no discount codes, no delivery or take-away ordering, no modifiers** (extras and options on a dish). Combos and sale prices exist. Evidence: `docs/growth-and-merchandising.md` ("Recommended as experiments, not shipped"); Audit P2-24, P3-31. I found no delivery or take-away code in the routes of `src/App.tsx`.
+13. **No delivery or take-away ordering.** Loyalty, discount codes and dish options now exist but are new (section 8, BUILT in the demo). Combos and sale prices exist. Evidence: `docs/growth-and-merchandising.md` ("Recommended as experiments, not shipped"); Audit P2-24, P3-31. I found no delivery or take-away code in the routes of `src/App.tsx`.
 14. **Automatic "how much did the app earn" is an upper bound** unless the holdout is switched on. Evidence: `docs/measuring-upsell.md`; live review (holdout off).
 15. **Real-world results are small so far.** Ordering from the table runs at one pilot café in Sarajevo; at the time of the review the first service on real phones, kitchen tablet and printer was still being proved. Do not publish customer numbers without Kerim's approval. Evidence: live review.
+16. **New features are not proven at a venue.** Everything in section 8 is built, tested and in the demo, not in daily use anywhere. Say "new"; never present it as proven.
+17. **Card payment from the guest's phone stays off** (see 3), also for the new waiter pay sheet: the terminal is recorded, not connected.
+18. **Campaigns send nothing** until a venue connects WhatsApp or e-mail **and** a lawyer has reviewed the consent and processor texts (drafts today). The stamp card needs the venue's WhatsApp Business number, because guests confirm their number there.
+19. **Fiscal connections are test-mode only** and locked off for every venue. **tirumi never issues FBiH fiscal receipts**; in FBiH and Brčko staff type the receipt number from the venue's certified device, and tirumi's Z report is not a fiscal report.
+20. **Card tips are locked in BiH** until a written opinion of the tax administration (Porezna uprava); cash tips can be recorded. No surcharge or platform fee exists anywhere.
+21. **The till has no offline mode yet**; it needs an internet connection.
+22. **Daily-menu special prices are not charged**, and portion counting has no admin switch yet.
 
 ---
 

@@ -26,6 +26,11 @@ export type RouteId =
   | 'reservations'
   | 'website'
   | 'till'
+  | 'waiter-ordering'
+  | 'loyalty'
+  | 'daily-menu'
+  | 'till-basics'
+  | 'connections'
   | 'demo'
   | 'contact'
   | 'about'
@@ -87,6 +92,12 @@ export const routes: Record<RouteId, RouteDef> = {
   reservations: { template: 'service', index: true, parent: 'home', slugs: { en: 'reservations', bs: 'rezervacije', hr: 'rezervacije', sr: 'rezervacije' } },
   website: { template: 'service', index: true, parent: 'home', slugs: { en: 'restaurant-website', bs: 'web-stranica-za-restoran', hr: 'web-stranica-za-restoran', sr: 'sajt-za-restoran' } },
   till: { template: 'service', index: true, parent: 'home', slugs: { en: 'till-and-fiscal-printer', bs: 'kasa-i-fiskalizacija', hr: 'blagajna-i-fiskalizacija', sr: 'kasa-i-fiskalizacija' } },
+  // New services (phase 1, 2026-11-30): built and in the demo, not yet in daily use at a venue.
+  'waiter-ordering': { template: 'service', index: true, parent: 'home', slugs: { en: 'waiter-ordering', bs: 'narucivanje-preko-konobara', hr: 'narucivanje-preko-konobara', sr: 'porucivanje-preko-konobara' } },
+  loyalty: { template: 'service', index: true, parent: 'home', slugs: { en: 'guest-loyalty', bs: 'lojalnost-gostiju', hr: 'program-vjernosti', sr: 'lojalnost-gostiju' } },
+  'daily-menu': { template: 'service', index: true, parent: 'home', slugs: { en: 'daily-menu-and-sold-out', bs: 'dnevni-meni', hr: 'dnevni-jelovnik', sr: 'dnevni-meni' } },
+  'till-basics': { template: 'service', index: true, parent: 'home', slugs: { en: 'till-basics', bs: 'osnove-kase', hr: 'osnove-blagajne', sr: 'osnove-kase' } },
+  connections: { template: 'service', index: true, parent: 'home', slugs: { en: 'till-and-fiscal-connections', bs: 'povezivanje-kasa-i-fiskalnih-sistema', hr: 'povezivanje-blagajni-i-fiskalnih-sustava', sr: 'povezivanje-kasa-i-fiskalnih-sistema' } },
   demo: { template: 'demo', index: true, parent: 'home', slugs: { en: 'demo', bs: 'demo', hr: 'demo', sr: 'demo' } },
   contact: { template: 'contact', index: true, parent: 'home', slugs: { en: 'book-a-demo', bs: 'kontakt', hr: 'kontakt', sr: 'kontakt' } },
   about: { template: 'about', index: true, parent: 'home', slugs: { en: 'about', bs: 'o-nama', hr: 'o-nama', sr: 'o-nama' } },
@@ -127,12 +138,17 @@ export const serviceIds = [
   'digital-menu',
   'languages',
   'ordering',
+  'daily-menu',
   'kitchen',
   'waiter',
+  'waiter-ordering',
   'analytics',
+  'loyalty',
   'reservations',
   'website',
+  'till-basics',
   'till',
+  'connections',
 ] as const satisfies readonly RouteId[];
 export type ServiceId = (typeof serviceIds)[number];
 

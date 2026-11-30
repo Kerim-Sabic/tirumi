@@ -1,5 +1,5 @@
 /**
- * Markdown twins (".md") of the content pages: venue types, comparisons and guides.
+ * Markdown twins (".md") of the content pages: services, venue types, comparisons and guides.
  * Built from the same copy as the HTML pages, for assistants and tools that prefer plain text.
  * Only indexable pages get a twin (legal guides waiting for review do not).
  */
@@ -7,10 +7,10 @@ import { brand } from '../brand';
 import { copy } from '../content';
 import { guide, guidesIn, more } from '../content/more';
 import type { Block, Source } from '../content/types';
-import { competitorRouteIds, guideIds, languages, langsOf, path, routes, url, venueIds, type GuideId, type Lang, type RouteId } from '../routes';
+import { competitorRouteIds, guideIds, languages, langsOf, path, routes, serviceIds, url, venueIds, type GuideId, type Lang, type RouteId, type ServiceId } from '../routes';
 import { formatDate } from './rich';
 
-const TWINS: readonly RouteId[] = [...venueIds, 'compare', ...competitorRouteIds, 'guides', ...guideIds];
+const TWINS: readonly RouteId[] = [...serviceIds, ...venueIds, 'compare', ...competitorRouteIds, 'guides', ...guideIds];
 
 export function hasTwin(id: RouteId, lang: Lang): boolean {
   return TWINS.includes(id) && routes[id].index && langsOf(id).includes(lang);
@@ -60,7 +60,26 @@ export function toMarkdown(id: RouteId, lang: Lang): string {
     for (const f of items) L.push(`### ${f.q}`, '', abs(f.a), '');
   };
 
-  if ((venueIds as readonly string[]).includes(id)) {
+  if ((serviceIds as readonly string[]).includes(id)) {
+    const v = t.services[id as ServiceId];
+    head(v.h1, v.lede);
+    const f = v.feature;
+    L.push(`## ${f.h2}`, '', f.intro, '');
+    if (f.kind === 'steps') f.steps.forEach((s, i) => L.push(`${i + 1}. **${s.title}.** ${s.text}`));
+    else if (f.kind === 'flow') {
+      f.steps.forEach((s, i) => L.push(`${i + 1}. **${s.title}** (${s.who === 'tirumi' ? f.laneTirumi : f.laneYours}). ${s.text}`));
+      L.push('', f.planned);
+    } else if (f.kind === 'anatomy') f.notes.forEach((n, i) => L.push(`${i + 1}. **${n.title}.** ${n.text}`));
+    else if (f.kind === 'gallery') f.items.forEach((it) => L.push(`- **${it.title}.** ${it.text}`));
+    else if (f.kind === 'pages') { f.items.forEach((it) => L.push(`- **${it.title}.** ${it.text}`)); L.push('', f.note); }
+    else if (f.kind === 'languages') f.items.forEach((it) => L.push(`- ${it.label}`));
+    L.push('', `## ${v.pointsTitle}`, '', ...v.points.map((p) => `- **${p.title}.** ${p.text}`), '');
+    if (v.second) L.push(`## ${v.second.h2}`, '', v.second.text, '');
+    for (const sec of v.sections ?? []) L.push(`## ${sec.h2}`, '', ...sec.paras.flatMap((p) => [p, '']));
+    L.push(`## ${v.limitsTitle}`, '', ...v.limits.map((l) => `- ${l}`), '');
+    faq(v.faqTitle, v.faq);
+    L.push(`## ${t.ui.related}`, '', ...v.related.map((r) => `- [${t.services[r].name}](${url(r, lang)}): ${t.services[r].cardLine}`), '');
+  } else if ((venueIds as readonly string[]).includes(id)) {
     const v = m.venues[id as (typeof venueIds)[number]];
     head(v.h1, v.lede);
     L.push(`## ${v.night.h2}`, '', v.night.intro, '');

@@ -1,4 +1,4 @@
-/** Markdown twin of each content page (venue types, comparisons, guides): /bs/vodici/x.md for /bs/vodici/x/. */
+/** Markdown twin of each content page (services, venue types, comparisons, guides): /bs/vodici/x.md for /bs/vodici/x/. */
 import type { APIRoute } from 'astro';
 import { allPages, type Lang, type RouteId } from '../routes';
 import { mdPath, toMarkdown } from '../lib/md';

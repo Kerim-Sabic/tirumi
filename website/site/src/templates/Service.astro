@@ -39,14 +39,21 @@ const ICONS: Record<ServiceId, IconName[]> = {
   reservations: ['rules', 'check', 'link', 'phone', 'chat'],
   website: ['page', 'domain', 'code', 'search', 'bolt'],
   till: ['receipt', 'check', 'flag', 'card'],
+  'waiter-ordering': ['phone', 'table', 'users', 'undo', 'card'],
+  loyalty: ['check', 'tag', 'chat', 'eye', 'shield', 'users'],
+  'daily-menu': ['history', 'page', 'flag', 'list', 'undo'],
+  'till-basics': ['receipt', 'split', 'undo', 'key', 'report', 'code'],
+  connections: ['link', 'code', 'wifi', 'shield', 'flag'],
 };
 const LAYOUT: Record<ServiceId, 'cards' | 'list'> = {
   'digital-menu': 'cards', languages: 'list', ordering: 'cards', kitchen: 'list', waiter: 'cards',
   analytics: 'list', reservations: 'cards', website: 'list', till: 'cards',
+  'waiter-ordering': 'cards', loyalty: 'cards', 'daily-menu': 'list', 'till-basics': 'cards', connections: 'list',
 };
 const TONE: Record<ServiceId, 'plain' | 'mint' | 'ink' | 'butter'> = {
   'digital-menu': 'plain', languages: 'mint', ordering: 'plain', kitchen: 'ink', waiter: 'mint',
   analytics: 'plain', reservations: 'butter', website: 'plain', till: 'plain',
+  'waiter-ordering': 'plain', loyalty: 'butter', 'daily-menu': 'mint', 'till-basics': 'plain', connections: 'plain',
 };
 const icons = ICONS[id];
 const layout = LAYOUT[id];
