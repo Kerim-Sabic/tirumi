@@ -14,10 +14,18 @@
  *                  restaurant stopped making it.
  *   `off_hours`  — outside its window. Say WHEN, so "breakfast until 11:30"
  *                  is information rather than a dead card.
+ *
+ * Workstream D (dayparts, daily menu, stock): given what guest_get_menu_time()
+ * says about the dish (an ItemTimeState, src/features/menu-time/model.ts),
+ * the same two answers also cover "sold out until end of service" and stock
+ * at 0 (`sold_out`), and dayparts (`off_hours`, labelled "from 12:00").
+ * `unavailable_until` on the dish row is honoured on its own. Callers that
+ * pass nothing new get exactly the old answers.
  */
 
 import { t } from '@/lib/i18n';
 import { TIME_ZONE } from '@/lib/pack-locale';
+import type { AvailabilityReason, ItemTimeState } from '@/features/menu-time/model';
 
 export type Unorderable = 'sold_out' | 'off_hours';
 
@@ -25,6 +33,39 @@ export interface OrderableItem {
   is_available?: boolean | null;
   available_from?: string | null;
   available_to?: string | null;
+  /** Sold out until then (staff_set_item_availability); past = on again. */
+  unavailable_until?: string | null;
+}
+
+/** What workstream D knows about the dish now: one entry of guest_get_menu_time().items. */
+export type MenuTimeItem = Pick<ItemTimeState, 'orderable' | 'reason' | 'until' | 'available_from'>
+  & Partial<Pick<ItemTimeState, 'remaining' | 'low_stock'>>;
+
+/** Why, in detail: D's reasons, or the dish's own `window` (available_from/available_to). */
+export interface UnorderableDetail {
+  reason: Unorderable;
+  cause: AvailabilityReason | 'window';
+  /** Sold out until (ISO), for cause 'until'. */
+  until: string | null;
+  /** Orderable again from (ISO), for cause 'daypart'. */
+  from: string | null;
+}
+
+const later = (iso: string | null | undefined, at: Date) => !!iso && new Date(iso).getTime() > at.getTime();
+
+/**
+ * D's state, judged at `at`: the snapshot is refreshed every minute, so a
+ * "sold out until 16:00" or "from 12:00" that has passed counts as over.
+ */
+function menuTimeCause(state: MenuTimeItem | null | undefined, at: Date): UnorderableDetail | null {
+  if (!state || state.orderable || !state.reason) return null;
+  if (state.reason === 'until') return later(state.until, at) ? { reason: 'sold_out', cause: 'until', until: state.until, from: null } : null;
+  if (state.reason === 'daypart') {
+    return !state.available_from || later(state.available_from, at)
+      ? { reason: 'off_hours', cause: 'daypart', until: null, from: state.available_from }
+      : null;
+  }
+  return { reason: 'sold_out', cause: state.reason, until: null, from: null };
 }
 
 /** Minutes since midnight for an `HH:MM[:SS]` time column. */
@@ -49,29 +90,53 @@ const nowMinutes = (at: Date) => {
   return hour * 60 + minute;
 };
 
-/** Why this cannot be ordered, or null if it can. */
-export function unorderableReason(item: OrderableItem, at: Date = new Date()): Unorderable | null {
-  if (item.is_available === false) return 'sold_out';
-
+/** The dish's own window (available_from/available_to) at `at`. */
+function outsideWindow(item: OrderableItem, at: Date): boolean {
   const from = toMinutes(item.available_from);
   const to = toMinutes(item.available_to);
-  if (from === null && to === null) return null;
+  if (from === null && to === null) return false;
 
   const now = nowMinutes(at);
   if (from !== null && to !== null && from > to) {
     // Crosses midnight: 22:00–02:00 is open after ten OR before two.
-    return now >= from || now <= to ? null : 'off_hours';
+    return !(now >= from || now <= to);
   }
-  if (from !== null && now < from) return 'off_hours';
-  if (to !== null && now > to) return 'off_hours';
-  return null;
+  if (from !== null && now < from) return true;
+  if (to !== null && now > to) return true;
+  return false;
 }
 
-export const isOrderable = (item: OrderableItem, at: Date = new Date()) =>
-  unorderableReason(item, at) === null;
+/** Why this cannot be ordered, in detail, or null if it can. `menuTime`: D's state of the dish, when known. */
+export function unorderableDetail(item: OrderableItem, at: Date = new Date(), menuTime?: MenuTimeItem | null): UnorderableDetail | null {
+  const fromD = menuTimeCause(menuTime, at);
+  if (item.is_available === false) return fromD?.reason === 'sold_out' ? fromD : { reason: 'sold_out', cause: 'manual', until: null, from: null };
+  if (later(item.unavailable_until, at)) return { reason: 'sold_out', cause: 'until', until: item.unavailable_until ?? null, from: null };
+  if (fromD?.reason === 'sold_out') return fromD;
+  if (outsideWindow(item, at)) return { reason: 'off_hours', cause: 'window', until: null, from: null };
+  return fromD;
+}
 
-/** "Available from 07:00", "Available until 11:30", "Available 07:00–11:30" — whichever bounds exist. */
-export function windowLabel(item: OrderableItem): string | null {
+/** Why this cannot be ordered, or null if it can. `menuTime`: D's state of the dish, when known. */
+export function unorderableReason(item: OrderableItem, at: Date = new Date(), menuTime?: MenuTimeItem | null): Unorderable | null {
+  return unorderableDetail(item, at, menuTime)?.reason ?? null;
+}
+
+export const isOrderable = (item: OrderableItem, at: Date = new Date(), menuTime?: MenuTimeItem | null) =>
+  unorderableReason(item, at, menuTime) === null;
+
+const LOCAL_TIME = new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+/** Portions left to show a guest ("Only 2 left"), or null when not low or not counted. */
+export const lowStockLeft = (menuTime: MenuTimeItem | null | undefined): number | null =>
+  menuTime?.low_stock && typeof menuTime.remaining === 'number' && menuTime.remaining > 0 ? menuTime.remaining : null;
+
+/**
+ * "Available from 07:00", "Available until 11:30", "Available 07:00–11:30" — whichever bounds exist.
+ * With D's state of a dish held off by its dayparts: "Available from <its next start>".
+ */
+export function windowLabel(item: OrderableItem, menuTime?: MenuTimeItem | null, at: Date = new Date()): string | null {
+  const fromD = menuTimeCause(menuTime, at);
+  if (fromD?.cause === 'daypart' && fromD.from) return t('available_from_x', { time: LOCAL_TIME.format(new Date(fromD.from)) });
   const from = item.available_from?.slice(0, 5);
   const to = item.available_to?.slice(0, 5);
   if (from && to) return t('available_between', { from, to });
