@@ -128,6 +128,8 @@ export const CRM_STRINGS = {
   first_name: { en: 'First name', bs: 'Ime', ar: 'الاسم الأول' },
   language: { en: 'Language', bs: 'Jezik', ar: 'اللغة' },
   birthday: { en: 'Birthday (day and month, optional)', bs: 'Rođendan (dan i mjesec, neobavezno)', ar: 'تاريخ الميلاد (اليوم والشهر، اختياري)' },
+  birthday_day: { en: 'Day', bs: 'Dan', ar: 'اليوم' },
+  birthday_month: { en: 'Month', bs: 'Mjesec', ar: 'الشهر' },
   phone: { en: 'Phone', bs: 'Telefon', ar: 'الهاتف' },
   email: { en: 'E-mail', bs: 'E-mail', ar: 'البريد الإلكتروني' },
   save: { en: 'Save', bs: 'Sačuvaj', ar: 'حفظ' },

@@ -78,9 +78,24 @@ function Details({ page, token, onSaved }: { page: GuestPageData; token: string;
             {LANGS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
           </select>
         </label>
-        <label className="block text-sm font-medium">{ct('birthday')}
-          <Input type="date" value={birthday} onChange={(e) => setBirthday(e.target.value)} className={field} />
-        </label>
+        <fieldset className="block text-sm font-medium">
+          <legend>{ct('birthday')}</legend>
+          {/* Day and month only: the year is never asked for or kept. */}
+          <div className="mt-1 flex gap-2">
+            <select aria-label={ct('birthday_day')} value={birthday.slice(8, 10)} onChange={(e) => setBirthday(e.target.value ? `2000-${birthday.slice(5, 7) || '01'}-${e.target.value}` : '')}
+              className="h-11 w-24 rounded-xl border border-input bg-background px-3 text-sm">
+              <option value="">—</option>
+              {Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, '0')).map((d) => <option key={d} value={d}>{Number(d)}</option>)}
+            </select>
+            <select aria-label={ct('birthday_month')} value={birthday.slice(5, 7)} onChange={(e) => setBirthday(e.target.value ? `2000-${e.target.value}-${birthday.slice(8, 10) || '01'}` : '')}
+              className="h-11 min-w-0 flex-1 rounded-xl border border-input bg-background px-3 text-sm">
+              <option value="">—</option>
+              {Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0')).map((m) => (
+                <option key={m} value={m}>{new Date(2000, Number(m) - 1, 1).toLocaleDateString(lang === 'bs' ? 'bs-BA' : lang, { month: 'long' })}</option>
+              ))}
+            </select>
+          </div>
+        </fieldset>
         <div className="block text-sm font-medium">{ct('phone')}
           <p dir="ltr" className="mt-1 flex h-11 items-center rounded-xl bg-muted/60 px-3 font-mono text-sm">{g.phone ?? '—'}</p>
         </div>
