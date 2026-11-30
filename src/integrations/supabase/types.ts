@@ -351,6 +351,200 @@ export type Database = {
           },
         ]
       }
+      connector_deliveries: {
+        Row: {
+          attempts: number
+          connector_id: string
+          created_at: string
+          delivered_at: string | null
+          event_id: string
+          id: string
+          last_error: string | null
+          last_http_status: number | null
+          lease_until: string | null
+          next_attempt_at: string
+          status: string
+          venue_id: string
+        }
+        Insert: {
+          attempts?: number
+          connector_id: string
+          created_at?: string
+          delivered_at?: string | null
+          event_id: string
+          id?: string
+          last_error?: string | null
+          last_http_status?: number | null
+          lease_until?: string | null
+          next_attempt_at?: string
+          status?: string
+          venue_id?: string
+        }
+        Update: {
+          attempts?: number
+          connector_id?: string
+          created_at?: string
+          delivered_at?: string | null
+          event_id?: string
+          id?: string
+          last_error?: string | null
+          last_http_status?: number | null
+          lease_until?: string | null
+          next_attempt_at?: string
+          status?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "connector_deliveries_connector_id_fkey"
+            columns: ["connector_id"]
+            isOneToOne: false
+            referencedRelation: "connectors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "connector_deliveries_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "domain_events"
+            referencedColumns: ["event_id"]
+          },
+          {
+            foreignKeyName: "connector_deliveries_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      connector_item_map: {
+        Row: {
+          available: boolean | null
+          connector_id: string
+          external_id: string
+          gtin: string | null
+          menu_item_id: string | null
+          name: string
+          price_minor: number | null
+          synced_at: string
+          venue_id: string
+        }
+        Insert: {
+          available?: boolean | null
+          connector_id: string
+          external_id: string
+          gtin?: string | null
+          menu_item_id?: string | null
+          name: string
+          price_minor?: number | null
+          synced_at?: string
+          venue_id?: string
+        }
+        Update: {
+          available?: boolean | null
+          connector_id?: string
+          external_id?: string
+          gtin?: string | null
+          menu_item_id?: string | null
+          name?: string
+          price_minor?: number | null
+          synced_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "connector_item_map_connector_id_fkey"
+            columns: ["connector_id"]
+            isOneToOne: false
+            referencedRelation: "connectors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "connector_item_map_menu_item_id_fkey"
+            columns: ["menu_item_id"]
+            isOneToOne: false
+            referencedRelation: "menu_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "connector_item_map_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      connectors: {
+        Row: {
+          adapter: string
+          agent_id: string | null
+          config: Json
+          created_at: string
+          created_by: string | null
+          enabled: boolean
+          event_types: string[]
+          id: string
+          kind: string
+          last_seen_at: string | null
+          name: string
+          secret_ref: string | null
+          token_hash: string | null
+          updated_at: string
+          venue_id: string
+        }
+        Insert: {
+          adapter: string
+          agent_id?: string | null
+          config?: Json
+          created_at?: string
+          created_by?: string | null
+          enabled?: boolean
+          event_types?: string[]
+          id?: string
+          kind: string
+          last_seen_at?: string | null
+          name: string
+          secret_ref?: string | null
+          token_hash?: string | null
+          updated_at?: string
+          venue_id?: string
+        }
+        Update: {
+          adapter?: string
+          agent_id?: string | null
+          config?: Json
+          created_at?: string
+          created_by?: string | null
+          enabled?: boolean
+          event_types?: string[]
+          id?: string
+          kind?: string
+          last_seen_at?: string | null
+          name?: string
+          secret_ref?: string | null
+          token_hash?: string | null
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "connectors_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "connectors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "connectors_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       daily_menu_entries: {
         Row: {
           daily_menu_id: string
@@ -552,6 +746,175 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "experiments_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fiscal_counters: {
+        Row: {
+          connector_id: string
+          last_no: number
+          venue_id: string
+          year: number
+        }
+        Insert: {
+          connector_id: string
+          last_no?: number
+          venue_id?: string
+          year: number
+        }
+        Update: {
+          connector_id?: string
+          last_no?: number
+          venue_id?: string
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fiscal_counters_connector_id_fkey"
+            columns: ["connector_id"]
+            isOneToOne: false
+            referencedRelation: "connectors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fiscal_counters_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fiscal_documents: {
+        Row: {
+          adapter: string
+          attempts: number
+          completed_at: string | null
+          connector_id: string | null
+          created_by: string | null
+          dispatched_at: string | null
+          environment: string
+          error: string | null
+          id: string
+          idempotency_key: string
+          kind: string
+          lease_until: string | null
+          next_attempt_at: string
+          next_check_at: string | null
+          order_id: string | null
+          payment_id: string | null
+          receipt_number: string | null
+          receipt_payload: Json | null
+          request: Json
+          requested_at: string
+          resolved_by: string | null
+          response: Json | null
+          retryable: boolean | null
+          sequence_no: number | null
+          status: string
+          status_checks: number
+          venue_id: string
+        }
+        Insert: {
+          adapter: string
+          attempts?: number
+          completed_at?: string | null
+          connector_id?: string | null
+          created_by?: string | null
+          dispatched_at?: string | null
+          environment?: string
+          error?: string | null
+          id?: string
+          idempotency_key: string
+          kind?: string
+          lease_until?: string | null
+          next_attempt_at?: string
+          next_check_at?: string | null
+          order_id?: string | null
+          payment_id?: string | null
+          receipt_number?: string | null
+          receipt_payload?: Json | null
+          request?: Json
+          requested_at?: string
+          resolved_by?: string | null
+          response?: Json | null
+          retryable?: boolean | null
+          sequence_no?: number | null
+          status?: string
+          status_checks?: number
+          venue_id?: string
+        }
+        Update: {
+          adapter?: string
+          attempts?: number
+          completed_at?: string | null
+          connector_id?: string | null
+          created_by?: string | null
+          dispatched_at?: string | null
+          environment?: string
+          error?: string | null
+          id?: string
+          idempotency_key?: string
+          kind?: string
+          lease_until?: string | null
+          next_attempt_at?: string
+          next_check_at?: string | null
+          order_id?: string | null
+          payment_id?: string | null
+          receipt_number?: string | null
+          receipt_payload?: Json | null
+          request?: Json
+          requested_at?: string
+          resolved_by?: string | null
+          response?: Json | null
+          retryable?: boolean | null
+          sequence_no?: number | null
+          status?: string
+          status_checks?: number
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fiscal_documents_connector_id_fkey"
+            columns: ["connector_id"]
+            isOneToOne: false
+            referencedRelation: "connectors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fiscal_documents_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "completed_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fiscal_documents_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "net_sales"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "fiscal_documents_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fiscal_documents_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fiscal_documents_venue_id_fkey"
             columns: ["venue_id"]
             isOneToOne: false
             referencedRelation: "venues"
@@ -4526,6 +4889,7 @@ export type Database = {
         Args: { _format?: string; _from: string; _to: string }
         Returns: string
       }
+      admin_connectors_overview: { Args: never; Returns: Json }
       admin_delete_daypart: {
         Args: { _daypart_id: string; _idempotency_key: string }
         Returns: Json
@@ -4538,12 +4902,30 @@ export type Database = {
         Args: { _idempotency_key: string; _menu: Json }
         Returns: Json
       }
+      admin_resolve_fiscal_document: {
+        Args: {
+          _document_id: string
+          _idempotency_key: string
+          _outcome: string
+          _reason: string
+          _receipt_number: string
+        }
+        Returns: Json
+      }
       admin_restore_menu_entry: {
         Args: { _id: string; _kind: string }
         Returns: Json
       }
+      admin_retry_delivery: {
+        Args: { _delivery_id: string; _idempotency_key: string }
+        Returns: Json
+      }
       admin_save_combo: {
         Args: { _combo_item_id: string; _slots: Json }
+        Returns: Json
+      }
+      admin_save_connector: {
+        Args: { _connector: Json; _idempotency_key: string }
         Returns: Json
       }
       admin_save_daily_menu: {
@@ -4780,6 +5162,180 @@ export type Database = {
         Args: { _error?: string; _ok: boolean; _token: string }
         Returns: undefined
       }
+      connector_agent_ack: {
+        Args: { _delivery_ids: string[]; _token: string }
+        Returns: Json
+      }
+      connector_agent_fiscal_result: {
+        Args: {
+          _document_id: string
+          _mode?: string
+          _result: Json
+          _token: string
+        }
+        Returns: Json
+      }
+      connector_agent_hello: { Args: { _token: string }; Returns: Json }
+      connector_agent_pull: {
+        Args: { _limit?: number; _token: string }
+        Returns: Json
+      }
+      connector_backoff: { Args: { _attempts: number }; Returns: string }
+      connector_by_token: {
+        Args: { _kinds: string[]; _token: string }
+        Returns: {
+          adapter: string
+          agent_id: string | null
+          config: Json
+          created_at: string
+          created_by: string | null
+          enabled: boolean
+          event_types: string[]
+          id: string
+          kind: string
+          last_seen_at: string | null
+          name: string
+          secret_ref: string | null
+          token_hash: string | null
+          updated_at: string
+          venue_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "connectors"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      connector_check_json: {
+        Args: {
+          _session: Database["public"]["Tables"]["table_sessions"]["Row"]
+        }
+        Returns: Json
+      }
+      connector_config_has_secret: { Args: { _config: Json }; Returns: boolean }
+      connector_delivery_result: {
+        Args: {
+          _delivery_id: string
+          _error?: string
+          _http_status?: number
+          _ok: boolean
+        }
+        Returns: Json
+      }
+      connector_dispatch_claim: {
+        Args: { _lease_seconds?: number; _limit?: number }
+        Returns: Json
+      }
+      connector_enter_api: {
+        Args: { _token: string }
+        Returns: {
+          adapter: string
+          agent_id: string | null
+          config: Json
+          created_at: string
+          created_by: string | null
+          enabled: boolean
+          event_types: string[]
+          id: string
+          kind: string
+          last_seen_at: string | null
+          name: string
+          secret_ref: string | null
+          token_hash: string | null
+          updated_at: string
+          venue_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "connectors"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      connector_envelope: { Args: { _event_id: string }; Returns: Json }
+      connector_event_types: { Args: never; Returns: string[] }
+      connector_fiscal_confirmed: {
+        Args: {
+          _connector_token: string
+          _idempotency_key: string
+          _payment_id: string
+          _receipt_number: string
+        }
+        Returns: Json
+      }
+      connector_get_check: {
+        Args: { _check_ref: string; _connector_token: string }
+        Returns: Json
+      }
+      connector_max_attempts: { Args: never; Returns: number }
+      connector_menu_sync: {
+        Args: {
+          _connector_token: string
+          _idempotency_key: string
+          _items: Json
+        }
+        Returns: Json
+      }
+      connector_new_token: { Args: never; Returns: string }
+      connector_open_check: {
+        Args: {
+          _connector_token: string
+          _covers?: number
+          _idempotency_key?: string
+          _table_number: number
+        }
+        Returns: Json
+      }
+      connector_post_order: {
+        Args: {
+          _check_ref: string
+          _connector_token: string
+          _idempotency_key: string
+          _items: Json
+        }
+        Returns: Json
+      }
+      connector_read_secret: { Args: { _secret_ref: string }; Returns: string }
+      connector_resolve_check: {
+        Args: {
+          _check_ref: string
+          _covers?: number
+          _open: boolean
+          _venue: string
+        }
+        Returns: {
+          assigned_waiter_id: string | null
+          auto_admitted_at: string | null
+          blocked_at: string | null
+          closed_at: string | null
+          covers: number | null
+          crm_guest_id: string | null
+          first_order_at: string | null
+          guest_name: string | null
+          host_client_id: string | null
+          id: string
+          is_active: boolean
+          last_heartbeat_at: string
+          last_served_at: string | null
+          opened_at: string
+          staff_seen_at: string | null
+          table_id: string
+          token: string
+          venue_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "table_sessions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      connector_store_secret: {
+        Args: { _name: string; _secret: string }
+        Returns: string
+      }
+      connector_token_hash: { Args: { _token: string }; Returns: string }
       covers_summary: { Args: { _day?: string }; Returns: Json }
       current_venue: { Args: never; Returns: string }
       daily_anomalies: { Args: never; Returns: Json }
@@ -4882,6 +5438,207 @@ export type Database = {
         Returns: boolean
       }
       feature_is_locked: { Args: { _feature: string }; Returns: boolean }
+      fiscal_active_connector: {
+        Args: { _venue: string }
+        Returns: {
+          adapter: string
+          agent_id: string | null
+          config: Json
+          created_at: string
+          created_by: string | null
+          enabled: boolean
+          event_types: string[]
+          id: string
+          kind: string
+          last_seen_at: string | null
+          name: string
+          secret_ref: string | null
+          token_hash: string | null
+          updated_at: string
+          venue_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "connectors"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      fiscal_adapter_allowed: {
+        Args: { _adapter: string; _jurisdiction: string }
+        Returns: boolean
+      }
+      fiscal_adapter_flag: { Args: { _adapter: string }; Returns: string }
+      fiscal_adapter_needs_agent: {
+        Args: { _adapter: string }
+        Returns: boolean
+      }
+      fiscal_auto_request: {
+        Args: { _event: Database["public"]["Tables"]["domain_events"]["Row"] }
+        Returns: undefined
+      }
+      fiscal_build_request: {
+        Args: { _kind: string; _payment_id: string }
+        Returns: Json
+      }
+      fiscal_claim_jobs: {
+        Args: { _agent: string; _lease_seconds: number; _limit: number }
+        Returns: Json
+      }
+      fiscal_emit: {
+        Args: {
+          _doc: Database["public"]["Tables"]["fiscal_documents"]["Row"]
+          _type: string
+        }
+        Returns: undefined
+      }
+      fiscal_mark_unknown: {
+        Args: { _doc_id: string; _error: string }
+        Returns: {
+          adapter: string
+          attempts: number
+          completed_at: string | null
+          connector_id: string | null
+          created_by: string | null
+          dispatched_at: string | null
+          environment: string
+          error: string | null
+          id: string
+          idempotency_key: string
+          kind: string
+          lease_until: string | null
+          next_attempt_at: string
+          next_check_at: string | null
+          order_id: string | null
+          payment_id: string | null
+          receipt_number: string | null
+          receipt_payload: Json | null
+          request: Json
+          requested_at: string
+          resolved_by: string | null
+          response: Json | null
+          retryable: boolean | null
+          sequence_no: number | null
+          status: string
+          status_checks: number
+          venue_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "fiscal_documents"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      fiscal_record_manual: {
+        Args: {
+          _idempotency_key: string
+          _payment_id: string
+          _receipt_number: string
+        }
+        Returns: Json
+      }
+      fiscal_record_result: {
+        Args: { _fiscal_document_id: string; _mode?: string; _result: Json }
+        Returns: Json
+      }
+      fiscal_request_internal: {
+        Args: {
+          _connector: Database["public"]["Tables"]["connectors"]["Row"]
+          _key: string
+          _kind: string
+          _payment_id: string
+        }
+        Returns: {
+          adapter: string
+          attempts: number
+          completed_at: string | null
+          connector_id: string | null
+          created_by: string | null
+          dispatched_at: string | null
+          environment: string
+          error: string | null
+          id: string
+          idempotency_key: string
+          kind: string
+          lease_until: string | null
+          next_attempt_at: string
+          next_check_at: string | null
+          order_id: string | null
+          payment_id: string | null
+          receipt_number: string | null
+          receipt_payload: Json | null
+          request: Json
+          requested_at: string
+          resolved_by: string | null
+          response: Json | null
+          retryable: boolean | null
+          sequence_no: number | null
+          status: string
+          status_checks: number
+          venue_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "fiscal_documents"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      fiscal_retry_payment: {
+        Args: { _idempotency_key: string; _payment_id: string }
+        Returns: Json
+      }
+      fiscal_stamp_payment: {
+        Args: { _doc: Database["public"]["Tables"]["fiscal_documents"]["Row"] }
+        Returns: undefined
+      }
+      fiscal_venue_jurisdiction: { Args: { _venue: string }; Returns: string }
+      fiscal_write_manual: {
+        Args: {
+          _connector_id: string
+          _key: string
+          _order_id: string
+          _payment_id: string
+          _receipt_number: string
+          _venue: string
+        }
+        Returns: {
+          adapter: string
+          attempts: number
+          completed_at: string | null
+          connector_id: string | null
+          created_by: string | null
+          dispatched_at: string | null
+          environment: string
+          error: string | null
+          id: string
+          idempotency_key: string
+          kind: string
+          lease_until: string | null
+          next_attempt_at: string
+          next_check_at: string | null
+          order_id: string | null
+          payment_id: string | null
+          receipt_number: string | null
+          receipt_payload: Json | null
+          request: Json
+          requested_at: string
+          resolved_by: string | null
+          response: Json | null
+          retryable: boolean | null
+          sequence_no: number | null
+          status: string
+          status_checks: number
+          venue_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "fiscal_documents"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       food_cost_coverage: { Args: never; Returns: Json }
       from_minor: { Args: { _minor: number }; Returns: number }
       funnel_summary: { Args: { _from?: string; _to?: string }; Returns: Json }
