@@ -81,3 +81,32 @@ test('the demo opens the website, the menu, the kitchen, the waiter and the admi
     expect(errors).toEqual([]);
   });
 });
+
+test('the demo shows menu times, today\'s daily menu and the sold-out sheet (workstream D)', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors = collectErrors(page);
+
+  await test.step('Casa Demo\'s daily menu on the guest menu', async () => {
+    await open(page, '/menu/casademo/');
+    const daily = page.locator('[data-daily-menu]');
+    await expect(daily.getByRole('heading', { name: 'Daily menu' })).toBeVisible();
+    await expect(daily.getByText('Soup, main and dessert, served all day.')).toBeVisible();
+    expect(errors).toEqual([]);
+    await page.waitForTimeout(5_000); // let the first IndexedDB write finish (see the test above)
+  });
+
+  await test.step('the sold-out sheet on the kitchen display', async () => {
+    await open(page, '/kitchen');
+    await page.getByRole('button', { name: /Sold out \/ stock/ }).first().click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  for (const [path, name] of [['/admin/menu-times', 'Menu times'], ['/admin/daily-menu', 'Daily menu'], ['/admin/stock', 'Stock']] as const) {
+    await test.step(`the admin's ${name} page`, async () => {
+      await open(page, path);
+      await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+      expect(errors).toEqual([]);
+    });
+  }
+});
