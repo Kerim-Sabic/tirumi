@@ -9,14 +9,11 @@
  *
  *   - Features 'dayparts' and 'stock_86' on.
  *   - Dayparts Breakfast 07:00-11:30, Lunch 11:30-16:00, Dinner 16:00-23:00
- *     (English, Bosnian, Arabic). Most of the menu stays on all day.
- *     The live floor (../live.ts) seats tables at any hour and picks brunch
- *     dishes by the hour an order is backdated to, filtering only dishes
- *     that are switched off; a brunch dish limited to Breakfast would refuse
- *     its orders outside 07:00-11:30. So only the Burger Combo, which the live
- *     floor never orders (it orders the burger on its own), is limited: lunch
- *     and dinner. BREAKFAST_ONLY lists the brunch dishes to limit once the live
- *     floor skips what menu_item_orderable() refuses.
+ *     (English, Bosnian, Arabic). The Brunch egg dishes (BREAKFAST_ONLY) are
+ *     on Breakfast only; the Burger Combo is on Lunch and Dinner (the combo
+ *     step of scripts/demo-screens.mjs opens it in the evening); the rest of
+ *     the menu stays on all day. The live floor (../live.ts) seats orders at
+ *     any hour, and it chooses only dishes that menu_item_orderable() takes now.
  *   - Today's published daily menu ("Dnevni meni"), three dishes, at their
  *     menu prices (an override would not be charged yet; see the migration).
  *   - Counts: Burger Combo 3 a day (low: 5), Mezze Breakfast for Two 20 a
@@ -43,8 +40,8 @@ const DAYPARTS = [
   { id: DAYPART.dinner, name: 'Dinner', name_bs: 'Večera', name_ar: 'العشاء', starts_at: '16:00', ends_at: '23:00', priority: 1 },
 ];
 
-/** Brunch dishes for Breakfast only, held back until the live floor respects dayparts (see above). */
-export const BREAKFAST_ONLY: string[] = [];
+/** The Brunch category's egg dishes: Breakfast only. The live floor chooses only dishes orderable now (live.ts). */
+export const BREAKFAST_ONLY: string[] = [ITEM.turkishEggs, ITEM.shakshuka, ITEM.benedict];
 
 const LINKS: [item: string, daypart: string][] = [
   ...BREAKFAST_ONLY.map((item): [string, string] => [item, DAYPART.breakfast]),

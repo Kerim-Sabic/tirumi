@@ -62,7 +62,7 @@ export async function seatTable(backend: DemoBackend, plan: TablePlan, rng: Rand
   if (!started.session_id || !started.session_token) return null;
   const sessionId = started.session_id;
   const oldest = Math.max(0, ...plan.orders.map((o) => o.ago));
-  const soldOut = new Set((await backend.db.query<{ id: string }>(`SELECT id FROM public.menu_items WHERE NOT is_available OR deleted_at IS NOT NULL`)).rows.map((r) => r.id));
+  const soldOut = new Set((await backend.db.query<{ id: string }>(`SELECT mi.id FROM public.menu_items mi WHERE NOT public.menu_item_orderable(mi) OR mi.deleted_at IS NOT NULL`)).rows.map((r) => r.id));
 
   for (const order of plan.orders) {
     const at = new Date(now.getTime() - order.ago * 60_000);

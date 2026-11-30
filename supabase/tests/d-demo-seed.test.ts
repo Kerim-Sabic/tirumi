@@ -35,11 +35,13 @@ describe('Casa Demo, workstream D', () => {
       { name: 'Lunch', name_bs: 'Ručak', name_ar: 'الغداء', s: '11:30:00', e: '16:00:00' },
       { name: 'Dinner', name_bs: 'Večera', name_ar: 'العشاء', s: '16:00:00', e: '23:00:00' },
     ]);
-    const { rows: links } = await db.query(`SELECT menu_item_id, daypart_id FROM public.menu_item_dayparts ORDER BY daypart_id`);
-    expect(links).toEqual([
-      { menu_item_id: ITEM.burgerCombo, daypart_id: DAYPART.lunch },
-      { menu_item_id: ITEM.burgerCombo, daypart_id: DAYPART.dinner },
-    ]);
+    const { rows: links } = await db.query<{ menu_item_id: string; daypart_id: string }>(`SELECT menu_item_id, daypart_id FROM public.menu_item_dayparts`);
+    // Breakfast only for the egg dishes; the Burger Combo on Lunch and Dinner.
+    const expected = [
+      `${ITEM.turkishEggs}|${DAYPART.breakfast}`, `${ITEM.shakshuka}|${DAYPART.breakfast}`, `${ITEM.benedict}|${DAYPART.breakfast}`,
+      `${ITEM.burgerCombo}|${DAYPART.lunch}`, `${ITEM.burgerCombo}|${DAYPART.dinner}`,
+    ];
+    expect(links.map((l) => `${l.menu_item_id}|${l.daypart_id}`).sort()).toEqual(expected.sort());
     const { rows: flags } = await db.query(`SELECT feature FROM public.venue_features WHERE venue_id = $1 AND enabled ORDER BY 1`, [RESTAURANT.dbId]);
     expect(flags).toEqual([{ feature: 'dayparts' }, { feature: 'stock_86' }]);
   });
