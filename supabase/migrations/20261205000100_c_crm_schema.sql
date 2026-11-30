@@ -28,6 +28,8 @@ CREATE TABLE public.crm_settings (
     marketing_cap_days integer NOT NULL DEFAULT 28,
     winback_min_days integer NOT NULL DEFAULT 21,
     privacy_contact text,
+    -- The guest app's address ("https://order.example.com"): unsubscribe and guest-page links in messages.
+    public_url text,
     -- Owner alert on a visit rating at or below this (the review ask itself is shown to everyone).
     low_rating_alert_at integer NOT NULL DEFAULT 2,
     updated_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
@@ -37,7 +39,8 @@ CREATE TABLE public.crm_settings (
     CONSTRAINT crm_settings_holdout_check CHECK (holdout_pct BETWEEN 5 AND 50),
     CONSTRAINT crm_settings_cap_check CHECK (marketing_cap_days BETWEEN 7 AND 90),
     CONSTRAINT crm_settings_winback_check CHECK (winback_min_days BETWEEN 14 AND 180),
-    CONSTRAINT crm_settings_alert_check CHECK (low_rating_alert_at BETWEEN 0 AND 4)
+    CONSTRAINT crm_settings_alert_check CHECK (low_rating_alert_at BETWEEN 0 AND 4),
+    CONSTRAINT crm_settings_url_check CHECK (public_url IS NULL OR public_url ~ '^https?://[^\s/]+(/[^\s]*)?$')
 );
 
 -- ------------------------------------------------------------------ guests
@@ -84,7 +87,7 @@ CREATE TABLE public.crm_guest_identifiers (
       OR (type = 'email' AND value ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' AND value = lower(value) AND char_length(value) <= 254)
       OR (type = 'device' AND value ~ '^[0-9a-f]{64}$')),
     CONSTRAINT crm_guest_identifiers_method_check CHECK (verification_method IS NULL OR verification_method IN
-      ('whatsapp_message', 'email_link', 'sms_code', 'device', 'staff_seen', 'demo')),
+      ('whatsapp_message', 'email_link', 'sms_code', 'device', 'message_link', 'demo')),
     CONSTRAINT crm_guest_identifiers_uniq UNIQUE (venue_id, type, value)
 );
 CREATE INDEX idx_crm_guest_identifiers_guest ON public.crm_guest_identifiers (guest_id);
@@ -98,6 +101,7 @@ CREATE TABLE public.crm_verifications (
     code text NOT NULL,
     -- sha256 of the device token that asked, so verifying also verifies that device.
     device_hash text,
+    session_id uuid,
     created_at timestamptz NOT NULL DEFAULT now(),
     expires_at timestamptz NOT NULL,
     used_at timestamptz,
@@ -105,6 +109,7 @@ CREATE TABLE public.crm_verifications (
     CONSTRAINT crm_verifications_code_check CHECK (code ~ '^[A-Z0-9]{6}$'),
     CONSTRAINT crm_verifications_code_uniq UNIQUE (venue_id, code)
 );
+CREATE INDEX idx_crm_verifications_session ON public.crm_verifications (session_id);
 
 -- ----------------------------------------------------------------- consent
 
@@ -146,7 +151,8 @@ CREATE TABLE public.crm_consent_events (
     identifier_hash text,
     -- The guest confirmed being 16 or older (marketing only).
     age_confirmed boolean NOT NULL DEFAULT false,
-    occurred_at timestamptz NOT NULL DEFAULT now(),
+    -- clock_timestamp: two events in one transaction still have an order.
+    occurred_at timestamptz NOT NULL DEFAULT clock_timestamp(),
     CONSTRAINT crm_consent_events_channel_check CHECK (channel IN ('whatsapp', 'viber', 'sms', 'email')),
     CONSTRAINT crm_consent_events_purpose_check CHECK (purpose IN ('marketing', 'loyalty_service')),
     CONSTRAINT crm_consent_events_action_check CHECK (action IN ('granted', 'withdrawn')),
@@ -229,7 +235,7 @@ CREATE TABLE public.loyalty_stamp_events (
     business_day date NOT NULL DEFAULT public.business_day(),
     by_staff uuid REFERENCES auth.users(id) ON DELETE SET NULL,
     reason text,
-    at timestamptz NOT NULL DEFAULT now(),
+    at timestamptz NOT NULL DEFAULT clock_timestamp(),
     CONSTRAINT loyalty_stamp_events_kind_check CHECK (kind IN ('earned', 'head_start', 'manual', 'reversed', 'redeemed')),
     CONSTRAINT loyalty_stamp_events_sign_check CHECK (
       (kind IN ('earned', 'head_start') AND stamps > 0) OR (kind IN ('reversed', 'redeemed') AND stamps < 0)
@@ -356,7 +362,7 @@ CREATE TABLE public.crm_message_sends (
     campaign_id uuid REFERENCES public.crm_campaigns(id) ON DELETE SET NULL,
     channel text NOT NULL,
     purpose text NOT NULL,
-    -- What was meant to go out: 'welcome', 'winback', 'review_ask', 'campaign', 'stamp_balance', 'join_confirmed'.
+    -- What was meant to go out: 'welcome', 'winback', 'review_ask', 'campaign', 'join_confirmed', 'confirm_email', 'reward_ready'.
     template text NOT NULL,
     -- queued → sending → sent → delivered | failed; blocked = the gate said no (logged, never sent);
     -- holdout = the guest's control arm (never sent, counted in the result).
@@ -421,6 +427,7 @@ CREATE INDEX idx_crm_feedback_alerts_open ON public.crm_feedback_alerts (venue_i
 CREATE TABLE public.crm_worker_state (
     id boolean PRIMARY KEY DEFAULT true,
     last_event_id bigint NOT NULL DEFAULT 0,
+    last_retention_day date,
     updated_at timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT crm_worker_state_one_row CHECK (id)
 );
@@ -462,12 +469,12 @@ BEGIN
     RETURN NEW;
   END IF;
   -- Erasure reduces a consent event to the minimal proof: the session link goes, nothing else changes.
+  -- (Nested: a record's fields are resolved per table, so the consent columns are read only for that table.)
   IF TG_OP = 'UPDATE' AND TG_TABLE_NAME = 'crm_consent_events'
-     AND COALESCE(current_setting('tirumi.crm_write', true), '') = 'erase'
-     AND NEW.id = OLD.id AND NEW.guest_id = OLD.guest_id AND NEW.channel = OLD.channel AND NEW.purpose = OLD.purpose
-     AND NEW.action = OLD.action AND NEW.text_id = OLD.text_id AND NEW.occurred_at = OLD.occurred_at
-     AND NEW.identifier_hash IS NOT DISTINCT FROM OLD.identifier_hash AND NEW.session_id IS NULL THEN
-    RETURN NEW;
+     AND COALESCE(current_setting('tirumi.crm_write', true), '') = 'erase' THEN
+    IF to_jsonb(NEW) - 'session_id' = to_jsonb(OLD) - 'session_id' AND NEW.session_id IS NULL THEN
+      RETURN NEW;
+    END IF;
   END IF;
   -- A guest row deleted by the venue's own deletion cascades: only the CRM erase path may do that.
   IF TG_OP = 'DELETE' AND TG_TABLE_NAME = 'loyalty_stamp_events'

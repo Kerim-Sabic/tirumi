@@ -280,6 +280,8 @@ export interface CrmSettings {
   marketing_cap_days: number;
   winback_min_days: number;
   privacy_contact: string | null;
+  /** The guest app's address, for the guest-page and unsubscribe links in messages. E-mail offers are held until it is set. */
+  public_url: string | null;
   low_rating_alert_at: number;
 }
 
@@ -342,6 +344,10 @@ export const guestGrant = (a: { guestToken: string; channel: ConsentChannel; tex
     _guest_token: a.guestToken, _channel: a.channel, _purpose: 'marketing', _text_id: a.textId,
     _age_confirmed: a.ageConfirmed, _email: a.email ?? null,
   });
+
+/** Double opt-in: the code from the confirmation e-mail, typed on the guest's page. */
+export const verifyEmail = (guestToken: string, code: string) =>
+  call<{ status: 'verified' | 'already' | 'expired' | 'unknown_code' }>('crm_verify_email', { _guest_token: guestToken, _code: code });
 
 export const guestPage = (guestToken: string) => call<GuestPage>('crm_guest_page', { _guest_token: guestToken });
 
