@@ -305,7 +305,8 @@ const CartPage = () => {
         // let the guest send again; never charge what they did not see.
         applyServerPrices(changed, sentLineIds);
         // A price for the day may have started or ended: read today's daily menu again, so the
-        // cart's labels and every price on screen follow (useCartLivePrices re-prices on it).
+        // cart's labels and every price on screen follow (useCartLivePrices re-prices only when
+        // the prices for the day did change, so the price just quoted here stays).
         void queryClient.invalidateQueries({ queryKey: MENU_TIME_KEYS.guest() });
         track('order_failed', { method, reason: 'prices_changed' });
         toast.info(t('prices_changed_check'));

@@ -5,7 +5,7 @@
  * will be charged, and the admin types a "Price today" that is checked and sent.
  */
 import type { ReactNode } from 'react';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,6 +26,7 @@ import { buildPadItems } from '@/features/waiter/useOrderMenu';
 import { fetchMenuTime } from './api';
 import DailyMenuSection from './DailyMenuSection';
 import DailyMenuPage from './DailyMenuPage';
+import { useDayPrices } from './useGuestMenuTime';
 import {
   DAY_PRICE_MAX_MINOR, dailyDraftFrom, dailyDraftToInput, dailyPriceErrors, dayPriceError, dayPriceNote, dayPriceText,
   entryPriceText, parseDayPrice, sameDailyDraft, setEntryPrice,
@@ -96,6 +97,26 @@ describe('the guest read fills the day-price book', () => {
     rpc.mockResolvedValue({ data: null, error: { message: 'Failed to fetch' } });
     await expect(fetchMenuTime()).rejects.toThrow('Failed to fetch');
     expect(dayPrice('soup')).toBe(6.5);
+  });
+});
+
+describe('useDayPrices', () => {
+  it('settles once the read answers, and changes its version only when the prices for the day change', async () => {
+    rpc.mockResolvedValue({ data: state(), error: null });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrap = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    const { result } = renderHook(() => useDayPrices(), { wrapper: wrap });
+    await waitFor(() => expect(result.current.settled).toBe(true));
+    expect(result.current.version).toBe('soup:650|risotto:');
+    // A minute's refresh with the same prices: the same version (the cart does not re-price on it).
+    await act(async () => { await client.refetchQueries(); });
+    expect(rpc).toHaveBeenCalledTimes(2);
+    expect(result.current.version).toBe('soup:650|risotto:');
+    // The restaurant changed the soup's price for the day.
+    rpc.mockResolvedValue({ data: state({ daily_menu: { ...daily, entries: [{ ...daily.entries[0], price_minor: 600, day_price_minor: 600 }, daily.entries[1]] } }), error: null });
+    await act(async () => { await client.refetchQueries(); });
+    await waitFor(() => expect(result.current.version).toBe('soup:600|risotto:'));
+    expect(dayPrice('soup')).toBe(6);
   });
 });
 
