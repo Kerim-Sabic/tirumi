@@ -162,12 +162,13 @@ Malformed frames get an `error` frame; three close the socket with `4400`. The a
 | Jurisdiction (`restaurant_settings.fiscal_jurisdiction`) | Adapter | Runs | Phase 1 |
 |---|---|---|---|
 | Federation of BiH (`ba-fbih`) | `manual`: staff ring the sale into the certified fiscal device and type its number; or the till reports it (`fiscal.confirmed`) | — | live (no tirumi receipt) |
-| Federation of BiH | `ba-fbih-tring`: Tring.Fiscal.Server XML over HTTP on the restaurant's PC | agent | **locked**: emulator tests only (`Emulator = True`); cannot be switched on without a Porezna uprava opinion reference on file; never fiscalises real payments |
+| Federation of BiH | `ba-fbih-tring`: Tring.Fiscal.Server XML over HTTP on the restaurant's PC | agent | **locked**: for Tring's emulator mode only (`Emulator = True`); cannot be switched on without a Porezna uprava opinion reference on file; never fiscalises real payments |
 | Brčko District (`ba-brcko`) | `manual` | — | live (no tirumi receipt) |
-| Republika Srpska (`ba-srp`) | `ba-srp-ofs`: an approved ESIR + L-PFR device such as OFS P5, local API `127.0.0.1:3566` | agent | test environment only, locked flag |
-| Croatia (`hr`) | `hr-cis`: Porezna uprava's CIS, signed with the restaurant's own certificate (spec v2.7: RSA-SHA256, TLS ≥ 1.2) | cloud | CIS test service only, locked flag |
-| Serbia (`rs`, ISO code; never Republika Srpska) | `rs-esir-service`: an approved cloud ESIR (for example eFiskalizacija.cloud or FiskalAPI) | cloud | sandbox only, locked flag |
+| Republika Srpska (`ba-srp`) | `ba-srp-ofs`: an approved ESIR + L-PFR device such as OFS P5, local API `127.0.0.1:3566` | agent | not run against a device yet; for the test environment only, locked flag |
+| Croatia (`hr`) | `hr-cis`: Porezna uprava's CIS, signed with the restaurant's own certificate (spec v2.7: RSA-SHA256, TLS ≥ 1.2) | cloud | not run against CIS yet; for the CIS test service only, locked flag |
+| Serbia (`rs`, ISO code; never Republika Srpska) | `rs-esir-service`: an approved cloud ESIR (for example eFiskalizacija.cloud or FiskalAPI) | cloud | not run against a provider yet; for a sandbox only, locked flag |
 
+- **What has been tested (2026-11-30):** the four automatic adapters are written from the published specifications and pass their tests against simulated responses. None has yet been run against the real test service, sandbox, test device or emulator it is meant for; that needs accounts and a demo certificate (Croatia: the SOAP action names are still to be checked against the service's WSDL).
 - Every automatic adapter sits behind a flag only tirumi can switch (`fiscal.hr`, `fiscal.rs_esir`, `fiscal.ba_srp_ofs`, `fiscal.ba_fbih_tring`), and only for a restaurant in its own jurisdiction. A restaurant manager cannot switch these flags. No pack or demo switches them on.
 - In Serbia and Republika Srpska tirumi sends items and payments only; the approved ESIR composes, signs and numbers the receipt.
 - In Croatia the restaurant's certificate signs every receipt. The certificate and its key live in the secret store (or on the agent), never in the connection's settings: the database refuses settings with a key that looks like a secret.
