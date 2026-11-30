@@ -5,7 +5,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 import { hydrateQueries, isPersisted, persistQueries, ReadCache, READ_MAX_AGE_MS } from './read-cache';
-import { overlayBoard, servedWaiting, waitingByOrder } from './kitchen';
+import { orderStatusFrom, overlayBoard, servedWaiting, waitingByOrder } from './kitchen';
 import { memoryTable } from './store';
 import type { Intent } from './model';
 import { pendingCheckId, pendingTableOf, roundFromCheck } from '@/features/waiter/offline';
@@ -85,9 +85,19 @@ describe('the kitchen board while offline', () => {
   it('lays this tablet\'s waiting bumps over the kept board, forward only', () => {
     const out = overlayBoard(board, [intent('kds.bump', { itemIds: ['a', 'b'], status: 'preparing' })]);
     expect(out[0].items).toEqual([{ id: 'a', status: 'preparing' }, { id: 'b', status: 'ready' }]);
+    // The ticket moves column with its lines, as the database derives it.
+    expect(out[0].status).toBe('preparing');
+    expect(overlayBoard(board, [intent('kds.bump', { itemIds: ['a'], status: 'ready' })])[0].status).toBe('ready');
     expect(out[1]).toBe(board[1]);
     // A bump the server already answered changes nothing on screen.
     expect(overlayBoard(board, [intent('kds.bump', { itemIds: ['a'], status: 'ready' }, {}, 'conflict')])[0].items[0].status).toBe('pending');
+  });
+
+  it('derives the ticket from its lines, never moving it back', () => {
+    expect(orderStatusFrom('pending', [{ id: 'a', status: 'ready' }, { id: 'b', status: 'pending' }])).toBe('preparing');
+    expect(orderStatusFrom('pending', [{ id: 'a', status: 'ready' }, { id: 'b', status: 'ready' }])).toBe('ready');
+    expect(orderStatusFrom('ready', [{ id: 'a', status: 'preparing' }])).toBe('ready');
+    expect(orderStatusFrom('cancelled', [{ id: 'a', status: 'ready' }])).toBe('cancelled');
   });
 
   it('marks the tickets this tablet changed, with what it did', () => {

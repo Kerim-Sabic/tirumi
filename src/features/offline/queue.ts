@@ -104,6 +104,7 @@ export class OfflineQueue {
   private again = false;
   private timer: unknown = null;
   private listeners = new Set<(state: QueueState) => void>();
+  private sentListeners = new Set<(intents: Intent[]) => void>();
   private lastSyncAt: number | null = null;
   private reachable = true;
   private state: QueueState;
@@ -156,6 +157,12 @@ export class OfflineQueue {
   subscribe(listener: (state: QueueState) => void): () => void {
     this.listeners.add(listener);
     return () => { this.listeners.delete(listener); };
+  }
+
+  /** Hear when intents reached the server (a screen refetches what it shows). Returns the unsubscribe. */
+  onSent(listener: (intents: Intent[]) => void): () => void {
+    this.sentListeners.add(listener);
+    return () => { this.sentListeners.delete(listener); };
   }
 
   /** Who is signed in: only their intents are sent. Null: nobody (nothing is sent). */
@@ -377,6 +384,7 @@ export class OfflineQueue {
     if (sent.length > 0) {
       this.emit();
       this.events.sent?.(sent);
+      for (const listener of this.sentListeners) listener(sent);
     }
   }
 

@@ -24,14 +24,27 @@ export function overlayBoard<T extends BoardOrder>(orders: readonly T[], intents
   if (target.size === 0) return [...orders];
   return orders.map((o) => {
     if (!o.items.some((it) => target.has(it.id))) return o;
-    return {
-      ...o,
-      items: o.items.map((it) => {
-        const to = target.get(it.id);
-        return to && (RANK[to] ?? 0) > (RANK[it.status] ?? 0) ? { ...it, status: to } : it;
-      }),
-    };
+    const items = o.items.map((it) => {
+      const to = target.get(it.id);
+      return to && (RANK[to] ?? 0) > (RANK[it.status] ?? 0) ? { ...it, status: to } : it;
+    });
+    return { ...o, items, status: orderStatusFrom(o.status, items) };
   });
+}
+
+const ORDER_RANK: Record<string, number> = { pending: 10, confirmed: 15, preparing: 20, ready: 30, served: 40 };
+
+/**
+ * The ticket's column from its lines, the way the database derives an order's status: every line
+ * served → served, every line up → ready, any line started → preparing. Never back.
+ */
+export function orderStatusFrom(current: string, items: readonly BoardItem[]): string {
+  if (!(current in ORDER_RANK) || items.length === 0) return current;
+  const ranks = items.map((it) => RANK[it.status] ?? 0);
+  const derived = ranks.every((r) => r >= RANK.served) ? 'served'
+    : ranks.every((r) => r >= RANK.ready) ? 'ready'
+      : ranks.some((r) => r >= RANK.preparing) ? 'preparing' : current;
+  return (ORDER_RANK[derived] ?? 0) > (ORDER_RANK[current] ?? 0) ? derived : current;
 }
 
 const WORD: Record<string, string> = { preparing: 'Started', ready: 'Ready', served: 'Served' };

@@ -127,7 +127,7 @@ const TableCheckPage = () => {
         {data && (
           <>
             <section aria-label="What the table owes" className="rounded-2xl border border-border/80 bg-card p-4 shadow-lux">
-              <p className="text-sm text-muted-foreground">{data.due_minor > 0 ? 'To pay' : data.gross_minor > 0 ? 'Paid in full' : 'Nothing ordered yet'}</p>
+              <p className="text-sm text-muted-foreground">{data.due_minor > 0 ? 'To pay' : data.gross_minor > 0 ? 'Paid in full' : waitingRounds.length > 0 ? 'Nothing sent yet' : 'Nothing ordered yet'}</p>
               <p className="font-sans text-[34px] font-semibold leading-tight tabular-nums">{money(data.due_minor)}</p>
               {(data.paid_minor > 0 || data.adjustments_minor > 0) && (
                 <p className="mt-0.5 text-sm text-muted-foreground tabular-nums">
@@ -206,7 +206,7 @@ const TableCheckPage = () => {
               <h2 className="mb-2 font-serif text-lg font-semibold">Ordered</h2>
               {orders.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-border/60 bg-muted/30 px-4 py-8 text-center text-sm text-muted-foreground">
-                  Nothing yet. Take the table&rsquo;s first order below.
+                  {waitingRounds.length > 0 ? 'Nothing sent yet: the round above goes to the kitchen when the connection is back.' : <>Nothing yet. Take the table&rsquo;s first order below.</>}
                 </p>
               ) : (
                 <div className="divide-y divide-border/70 overflow-hidden rounded-2xl border border-border/80 bg-card">

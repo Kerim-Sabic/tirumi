@@ -78,7 +78,7 @@ import { Slot } from '@/components/slots';
 import { SoldOutButton } from '@/features/menu-time/SoldOutButton';
 import TablePicker from '@/features/waiter/TablePicker';
 import { newIdempotencyKey } from '@/contracts/idempotency';
-import { OfflineBand, WaitingMark, isRetryable, offlineRuntime, runOrQueue, staffPass, useOfflineQueue, useOfflineReads } from '@/features/offline';
+import { OfflineBand, WaitingMark, isRetryable, offlineRuntime, runOrQueue, staffPass, useOfflineQueue, useOfflineReads, useOnSent } from '@/features/offline';
 import { warmStaffScreens } from '@/features/offline/runtime';
 import { useOnline } from '@/hooks/useOnline';
 
@@ -414,6 +414,8 @@ const WaiterDashboard = () => {
     if (['orders', 'waiter_calls', 'bill_requests', 'table_sessions'].includes(table)) refetch();
   }, [refetch]));
   useStaffRefresh(useCallback(() => { refetch(); }, [refetch]));
+  // What this phone kept through an internet drop has reached the server.
+  useOnSent(refetch);
 
   /* "Alerts on lock screen": this phone, for this waiter's restaurant. */
   const alerts = useLockScreenAlerts(staffVenue?.venue.dbId ?? null);
@@ -942,7 +944,7 @@ const WaiterDashboard = () => {
 
         {showOfflineBand && (
           <div className="max-w-6xl mx-auto px-4 sm:px-6 pb-2">
-            <OfflineBand device="phone" />
+            <OfflineBand device="phone" compact />
           </div>
         )}
 

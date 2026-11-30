@@ -4,7 +4,7 @@ export { default as OfflineSheet } from './OfflineSheet';
 export { default as WaitingMark } from './WaitingMark';
 export {
   isRetryable, offlineRuntime, queueAction, rememberStaffPass, runOrQueue, signOutDevice, staffPass, useOfflineQueue,
-  useOfflineReads, useWaitingFor,
+  useOfflineReads, useOnSent, useWaitingFor,
 } from './runtime';
 export { projectedDue, waitingLineUse, isWaiting, touches, type Intent } from './model';
 export { OFFLINE_PAYMENT, ONLINE_ONLY } from './strings';

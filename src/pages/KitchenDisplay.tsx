@@ -63,8 +63,8 @@ import {
 import type { Database } from '@/integrations/supabase/types';
 import { useKitchenPickups } from '@/features/pickup/kitchen-pickups';
 import { newIdempotencyKey } from '@/contracts/idempotency';
-import { OfflineBand, isRetryable, offlineRuntime, runOrQueue, useOfflineQueue, useOfflineReads } from '@/features/offline';
-import { overlayBoard, servedWaiting, waitingByOrder } from '@/features/offline/kitchen';
+import { OfflineBand, isRetryable, offlineRuntime, runOrQueue, useOfflineQueue, useOfflineReads, useOnSent } from '@/features/offline';
+import { orderStatusFrom, overlayBoard, servedWaiting, waitingByOrder } from '@/features/offline/kitchen';
 
 /** What this tablet keeps of the board for an internet drop (docs/offline.md). */
 const BOARD_SNAPSHOT = 'kitchen:board';
@@ -1063,6 +1063,8 @@ const KitchenDisplay = () => {
   useStaffRefresh(useCallback(() => {
     refetchOrders(); refetchCalls(); refetchBills();
   }, [refetchOrders, refetchCalls, refetchBills]));
+  // What this tablet kept through an internet drop has reached the server: show the board it made.
+  useOnSent(useCallback(() => { refetchOrders(); refetchCalls(); refetchBills(); }, [refetchOrders, refetchCalls, refetchBills]));
 
   /**
    * Call and bill alerts, fired straight off the event so they are never held
@@ -1108,9 +1110,12 @@ const KitchenDisplay = () => {
    */
   const patchItems = useCallback((ids: string[], status: OrderItemStatus) => {
     const wanted = new Set(ids);
-    setOrders((prev) => prev.map((o) => (o.items.some((i) => wanted.has(i.id))
-      ? { ...o, items: o.items.map((i) => (wanted.has(i.id) ? { ...i, status } : i)) }
-      : o)));
+    setOrders((prev) => prev.map((o) => {
+      if (!o.items.some((i) => wanted.has(i.id))) return o;
+      const items = o.items.map((i) => (wanted.has(i.id) ? { ...i, status } : i));
+      // The ticket moves column with its lines, as the database will move it (never back here).
+      return { ...o, items, status: orderStatusFrom(o.status, items) as OrderStatus };
+    }));
   }, []);
 
   /**

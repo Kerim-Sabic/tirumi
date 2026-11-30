@@ -270,6 +270,8 @@ export function useOfflineReads(): void {
     installed.add(client);
     const rt = offlineRuntime();
     let unsubscribe: (() => void) | null = null;
+    // What the queue sent changed the server: every screen on show asks again.
+    const offSent = rt.queue.onSent(() => { void client.invalidateQueries(); });
     void rt.ready.then(async () => {
       await hydrateQueries(client, rt.reads);
       unsubscribe = persistQueries(client, rt.reads, (at) => rt.queue.markSynced(at), () => rt.queue.markUnreachable());
@@ -277,9 +279,15 @@ export function useOfflineReads(): void {
     return () => {
       // The client lives as long as the app; a remount does not install twice.
       unsubscribe?.();
+      offSent();
       installed.delete(client);
     };
   }, [client]);
+}
+
+/** Run `fn` whenever this device's queue has sent something (screens that keep their data in state). */
+export function useOnSent(fn: () => void): void {
+  useEffect(() => offlineRuntime().queue.onSent(() => fn()), [fn]);
 }
 
 /** Sign out on this device: the queue, the read cache and the pass go with the session. */

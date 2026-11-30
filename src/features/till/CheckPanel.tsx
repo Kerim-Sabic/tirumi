@@ -125,7 +125,8 @@ export default function CheckPanel({ check, settings, openChecks, venueName, onC
               {o.lines.map((l) => {
                 const line = lines.find((x) => x.id === l.id)!;
                 const left = line ? remainingQty(line) : 0;
-                const live = l.quantity - l.voided_quantity;
+                // Units voided on this till and waiting count as voided here, not as paid.
+                const live = l.quantity - (line?.voided_quantity ?? l.voided_quantity);
                 const isSel = selected.has(l.id);
                 return (
                   <li key={l.id}>

@@ -19,7 +19,13 @@ import OfflineSheet from './OfflineSheet';
 import { useOfflineQueue, useOfflineReads, warmStaffScreens } from './runtime';
 import { bandText, type Device } from './strings';
 
-export default function OfflineBand({ device, variant = 'tint', className }: { device: Device; variant?: 'tint' | 'solid'; className?: string }) {
+export default function OfflineBand({ device, variant = 'tint', compact = false, className }: {
+  device: Device;
+  variant?: 'tint' | 'solid';
+  /** One line (title and last sync), for a sticky header on a phone; the rest is behind Show. */
+  compact?: boolean;
+  className?: string;
+}) {
   // Keep this screen's answers for an outage, and put them back after a reload.
   useOfflineReads();
   // And the code of the screens it moves to, while the connection is there.
@@ -32,6 +38,7 @@ export default function OfflineBand({ device, variant = 'tint', className }: { d
     lastSync: clockText(state.lastSyncAt), device, durable: state.durable,
   });
   const count = state.items.length;
+  const icon = cn('h-4 w-4 shrink-0', !compact && 'mt-0.5');
 
   return (
     <>
@@ -40,7 +47,8 @@ export default function OfflineBand({ device, variant = 'tint', className }: { d
           role={text.tone === 'sending' ? 'status' : 'alert'}
           data-offline-band={text.tone}
           className={cn(
-            'flex items-start gap-3 rounded-2xl px-4 py-3',
+            'flex gap-3 rounded-2xl',
+            compact ? 'items-center px-3 py-1.5' : 'items-start px-4 py-3',
             variant === 'solid'
               ? (text.tone === 'sending' ? 'bg-foreground text-background' : 'bg-destructive text-destructive-foreground')
               : text.tone === 'sending' ? 'border border-border bg-muted text-foreground'
@@ -48,18 +56,20 @@ export default function OfflineBand({ device, variant = 'tint', className }: { d
             className,
           )}
         >
-          {text.tone === 'sending' ? <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin" aria-hidden />
-            : text.tone === 'attention' ? <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-              : online ? <CloudOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> : <WifiOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />}
+          {text.tone === 'sending' ? <Loader2 className={cn(icon, 'animate-spin')} aria-hidden />
+            : text.tone === 'attention' ? <AlertTriangle className={icon} aria-hidden />
+              : online ? <CloudOff className={icon} aria-hidden /> : <WifiOff className={icon} aria-hidden />}
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold leading-snug">{text.title}</p>
-            <p className={cn('mt-0.5 text-[13px] leading-snug', variant === 'solid' ? 'opacity-90' : 'text-foreground/80')}>{text.detail}</p>
+            {compact
+              ? <p className="text-[13px] leading-snug text-foreground/80">Last sync {clockText(state.lastSyncAt)}</p>
+              : <p className={cn('mt-0.5 text-[13px] leading-snug', variant === 'solid' ? 'opacity-90' : 'text-foreground/80')}>{text.detail}</p>}
           </div>
           {count > 0 && (
             <Button
               type="button"
               variant="outline"
-              className={cn('h-11 shrink-0 rounded-xl px-4 text-sm font-semibold', variant === 'solid' ? 'border-transparent bg-background text-foreground hover:bg-background/90' : 'bg-card')}
+              className={cn('h-11 shrink-0 rounded-xl px-4 text-sm font-semibold', compact && 'h-10', variant === 'solid' ? 'border-transparent bg-background text-foreground hover:bg-background/90' : 'bg-card')}
               onClick={() => setOpen(true)}
             >
               Show

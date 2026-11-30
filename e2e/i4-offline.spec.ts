@@ -226,6 +226,8 @@ test('kitchen display: start and ready tapped offline survive a reload and are a
   await restoreConnection(kitchen);
   await expect(band(page)).toHaveCount(0, { timeout: 30_000 });
   await expect(page.getByText('Ready · waiting')).toHaveCount(0);
+  // The board the server now has: the ticket is up, ready to be served.
+  await expect(page.getByRole('button', { name: 'Mark served' })).toBeVisible({ timeout: 20_000 });
 
   expect(await shared.rows(`SELECT status::text AS s FROM public.order_items ORDER BY 1`)).toEqual([{ s: 'ready' }, { s: 'ready' }]);
   // Two lines, each started once and made ready once: four moves, two keys.
@@ -286,6 +288,12 @@ test('till: a void, a discount and a cash payment taken offline are recorded onc
 
   await restoreConnection(till);
   await expect(band(page)).toHaveCount(0, { timeout: 30_000 });
+  // The till shows what the server now has: paid, the table can be freed.
+  const seven = page.locator('section[aria-label="Open tables"] li button').filter({ hasText: /^7/ }).first();
+  await expect(seven).toContainText('Paid', { timeout: 20_000 });
+  await seven.click();
+  await expect(page.getByRole('button', { name: 'Free table' })).toBeEnabled({ timeout: 20_000 });
+  await expect(page.locator('[data-till-waiting]')).toHaveCount(0);
 
   const view = (await shared.rows<{ due: string; paid: string; adj: string }>(`
     SELECT (public.till_check_totals(s.id)).due_minor AS due, (public.till_check_totals(s.id)).paid_minor AS paid,
