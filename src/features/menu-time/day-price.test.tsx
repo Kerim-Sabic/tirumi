@@ -190,7 +190,7 @@ describe('"Price today", as the admin types it', () => {
     expect(parseDayPrice('1000.01')).toEqual({ ok: false, problem: 'too_high' });
     for (const bad of ['9.505', '1e2', 'abc', '9,50,1', '.5']) expect(parseDayPrice(bad)).toEqual({ ok: false, problem: 'format' });
     expect(dayPriceError('-2', 'KM')).toBe('A price cannot be below zero.');
-    expect(dayPriceError('1800', 'KM')).toBe('Over 1000 KM: check for a slipped zero.');
+    expect(dayPriceError('1800', 'KM')).toBe('Over 1,000 KM: check for a slipped zero.');
     expect(dayPriceError('nine', 'KM')).toMatch(/Use a number like 9,50 or 9.50/);
     expect(dayPriceError('', 'KM')).toBeNull();
   });

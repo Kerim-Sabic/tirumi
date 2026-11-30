@@ -31,3 +31,10 @@ describe('held order reasons', () => {
     expect(heldReasonIsSuspicious(null)).toBe(false);
   });
 });
+
+describe('a take-away order for later', () => {
+  it('is named for what it is, and never offers to block a table', () => {
+    expect(heldReasonLabel('pickup_scheduled', 0)).toBe('Take-away for later');
+    expect(heldReasonIsSuspicious('pickup_scheduled')).toBe(false);
+  });
+});

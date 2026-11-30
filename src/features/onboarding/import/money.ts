@@ -7,6 +7,7 @@
  * What cannot be read with confidence is said so (`ok: false`, `reason`) instead of guessed: the
  * review shows it to the owner. Pure: no React, no network.
  */
+import { PRICE_CEILING_MINOR } from '@/lib/price-ceiling';
 
 export type MoneyProblem = 'empty' | 'not_a_price' | 'unclear' | 'negative';
 
@@ -23,8 +24,8 @@ const CURRENCY = /(?:\bkm\b|\bbam\b|\beur\b|€|\bkn\b|\brsd\b|\bdin(?:ara)?\b|\
 
 const bad = (reason: MoneyProblem, currency?: string): Money => ({ minor: null, ok: false, reason, ...(currency ? { currency } : {}) });
 
-/** The most a price may be in the importer: 1000 in the currency (the menu editor's own ceiling). */
-export const PRICE_MAX_MINOR = 100_000;
+/** The most a price may be in the importer: the currency's ceiling (src/lib/price-ceiling.ts), the menu editor's own. */
+export const PRICE_MAX_MINOR = PRICE_CEILING_MINOR;
 
 /**
  * @param raw what was in the cell or on the line

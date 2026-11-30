@@ -93,6 +93,9 @@ function useHeldOrders(soundEnabled: boolean) {
       .eq('status', 'pending')
       .is('released_to_kitchen_at', null)
       .not('held_reason', 'is', null)
+      // A take-away order for later waits for its own time and goes to the kitchen by itself
+      // (pickup_release_due): nothing to confirm, no table to block. The counter list shows it.
+      .neq('held_reason', 'pickup_scheduled')
       // Oldest first: the guest who has waited longest is the one to go to.
       .order('created_at', { ascending: true })
       .limit(50);

@@ -40,6 +40,8 @@ export function heldReasonLabel(reason: string | null | undefined, tableNumber?:
     case 'second_session': return tableNumber ? `Second session on table ${tableNumber}` : 'Second session on this table';
     case 'venue_burst': return 'Many new tables at once';
     case 'table_recently_blocked': return 'Table was blocked recently';
+    // A take-away order for later: not a check, it goes to the kitchen at its time.
+    case 'pickup_scheduled': return 'Take-away for later';
     // A reason this build does not know yet (a newer migration): still hold it
     // in front of a person rather than hide it.
     default: return 'Needs a check';

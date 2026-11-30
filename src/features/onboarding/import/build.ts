@@ -7,6 +7,7 @@
 import { parseMoney, PRICE_MAX_MINOR } from './money';
 import { blankRow, type Allergen, type DietaryTag, type ImportRow, type SourcePlace, type Station } from './model';
 import { guessCategory, guessMealRole, guessStation, suggestAllergens, suggestDiet } from './guess';
+import { priceCeilingText } from '@/lib/price-ceiling';
 
 export interface RowInput {
   category?: string;
@@ -52,7 +53,7 @@ export function buildRow(input: RowInput): ImportRow {
     issues.push(money.reason === 'empty' ? 'No price.' : money.reason === 'unclear' ? `The price "${priceText}" could be 8.50 or 8,500: check it.` : `The price "${priceText}" could not be read.`);
   } else if ((money.minor ?? 0) > PRICE_MAX_MINOR) {
     confidence = Math.min(confidence, 0.4);
-    issues.push('This price is over 1,000: check it.');
+    issues.push(`This price is over ${priceCeilingText()}: check it.`);
   } else if (money.minor === 0) {
     confidence = Math.min(confidence, 0.6);
     issues.push('The price is 0.');

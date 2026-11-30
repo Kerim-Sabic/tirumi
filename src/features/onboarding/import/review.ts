@@ -12,6 +12,7 @@ import {
 } from './model';
 import { PRICE_MAX_MINOR, minorToText } from './money';
 import { COURSE_NAMES } from './build';
+import { priceCeilingText } from '@/lib/price-ceiling';
 
 export interface ExistingDish { name: string; price_minor: number | null }
 export interface ExistingCategory { name: string; name_bs?: string | null; sections: { name: string; name_bs?: string | null }[] }
@@ -48,7 +49,7 @@ export function reviewFlags(rows: readonly ImportRow[], existing: ExistingMenu =
     if (row.description.length > 500) add(row.id, { code: 'description_long', level: 'error', text: 'The description is over 500 characters.' });
 
     if (row.price_minor === null) add(row.id, { code: 'no_price', level: 'error', text: row.price_text ? `Needs a price: “${row.price_text}” could not be read.` : 'Needs a price.' });
-    else if (row.price_minor > PRICE_MAX_MINOR) add(row.id, { code: 'price_high', level: 'error', text: 'Over 1,000: the menu does not take a price this high. Check for an extra digit.' });
+    else if (row.price_minor > PRICE_MAX_MINOR) add(row.id, { code: 'price_high', level: 'error', text: `Over ${priceCeilingText()}: the menu does not take a price this high. Check for an extra digit.` });
     else if (row.price_minor === 0) add(row.id, { code: 'price_zero', level: 'warn', text: 'The price is 0: the dish would be free.' });
     else if (row.price_minor < 30) add(row.id, { code: 'price_low', level: 'warn', text: `Only ${fmt(row.price_minor)}: check it.` });
     else if (median !== null && prices.length >= 6 && row.price_minor > median * 12) add(row.id, { code: 'price_outlier', level: 'warn', text: `Much higher than the rest of the menu (${fmt(row.price_minor)}): check it.` });

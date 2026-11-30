@@ -10,6 +10,7 @@ import {
   WEEKDAYS, daypartCurrentEnd, daypartShape, fromLabelData, localParts, validateDaypartForm, zonedToUtc,
   type Daypart, type DailyMenuInput, type DaypartForm, type DaypartFormField, type ResetPolicy, type Weekday,
 } from './model';
+import { PRICE_CEILING_MINOR, priceCeilingText } from '@/lib/price-ceiling';
 
 // ------------------------------------------------------------- days, hours
 
@@ -327,7 +328,7 @@ export const sameDailyDraft = (a: DailyMenuDraft, b: DailyMenuDraft): boolean =>
  * ceiling the menu's own price fields have (src/lib/price-input.ts): one slipped zero turns 18 into
  * 180, two into 1800. The database's own limit is far higher (20261217000100_daily_menu_price.sql).
  */
-export const DAY_PRICE_MAX_MINOR = 100_000;
+export const DAY_PRICE_MAX_MINOR = PRICE_CEILING_MINOR;
 
 export type DayPriceParse = { ok: true; minor: number | null } | { ok: false; problem: 'format' | 'negative' | 'too_high' };
 
@@ -369,7 +370,7 @@ export function dayPriceError(text: string, currency: string): string | null {
   // `in`, not `.ok`: this project's compiler settings do not narrow a union on a boolean field.
   if (!('problem' in parsed)) return null;
   if (parsed.problem === 'negative') return 'A price cannot be below zero.';
-  if (parsed.problem === 'too_high') return `Over ${DAY_PRICE_MAX_MINOR / 100} ${currency}: check for a slipped zero.`;
+  if (parsed.problem === 'too_high') return `Over ${priceCeilingText(DAY_PRICE_MAX_MINOR / 100)} ${currency}: check for a slipped zero.`;
   return 'Use a number like 9,50 or 9.50, or leave it empty for the menu price.';
 }
 
