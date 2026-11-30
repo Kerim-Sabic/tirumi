@@ -1,0 +1,239 @@
+/**
+ * The device's offline runtime (docs/offline.md): one queue and one read cache per page,
+ * owned by whoever is signed in, sent when the connection is back, wiped at sign-out.
+ *
+ * Started by the first staff screen that uses it (the band, `runOrQueue`): no App.tsx wiring.
+ */
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
+import { currentVenueSlug } from '@/lib/current-venue';
+import { classifyError, isWaiting, touches, type Intent } from './model';
+import { OfflineQueue, type EnqueueInput, type QueueState, type Sender } from './queue';
+import { hydrateQueries, persistQueries, ReadCache } from './read-cache';
+import { SENDERS } from './senders';
+import { memoryDb, openIdb, type OfflineDb, type Table } from './store';
+import { sentText } from './strings';
+
+export const PASS_MAX_AGE_MS = 12 * 60 * 60_000;
+
+export interface OfflineRuntime {
+  queue: OfflineQueue;
+  reads: ReadCache;
+  meta: Table<{ key: string } & Record<string, unknown>>;
+  /** Resolves once the stored queue is read and the owner is known (or known to be nobody). */
+  ready: Promise<void>;
+  /** Sign-out: delete the queue, the read cache and the offline pass of this device. */
+  wipe: () => Promise<void>;
+}
+
+/** A table whose rows live wherever `db` resolves to (IndexedDB, or memory without it). */
+function deferred(db: Promise<OfflineDb>, pick: (db: OfflineDb) => Table<{ key: string } & Record<string, unknown>> | Table<{ id: string } & Record<string, unknown>>): Table<never> {
+  const t = () => db.then(pick) as Promise<Table<Record<string, unknown> & { key: string }>>;
+  return {
+    get: async (key) => (await t()).get(key) as never,
+    all: async () => (await t()).all() as never,
+    put: async (row) => (await t()).put(row as never),
+    delete: async (key) => (await t()).delete(key),
+    clear: async () => (await t()).clear(),
+  };
+}
+
+export const ownerFor = (userId: string) => `${currentVenueSlug() ?? 'home'}|${userId}`;
+
+export interface RuntimeOptions {
+  db?: Promise<OfflineDb>;
+  senders?: Partial<Record<Intent['kind'], Sender>>;
+  /** Wire supabase auth and the browser's online/offline events (off in tests). */
+  wire?: boolean;
+}
+
+export function createOfflineRuntime(opts: RuntimeOptions = {}): OfflineRuntime {
+  const db = opts.db ?? openIdb().then((d) => d ?? memoryDb());
+  const meta = deferred(db, (d) => d.meta) as unknown as OfflineRuntime['meta'];
+  const reads = new ReadCache(deferred(db, (d) => d.reads) as unknown as Table<{ key: string } & Record<string, unknown>>);
+  const queue = new OfflineQueue({
+    store: deferred(db, (d) => d.intents) as unknown as Table<{ id: string } & Record<string, unknown>>,
+    senders: opts.senders ?? SENDERS,
+    events: {
+      sent: (intents) => {
+        if (!opts.wire) return;
+        const left = queue.getState().waiting;
+        if (left === 0) toast.success(sentText(intents.length));
+      },
+    },
+  });
+  void db.then((d) => queue.setDurable(d.durable));
+
+  let lastSaved = 0;
+  queue.subscribe((state) => {
+    // The last sync survives a reload: the band says how old the screen is even after one.
+    if (state.lastSyncAt && state.lastSyncAt - lastSaved > 10_000) {
+      lastSaved = state.lastSyncAt;
+      void meta.put({ key: 'sync', at: state.lastSyncAt }).catch(() => undefined);
+    }
+  });
+
+  const setUser = (userId: string | null) => {
+    const owner = userId ? ownerFor(userId) : null;
+    reads.setOwner(owner);
+    queue.setOwner(owner);
+  };
+
+  const wipe = async () => {
+    setUser(null);
+    await Promise.all([queue.wipe(), reads.wipe(), meta.clear().catch(() => undefined)]);
+  };
+
+  const ready = (async () => {
+    await queue.load();
+    const sync = (await meta.get('sync').catch(() => undefined)) as { at?: number } | undefined;
+    if (sync?.at) queue.markSynced(sync.at);
+    if (!opts.wire) return;
+    const { data } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
+    let userId = data.session?.user.id ?? null;
+    // Signed in before the drop, the sign-in could not be refreshed offline: the pass says who.
+    if (!userId) userId = (await staffPassOf(meta))?.userId ?? null;
+    setUser(userId);
+  })();
+
+  if (opts.wire && typeof window !== 'undefined') {
+    supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') { void wipe(); return; }
+      if (session?.user?.id) {
+        setUser(session.user.id);
+        // A refreshed sign-in after the drop: what waited for it goes now.
+        if (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') void queue.flush({ force: true });
+      }
+    });
+    const changed = () => queue.connectionChanged();
+    window.addEventListener('online', changed);
+    window.addEventListener('offline', changed);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void queue.flush({ force: true }); });
+    // Timers sleep in a background tab: look again now and then.
+    setInterval(() => { if (queue.getState().waiting > 0) void queue.flush(); }, 30_000);
+  }
+
+  return { queue, reads, meta, ready, wipe };
+}
+
+let current: OfflineRuntime | null = null;
+
+/** The page's runtime, started on first use. */
+export function offlineRuntime(): OfflineRuntime {
+  current ??= createOfflineRuntime({ wire: true });
+  return current;
+}
+
+/** Tests put their own runtime in (memory tables, fake senders). */
+export function setOfflineRuntime(rt: OfflineRuntime | null): void {
+  current = rt;
+}
+
+// ------------------------------------------------------------- offline pass (StaffGate)
+
+async function staffPassOf(meta: OfflineRuntime['meta']): Promise<{ userId: string; at: number } | null> {
+  const row = (await meta.get('pass').catch(() => undefined)) as { userId?: string; at?: number } | undefined;
+  if (!row?.userId || !row.at || Date.now() - row.at > PASS_MAX_AGE_MS) return null;
+  return { userId: row.userId, at: row.at };
+}
+
+/** The server said this account is staff: remember it on this device for an outage. */
+export async function rememberStaffPass(userId: string): Promise<void> {
+  await offlineRuntime().meta.put({ key: 'pass', userId, at: Date.now() }).catch(() => undefined);
+}
+
+/** Who this device let in last, if that was less than 12 hours ago. */
+export function staffPass(): Promise<{ userId: string; at: number } | null> {
+  return staffPassOf(offlineRuntime().meta);
+}
+
+// ------------------------------------------------------------- for the screens
+
+/** True when the browser says there is a connection. */
+const onlineNow = () => typeof navigator === 'undefined' || navigator.onLine !== false;
+
+/** The error is a dropped connection (or the like): the same key may be sent again later. */
+export const isRetryable = (error: unknown) => {
+  const kind = classifyError(error);
+  return kind === 'network' || kind === 'busy' || kind === 'auth' || kind === 'server';
+};
+
+export type RunOrQueue<T> = { queued: false; result: T } | { queued: true; intent: Intent };
+
+/**
+ * Do it now if the device is online and nothing is waiting before it; otherwise, or when the
+ * connection drops on the way, keep it in the queue with the SAME key (the request may have
+ * reached the server: the replay then returns the first answer). A refusal is thrown as usual.
+ */
+export async function runOrQueue<T>(input: EnqueueInput, direct: () => Promise<T>): Promise<RunOrQueue<T>> {
+  const rt = offlineRuntime();
+  await rt.ready;
+  if (onlineNow() && rt.queue.getState().waiting === 0) {
+    try {
+      return { queued: false, result: await direct() };
+    } catch (error) {
+      if (!isRetryable(error)) throw error;
+    }
+  }
+  const intent = await rt.queue.enqueue(input);
+  return { queued: true, intent };
+}
+
+/** Keep it in the queue (it is sent at once when online). */
+export async function queueAction(input: EnqueueInput): Promise<Intent> {
+  const rt = offlineRuntime();
+  await rt.ready;
+  return rt.queue.enqueue(input);
+}
+
+export function useOfflineQueue(): QueueState {
+  const rt = offlineRuntime();
+  return useSyncExternalStore(
+    (onChange) => rt.queue.subscribe(onChange),
+    () => rt.queue.getState(),
+    () => rt.queue.getState(),
+  );
+}
+
+/** This device's waiting intents about a check, an order, a line, a dish or a call. */
+export function useWaitingFor(what: Parameters<typeof touches>[1] | null): Intent[] {
+  const { items } = useOfflineQueue();
+  const key = what ? JSON.stringify(what) : '';
+  return useMemo(() => (what ? items.filter((i) => isWaiting(i) && touches(i, what)) : []),
+    // `what` is compared by value.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [items, key]);
+}
+
+const installed = new WeakSet<QueryClient>();
+
+/**
+ * Keep this screen's query answers for an outage, and put the kept ones back when the screen
+ * opens without them. Once per query client; mounted by the band.
+ */
+export function useOfflineReads(): void {
+  const client = useQueryClient();
+  useEffect(() => {
+    if (installed.has(client)) return;
+    installed.add(client);
+    const rt = offlineRuntime();
+    let unsubscribe: (() => void) | null = null;
+    void rt.ready.then(async () => {
+      await hydrateQueries(client, rt.reads);
+      unsubscribe = persistQueries(client, rt.reads, (at) => rt.queue.markSynced(at));
+    });
+    return () => {
+      // The client lives as long as the app; a remount does not install twice.
+      unsubscribe?.();
+      installed.delete(client);
+    };
+  }, [client]);
+}
+
+/** Sign out on this device: the queue, the read cache and the pass go with the session. */
+export async function signOutDevice(): Promise<void> {
+  await offlineRuntime().wipe();
+  await supabase.auth.signOut();
+}

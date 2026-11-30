@@ -10240,6 +10240,35 @@ export type Database = {
         Returns: Json
       }
       next_order_code: { Args: { _venue?: string }; Returns: string }
+      offline_alert: {
+        Args: {
+          _action: string
+          _alert_id: string
+          _idempotency_key: string
+          _kind: string
+        }
+        Returns: Json
+      }
+      offline_bump_items: {
+        Args: {
+          _idempotency_key: string
+          _item_ids: string[]
+          _status: Database["public"]["Enums"]["order_item_status"]
+        }
+        Returns: Json
+      }
+      offline_order_rank: {
+        Args: { _s: Database["public"]["Enums"]["order_status"] }
+        Returns: number
+      }
+      offline_set_order_status: {
+        Args: {
+          _idempotency_key: string
+          _order_id: string
+          _status: Database["public"]["Enums"]["order_status"]
+        }
+        Returns: Json
+      }
       on_daily_menu: {
         Args: { _at?: string; _menu_item_id: string }
         Returns: boolean
