@@ -23,6 +23,7 @@ import {
   Hand,
   LogOut,
   Monitor,
+  Plus,
   PowerOff,
   Receipt,
   RefreshCw,
@@ -73,6 +74,7 @@ import { inWaiterApp } from '@/lib/waiter-app';
 import type { Database } from '@/integrations/supabase/types';
 import { Slot } from '@/components/slots';
 import { SoldOutButton } from '@/features/menu-time/SoldOutButton';
+import TablePicker from '@/features/waiter/TablePicker';
 
 type OrderStatus = Database['public']['Enums']['order_status'];
 type OrderItemStatus = Database['public']['Enums']['order_item_status'];
@@ -180,6 +182,8 @@ const WaiterDashboard = () => {
   const [busy, setBusy] = useState<Set<string>>(new Set());
   const [settle, setSettle] = useState<PendingSettle | null>(null);
   const [freeing, setFreeing] = useState<WaiterSession | null>(null);
+  /** "New order": the table picker (src/features/waiter). */
+  const [picking, setPicking] = useState(false);
 
   const waiterIdRef = useRef<string | null>(null);
   const beginFetch = useLatestRequest();
@@ -726,7 +730,7 @@ const WaiterDashboard = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-[env(safe-area-inset-bottom)]">
+    <div className="min-h-screen bg-background pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
       <header ref={headerRef} className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-3 min-w-0">
@@ -1062,6 +1066,21 @@ const WaiterDashboard = () => {
         )}
         {!alerts.wantsAttention && <LockScreenAlerts alerts={alerts} venueName={venueName} />}
       </main>
+
+      {/* Where a thumb is, on every scroll position: take an order for any table. */}
+      {loaded && (
+        <div className="fixed inset-x-0 bottom-0 z-30 pointer-events-none px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div className="max-w-6xl mx-auto flex justify-end">
+            <Button
+              onClick={() => setPicking(true)}
+              className="pointer-events-auto h-14 rounded-full px-6 text-base font-semibold gap-2 shadow-lux-lg"
+            >
+              <Plus className="w-5 h-5" aria-hidden /> New order
+            </Button>
+          </div>
+        </div>
+      )}
+      <TablePicker open={picking} onOpenChange={setPicking} myWaiterId={waiter?.id ?? null} />
 
       <FreeTableDialog
         open={freeing !== null}

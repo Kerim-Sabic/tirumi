@@ -122,6 +122,10 @@ export const unitWithOptions = (baseMinor: number, mods?: readonly PadModifier[]
 
 export interface AddOptions {
   modifiers?: PadModifier[];
+  /** A combo's chosen parts. */
+  choices?: PadLine['choices'];
+  /** One unit as the sheet priced it (a combo with its surcharges); else the dish's price with its options. */
+  unit_minor?: number;
   notes?: string;
   guest_label?: string | null;
   quantity?: number;
@@ -135,7 +139,8 @@ export function addLine(lines: readonly PadLine[], item: Pick<PadItem, 'id' | 'n
   const notes = opts.notes?.trim() || undefined;
   const guest_label = opts.guest_label?.trim() || undefined;
   const quantity = Math.max(1, Math.trunc(opts.quantity ?? 1));
-  const draft = { menu_item_id: item.id, modifiers: opts.modifiers, notes, guest_label };
+  const choices = opts.choices && opts.choices.length > 0 ? opts.choices : undefined;
+  const draft = { menu_item_id: item.id, modifiers: opts.modifiers, choices, notes, guest_label };
   const key = lineKey(draft);
   // A line that came from the table's cart is the guests': the waiter's own taps start a new one.
   const existing = lines.find((l) => !l.from_cart && lineKey(l) === key);
@@ -144,8 +149,9 @@ export function addLine(lines: readonly PadLine[], item: Pick<PadItem, 'id' | 'n
   }
   return [...lines, {
     id: newId(), menu_item_id: item.id, name: item.name, quantity: Math.min(quantity, MAX_LINE_QUANTITY),
-    unit_minor: unitWithOptions(item.price_minor, opts.modifiers),
+    unit_minor: opts.unit_minor ?? unitWithOptions(item.price_minor, opts.modifiers),
     ...(opts.modifiers !== undefined ? { modifiers: opts.modifiers } : {}),
+    ...(choices ? { choices } : {}),
     ...(notes ? { notes } : {}), ...(guest_label ? { guest_label } : {}),
   }];
 }
@@ -225,12 +231,11 @@ export function addRound(lines: readonly PadLine[], round: Pick<Round, 'lines'>,
     const explicit = Array.isArray(r.line.modifiers);
     const mods = explicit ? fromSnapshot(r.modifiers) : undefined;
     const base = { id: r.line.menu_item_id, name: r.name, price_minor: r.unit_price_minor - (mods ?? []).reduce((s, m) => s + m.price_delta_minor * m.quantity, 0) };
-    const before = next.length;
-    next = addLine(next, base, { modifiers: mods, notes: r.line.notes, guest_label: guestLabel, quantity: r.quantity }, newId);
-    // The price the server quoted for the whole unit, and the combo's parts, stay with a new line.
-    if (next.length > before) {
-      next[next.length - 1] = { ...next[next.length - 1], unit_minor: r.unit_price_minor, ...(r.line.choices ? { choices: r.line.choices } : {}) };
-    }
+    // The price the server quoted for the whole unit, and the combo's parts, go with the line.
+    next = addLine(next, base, {
+      modifiers: mods, choices: r.line.choices, unit_minor: r.unit_price_minor,
+      notes: r.line.notes, guest_label: guestLabel, quantity: r.quantity,
+    }, newId);
   }
   return next;
 }

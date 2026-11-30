@@ -13,7 +13,11 @@ import ReviewPrompt from '@/components/guest/ReviewPrompt';
 import { useSessionHeartbeat } from '@/hooks/useSessionHeartbeat';
 import { useMenuOnly } from '@/hooks/useMenuOnly';
 import { staggerContainer, fadeUp, useCountUp } from '@/lib/motion';
-import { getGuestTab, requestBill as requestGuestBill } from '@/lib/guest-api';
+import { requestBill as requestGuestBill } from '@/lib/guest-api';
+import { tableTab } from '@/features/waiter/api';
+import { useTableText } from '@/features/waiter/strings';
+import LineOptions from '@/features/modifiers/LineOptions';
+import { snapshotToCart } from '@/features/modifiers/model';
 import SplitBillSheet from '@/components/guest/SplitBillSheet';
 import { Slot } from '@/components/slots';
 import OrderStatusTimeline from '@/components/guest/OrderStatusTimeline';
@@ -37,6 +41,7 @@ const RunningTabPage = () => {
   const [splitOpen, setSplitOpen] = useState(false);
   const billRequestRef = useRef(false);
   const t = useT();
+  const tt = useTableText();
   const { price, plural, list } = useI18n();
   const locale = useLanguageStore((s) => s.locale);
 
@@ -58,7 +63,8 @@ const RunningTabPage = () => {
     queryKey: ['guest-tab', sessionId, sessionToken],
     queryFn: async () => {
       if (!sessionId || !sessionToken) throw new Error('Missing session');
-      return getGuestTab(sessionId, sessionToken);
+      // The tab with what workstream B added: each line's options and label, the table's cart, the till's payments.
+      return tableTab(sessionId, sessionToken);
     },
     enabled: !!sessionId && !!sessionToken,
     // Polling, not realtime: guests are anonymous and RLS gives anon no read
@@ -81,8 +87,14 @@ const RunningTabPage = () => {
   // the guest can see what happened to them) and abandoned card attempts;
   // adding those in overcharged the running total and both ways of splitting.
   const billable = orders.filter((o) => !['cancelled', 'awaiting_payment', 'payment_failed'].includes(o.status));
-  const grandTotal = billable.reduce((sum, o) => sum + Number(o.total), 0);
+  const ordered = billable.reduce((sum, o) => sum + Number(o.total), 0);
+  // Once the till has recorded a payment or a discount, what is left to pay is the ledger's
+  // answer (workstream E), not the sum of the orders.
+  const ledger = tab?.totals && (tab.totals.paid_minor > 0 || tab.totals.adjustments_minor > 0) ? tab.totals : null;
+  const grandTotal = ledger ? ledger.due_minor / 100 : ordered;
   const displayGrandTotal = useCountUp(grandTotal);
+  /** The table's shared cart has something in it (nothing may have been ordered yet). */
+  const cartWaiting = (tab?.cart?.lines.length ?? 0) > 0;
 
   // Most-recent still-in-progress order, for the live status tracker.
   const activeOrder = [...orders]
@@ -189,6 +201,19 @@ const RunningTabPage = () => {
           <Skeleton className="h-28 w-full rounded-3xl" />
           <Skeleton className="h-40 w-full rounded-3xl" />
         </div>
+      ) : orders.length === 0 && cartWaiting ? (
+        // Nothing ordered yet, but the table has put something together: that is what there is to see.
+        <>
+          <p className="mx-4 mt-5 text-center text-sm font-sans text-muted-foreground">{tt('nothing_ordered_cart')}</p>
+          <Slot name="guest.tab.after-orders" props={{ sessionId, sessionToken, lang: locale }} />
+          <div className="fixed bottom-0 inset-x-0 z-40 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] bg-background/85 backdrop-blur-xl border-t border-border/60">
+            <div className="flex gap-2 max-w-lg mx-auto">
+              <Button onClick={goBack} variant="outline" className="flex-1 h-14 rounded-2xl font-sans font-semibold text-base gap-2 bg-card">
+                <Utensils className="w-4 h-4" aria-hidden /> {t('back_to_menu')}
+              </Button>
+            </div>
+          </div>
+        </>
       ) : orders.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 px-6">
           <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
@@ -211,6 +236,11 @@ const RunningTabPage = () => {
                   {plural('orders_count', billable.length)}
                   {members.length > 0 && <> · {list(members)}</>}
                 </p>
+                {ledger && ledger.paid_minor > 0 && (
+                  <p className="text-sm font-sans text-muted-foreground mt-0.5" data-paid-so-far>
+                    {tt('paid_so_far')}: <span className="tabular-nums">{price(ledger.paid_minor / 100)}</span>
+                  </p>
+                )}
               </div>
               <button
                 onClick={() => setSplitOpen(true)}
@@ -300,9 +330,18 @@ const RunningTabPage = () => {
                   <ul className="mt-2.5 space-y-1.5">
                     {items.map((oi) => (
                       <li key={oi.id} className="flex justify-between items-baseline gap-3">
-                        <span className="text-[15px] font-sans text-foreground">
+                        <span className="min-w-0 text-[15px] font-sans text-foreground">
                           <span className="text-muted-foreground tabular-nums me-1.5">{oi.quantity}×</span>
                           {oi.menu_items ? getLocalizedName(oi.menu_items, locale) : t('menu_item_fallback')}
+                          {/* Who it is for, when the table split it by guest or shared a cart. */}
+                          {oi.guest_label && (
+                            <span className="ms-1.5 inline-block rounded-full bg-muted px-2 py-0.5 align-middle text-[11px] font-semibold text-foreground">{oi.guest_label}</span>
+                          )}
+                          {/* The options it was ordered with (workstream A's line, as in the cart). */}
+                          <LineOptions item={{
+                            id: oi.id, menuItemId: oi.menu_item_id, name: oi.menu_items?.name ?? '', name_bs: oi.menu_items?.name_bs, name_ar: oi.menu_items?.name_ar,
+                            price: Number(oi.unit_price), quantity: oi.quantity, modifiers: snapshotToCart(oi.modifiers),
+                          }} />
                           {/* What a combo contained (20261026100100 adds it to the tab). */}
                           {parseComponents(oi.components).length > 0 && (
                             <span className="block text-[13px] text-muted-foreground leading-snug">

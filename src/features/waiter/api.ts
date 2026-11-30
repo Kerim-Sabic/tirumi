@@ -135,6 +135,70 @@ export const guestCartPlace = (p: Phone, clientOrderId: string, guestName: strin
     ...phoneArgs(p), _client_order_id: clientOrderId, _guest_name: guestName, _payment_method: paymentMethod,
   });
 
+// --------------------------------------------------------------- the tab
+
+/** One line of an order on the guest's tab (guest_get_tab, as workstream B returns it). */
+export interface TabLine {
+  id: string;
+  menu_item_id?: string;
+  quantity: number;
+  unit_price: number;
+  notes: string | null;
+  status: string;
+  components?: unknown;
+  /** The options it was ordered with (the snapshot). */
+  modifiers?: ModifierSnapshot[];
+  /** Who it is for. */
+  guest_label?: string | null;
+  added_via?: 'guest' | 'waiter' | 'till' | 'connector';
+  station?: 'kitchen' | 'bar';
+  voided_quantity?: number;
+  menu_items: { name: string | null; name_ar: string | null; name_bs: string | null } | null;
+}
+
+export interface TabOrder {
+  id: string;
+  order_code?: string | null;
+  status: string;
+  total: number;
+  notes: string | null;
+  guest_name: string | null;
+  payment_method: string | null;
+  payment_status: string | null;
+  created_at: string;
+  held?: boolean;
+  order_items: TabLine[];
+}
+
+export interface TableTab {
+  orders: TabOrder[];
+  bill_request: { id: string; status: string; created_at: string } | null;
+  members: string[];
+  /** The table's shared cart. */
+  cart: CartView | null;
+  /** What the till has recorded for the table. */
+  payments: { kind: 'sale' | 'refund'; method: string; amount_minor: number; tip_minor: number; created_at: string }[];
+  /** The ledger's arithmetic (workstream E); null on a database without it. */
+  totals: { gross_minor: number; adjustments_minor: number; paid_minor: number; due_minor: number } | null;
+  currency: string;
+  opened_via: 'guest' | 'waiter' | 'till';
+}
+
+/** The guest's tab with everything workstream B added to it. Older servers leave the new parts out. */
+export async function tableTab(sessionId: string, sessionToken: string): Promise<TableTab> {
+  const raw = (await call<Partial<TableTab> | null>('guest_get_tab', { _session_id: sessionId, _session_token: sessionToken })) ?? {};
+  return {
+    orders: Array.isArray(raw.orders) ? raw.orders : [],
+    bill_request: raw.bill_request ?? null,
+    members: Array.isArray(raw.members) ? raw.members : [],
+    cart: raw.cart ?? null,
+    payments: Array.isArray(raw.payments) ? raw.payments : [],
+    totals: raw.totals ?? null,
+    currency: raw.currency ?? 'BAM',
+    opened_via: raw.opened_via ?? 'guest',
+  };
+}
+
 // -------------------------------------------------------- another round
 
 export interface RoundLine {

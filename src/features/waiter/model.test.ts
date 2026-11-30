@@ -89,6 +89,18 @@ describe('the pad', () => {
     expect(countByItem(pad).get('latte')).toBe(7);
   });
 
+  it('a combo keeps its parts and the price its sheet gave it; other parts are another line', () => {
+    const id = ids();
+    const deal = item({ id: 'deal', name: 'Lunch deal', price_minor: 1500 });
+    let pad = addLine([], deal, { choices: [{ slot_id: 's1', item_id: 'cola' }], unit_minor: 1600 }, id);
+    pad = addLine(pad, deal, { choices: [{ slot_id: 's1', item_id: 'cola' }], unit_minor: 1600 }, id);
+    pad = addLine(pad, deal, { choices: [{ slot_id: 's1', item_id: 'beer' }], unit_minor: 1700 }, id);
+    pad = addLine(pad, deal, { choices: [] }, id);
+    expect(pad.map((l) => [l.quantity, l.unit_minor, l.choices?.[0]?.item_id])).toEqual([[2, 1600, 'cola'], [1, 1700, 'beer'], [1, 1500, undefined]]);
+    expect(toOrderInput(pad)[0].choices).toEqual([{ slot_id: 's1', item_id: 'cola' }]);
+    expect('choices' in toOrderInput(pad)[2]).toBe(false);
+  });
+
   it('prices a unit with its options, counted per quantity, never below zero', () => {
     expect(unitWithOptions(300, [LARGE, OAT])).toBe(430);
     expect(unitWithOptions(300, [SHOT2])).toBe(500);
