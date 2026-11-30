@@ -93,3 +93,17 @@ describe('a new database set up with dayparts', () => {
     await db.query(`SELECT set_config('tirumi.now', '', false)`);
   });
 });
+
+describe('a pack without dayparts', () => {
+  it('does not switch the dayparts feature on, and provisioning never switches stock_86 on', async () => {
+    const db = await newProjectDatabase();
+    try {
+      await provision(db, pack, { ...fixtureSetupFull, venues: { 'zelena-basta': fixtureSetupFull.venues['zelena-basta'] } });
+      const { rows } = await db.query<{ feature: string; enabled: boolean }>(`SELECT feature, enabled FROM public.venue_features WHERE venue_id = $1`, [VENUE.dbId]);
+      expect(rows.filter((r) => r.feature === 'dayparts' || r.feature === 'stock_86')).toEqual([]);
+      expect((await db.query(`SELECT count(*)::int AS n FROM public.menu_dayparts`)).rows).toEqual([{ n: 0 }]);
+    } finally {
+      await db.close();
+    }
+  }, 120_000);
+});
