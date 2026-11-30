@@ -538,6 +538,750 @@ export type Database = {
           },
         ]
       }
+      crm_campaigns: {
+        Row: {
+          channel: string
+          created_at: string
+          created_by: string | null
+          holdout_pct: number
+          id: string
+          name: string
+          queued_at: string | null
+          scheduled_at: string | null
+          segment: Json
+          status: string
+          template_id: string | null
+          type: string
+          venue_id: string
+        }
+        Insert: {
+          channel: string
+          created_at?: string
+          created_by?: string | null
+          holdout_pct?: number
+          id?: string
+          name: string
+          queued_at?: string | null
+          scheduled_at?: string | null
+          segment?: Json
+          status?: string
+          template_id?: string | null
+          type: string
+          venue_id?: string
+        }
+        Update: {
+          channel?: string
+          created_at?: string
+          created_by?: string | null
+          holdout_pct?: number
+          id?: string
+          name?: string
+          queued_at?: string | null
+          scheduled_at?: string | null
+          segment?: Json
+          status?: string
+          template_id?: string | null
+          type?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_campaigns_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "crm_templates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_campaigns_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_consent_events: {
+        Row: {
+          action: string
+          age_confirmed: boolean
+          channel: string
+          guest_id: string
+          id: string
+          identifier_hash: string | null
+          method: string
+          occurred_at: string
+          purpose: string
+          session_id: string | null
+          source_screen: string
+          text_id: string
+          venue_id: string
+        }
+        Insert: {
+          action: string
+          age_confirmed?: boolean
+          channel: string
+          guest_id: string
+          id?: string
+          identifier_hash?: string | null
+          method: string
+          occurred_at?: string
+          purpose: string
+          session_id?: string | null
+          source_screen: string
+          text_id: string
+          venue_id?: string
+        }
+        Update: {
+          action?: string
+          age_confirmed?: boolean
+          channel?: string
+          guest_id?: string
+          id?: string
+          identifier_hash?: string | null
+          method?: string
+          occurred_at?: string
+          purpose?: string
+          session_id?: string | null
+          source_screen?: string
+          text_id?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_consent_events_guest_id_fkey"
+            columns: ["guest_id"]
+            isOneToOne: false
+            referencedRelation: "crm_guests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_consent_events_text_id_fkey"
+            columns: ["text_id"]
+            isOneToOne: false
+            referencedRelation: "crm_consent_texts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_consent_events_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_consent_texts: {
+        Row: {
+          body: string
+          channel: string
+          id: string
+          language: string
+          legal_review_pending: boolean
+          published_at: string
+          purpose: string
+          venue_id: string | null
+          version: number
+        }
+        Insert: {
+          body: string
+          channel: string
+          id?: string
+          language: string
+          legal_review_pending?: boolean
+          published_at?: string
+          purpose: string
+          venue_id?: string | null
+          version: number
+        }
+        Update: {
+          body?: string
+          channel?: string
+          id?: string
+          language?: string
+          legal_review_pending?: boolean
+          published_at?: string
+          purpose?: string
+          venue_id?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_consent_texts_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_data_requests: {
+        Row: {
+          channel: string
+          done_at: string | null
+          due_at: string
+          guest_id: string | null
+          handled_by: string | null
+          id: string
+          note: string | null
+          received_at: string
+          type: string
+          venue_id: string
+        }
+        Insert: {
+          channel?: string
+          done_at?: string | null
+          due_at?: string
+          guest_id?: string | null
+          handled_by?: string | null
+          id?: string
+          note?: string | null
+          received_at?: string
+          type: string
+          venue_id?: string
+        }
+        Update: {
+          channel?: string
+          done_at?: string | null
+          due_at?: string
+          guest_id?: string | null
+          handled_by?: string | null
+          id?: string
+          note?: string | null
+          received_at?: string
+          type?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_data_requests_guest_id_fkey"
+            columns: ["guest_id"]
+            isOneToOne: false
+            referencedRelation: "crm_guests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_data_requests_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_feedback_alerts: {
+        Row: {
+          check_id: string | null
+          created_at: string
+          id: string
+          rating: number
+          seen_at: string | null
+          seen_by: string | null
+          venue_id: string
+        }
+        Insert: {
+          check_id?: string | null
+          created_at?: string
+          id?: string
+          rating: number
+          seen_at?: string | null
+          seen_by?: string | null
+          venue_id?: string
+        }
+        Update: {
+          check_id?: string | null
+          created_at?: string
+          id?: string
+          rating?: number
+          seen_at?: string | null
+          seen_by?: string | null
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_feedback_alerts_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: false
+            referencedRelation: "session_outcomes"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "crm_feedback_alerts_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: false
+            referencedRelation: "table_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_feedback_alerts_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_guest_identifiers: {
+        Row: {
+          created_at: string
+          guest_id: string
+          id: string
+          type: string
+          value: string
+          venue_id: string
+          verification_method: string | null
+          verified_at: string | null
+        }
+        Insert: {
+          created_at?: string
+          guest_id: string
+          id?: string
+          type: string
+          value: string
+          venue_id?: string
+          verification_method?: string | null
+          verified_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          guest_id?: string
+          id?: string
+          type?: string
+          value?: string
+          venue_id?: string
+          verification_method?: string | null
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_guest_identifiers_guest_id_fkey"
+            columns: ["guest_id"]
+            isOneToOne: false
+            referencedRelation: "crm_guests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_guest_identifiers_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_guests: {
+        Row: {
+          anonymised_at: string | null
+          birthday_md: string | null
+          created_at: string
+          first_name: string | null
+          first_seen_source: string
+          holdout: boolean
+          id: string
+          language: string
+          status: string
+          updated_at: string
+          venue_id: string
+        }
+        Insert: {
+          anonymised_at?: string | null
+          birthday_md?: string | null
+          created_at?: string
+          first_name?: string | null
+          first_seen_source?: string
+          holdout?: boolean
+          id?: string
+          language?: string
+          status?: string
+          updated_at?: string
+          venue_id?: string
+        }
+        Update: {
+          anonymised_at?: string | null
+          birthday_md?: string | null
+          created_at?: string
+          first_name?: string | null
+          first_seen_source?: string
+          holdout?: boolean
+          id?: string
+          language?: string
+          status?: string
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_guests_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_message_sends: {
+        Row: {
+          blocked_reason: string | null
+          body: string | null
+          campaign_id: string | null
+          channel: string
+          claimed_at: string | null
+          created_at: string
+          currency: string | null
+          delivered_at: string | null
+          failed_reason: string | null
+          first_marketing: boolean
+          guest_id: string | null
+          id: string
+          price_minor: number | null
+          provider_message_id: string | null
+          purpose: string
+          sandbox: boolean
+          sent_at: string | null
+          status: string
+          template: string
+          venue_id: string
+        }
+        Insert: {
+          blocked_reason?: string | null
+          body?: string | null
+          campaign_id?: string | null
+          channel: string
+          claimed_at?: string | null
+          created_at?: string
+          currency?: string | null
+          delivered_at?: string | null
+          failed_reason?: string | null
+          first_marketing?: boolean
+          guest_id?: string | null
+          id?: string
+          price_minor?: number | null
+          provider_message_id?: string | null
+          purpose: string
+          sandbox?: boolean
+          sent_at?: string | null
+          status?: string
+          template: string
+          venue_id?: string
+        }
+        Update: {
+          blocked_reason?: string | null
+          body?: string | null
+          campaign_id?: string | null
+          channel?: string
+          claimed_at?: string | null
+          created_at?: string
+          currency?: string | null
+          delivered_at?: string | null
+          failed_reason?: string | null
+          first_marketing?: boolean
+          guest_id?: string | null
+          id?: string
+          price_minor?: number | null
+          provider_message_id?: string | null
+          purpose?: string
+          sandbox?: boolean
+          sent_at?: string | null
+          status?: string
+          template?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_message_sends_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "crm_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_message_sends_guest_id_fkey"
+            columns: ["guest_id"]
+            isOneToOne: false
+            referencedRelation: "crm_guests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_message_sends_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_settings: {
+        Row: {
+          holdout_pct: number
+          low_rating_alert_at: number
+          marketing_cap_days: number
+          phone_country_code: string
+          privacy_contact: string | null
+          public_url: string | null
+          quiet_from: string
+          quiet_to: string
+          updated_at: string
+          updated_by: string | null
+          venue_id: string
+          whatsapp_number: string | null
+          winback_min_days: number
+        }
+        Insert: {
+          holdout_pct?: number
+          low_rating_alert_at?: number
+          marketing_cap_days?: number
+          phone_country_code?: string
+          privacy_contact?: string | null
+          public_url?: string | null
+          quiet_from?: string
+          quiet_to?: string
+          updated_at?: string
+          updated_by?: string | null
+          venue_id?: string
+          whatsapp_number?: string | null
+          winback_min_days?: number
+        }
+        Update: {
+          holdout_pct?: number
+          low_rating_alert_at?: number
+          marketing_cap_days?: number
+          phone_country_code?: string
+          privacy_contact?: string | null
+          public_url?: string | null
+          quiet_from?: string
+          quiet_to?: string
+          updated_at?: string
+          updated_by?: string | null
+          venue_id?: string
+          whatsapp_number?: string | null
+          winback_min_days?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_settings_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: true
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_suppressions: {
+        Row: {
+          at: string
+          channel: string
+          identifier_hash: string
+          reason: string
+          venue_id: string
+        }
+        Insert: {
+          at?: string
+          channel: string
+          identifier_hash: string
+          reason: string
+          venue_id?: string
+        }
+        Update: {
+          at?: string
+          channel?: string
+          identifier_hash?: string
+          reason?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_suppressions_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_templates: {
+        Row: {
+          body_ar: string | null
+          body_bs: string
+          body_en: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          provider_template: string | null
+          purpose: string
+          venue_id: string
+        }
+        Insert: {
+          body_ar?: string | null
+          body_bs: string
+          body_en?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          provider_template?: string | null
+          purpose?: string
+          venue_id?: string
+        }
+        Update: {
+          body_ar?: string | null
+          body_bs?: string
+          body_en?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          provider_template?: string | null
+          purpose?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_templates_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_verifications: {
+        Row: {
+          channel: string
+          code: string
+          created_at: string
+          device_hash: string | null
+          expires_at: string
+          guest_id: string
+          id: string
+          session_id: string | null
+          used_at: string | null
+          venue_id: string
+        }
+        Insert: {
+          channel?: string
+          code: string
+          created_at?: string
+          device_hash?: string | null
+          expires_at: string
+          guest_id: string
+          id?: string
+          session_id?: string | null
+          used_at?: string | null
+          venue_id?: string
+        }
+        Update: {
+          channel?: string
+          code?: string
+          created_at?: string
+          device_hash?: string | null
+          expires_at?: string
+          guest_id?: string
+          id?: string
+          session_id?: string | null
+          used_at?: string | null
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_verifications_guest_id_fkey"
+            columns: ["guest_id"]
+            isOneToOne: false
+            referencedRelation: "crm_guests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_verifications_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_visits: {
+        Row: {
+          check_id: string
+          first_paid_at: string
+          guest_id: string
+          id: string
+          qualifying: boolean
+          stamp_status: string
+          total_minor: number
+          venue_id: string
+        }
+        Insert: {
+          check_id: string
+          first_paid_at: string
+          guest_id: string
+          id?: string
+          qualifying?: boolean
+          stamp_status?: string
+          total_minor?: number
+          venue_id?: string
+        }
+        Update: {
+          check_id?: string
+          first_paid_at?: string
+          guest_id?: string
+          id?: string
+          qualifying?: boolean
+          stamp_status?: string
+          total_minor?: number
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_visits_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: true
+            referencedRelation: "session_outcomes"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "crm_visits_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: true
+            referencedRelation: "table_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_visits_guest_id_fkey"
+            columns: ["guest_id"]
+            isOneToOne: false
+            referencedRelation: "crm_guests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_visits_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_worker_state: {
+        Row: {
+          id: boolean
+          last_event_id: number
+          last_retention_day: string | null
+          updated_at: string
+        }
+        Insert: {
+          id?: boolean
+          last_event_id?: number
+          last_retention_day?: string | null
+          updated_at?: string
+        }
+        Update: {
+          id?: boolean
+          last_event_id?: number
+          last_retention_day?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       daily_menu_entries: {
         Row: {
           daily_menu_id: string
@@ -636,6 +1380,148 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "daily_menus_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      discount_code_uses: {
+        Row: {
+          adjustment_id: string
+          at: string
+          check_id: string
+          code_id: string
+          guest_id: string | null
+          id: string
+          venue_id: string
+        }
+        Insert: {
+          adjustment_id: string
+          at?: string
+          check_id: string
+          code_id: string
+          guest_id?: string | null
+          id?: string
+          venue_id?: string
+        }
+        Update: {
+          adjustment_id?: string
+          at?: string
+          check_id?: string
+          code_id?: string
+          guest_id?: string | null
+          id?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "discount_code_uses_adjustment_id_fkey"
+            columns: ["adjustment_id"]
+            isOneToOne: false
+            referencedRelation: "check_adjustments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "discount_code_uses_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: false
+            referencedRelation: "session_outcomes"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "discount_code_uses_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: false
+            referencedRelation: "table_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "discount_code_uses_code_id_fkey"
+            columns: ["code_id"]
+            isOneToOne: false
+            referencedRelation: "discount_codes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "discount_code_uses_guest_id_fkey"
+            columns: ["guest_id"]
+            isOneToOne: false
+            referencedRelation: "crm_guests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "discount_code_uses_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      discount_codes: {
+        Row: {
+          campaign_id: string | null
+          code: string
+          created_at: string
+          created_by: string | null
+          ends_at: string | null
+          id: string
+          is_active: boolean
+          kind: string
+          max_uses: number | null
+          min_order_minor: number
+          note: string | null
+          per_guest_limit: number | null
+          starts_at: string | null
+          value: number
+          venue_id: string
+        }
+        Insert: {
+          campaign_id?: string | null
+          code: string
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          id?: string
+          is_active?: boolean
+          kind: string
+          max_uses?: number | null
+          min_order_minor?: number
+          note?: string | null
+          per_guest_limit?: number | null
+          starts_at?: string | null
+          value: number
+          venue_id?: string
+        }
+        Update: {
+          campaign_id?: string | null
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          id?: string
+          is_active?: boolean
+          kind?: string
+          max_uses?: number | null
+          min_order_minor?: number
+          note?: string | null
+          per_guest_limit?: number | null
+          starts_at?: string | null
+          value?: number
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "discount_codes_campaign_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "crm_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "discount_codes_venue_id_fkey"
             columns: ["venue_id"]
             isOneToOne: false
             referencedRelation: "venues"
@@ -1018,6 +1904,231 @@ export type Database = {
             columns: ["subcategory_id"]
             isOneToOne: false
             referencedRelation: "subcategories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      loyalty_programs: {
+        Row: {
+          daily_cap: number
+          head_start: number
+          is_active: boolean
+          min_order_minor: number
+          reward_amount_minor: number
+          reward_item_id: string | null
+          reward_kind: string
+          reward_label: string | null
+          reward_label_bs: string | null
+          reward_valid_days: number
+          stamps_required: number
+          updated_at: string
+          updated_by: string | null
+          venue_id: string
+        }
+        Insert: {
+          daily_cap?: number
+          head_start?: number
+          is_active?: boolean
+          min_order_minor?: number
+          reward_amount_minor?: number
+          reward_item_id?: string | null
+          reward_kind?: string
+          reward_label?: string | null
+          reward_label_bs?: string | null
+          reward_valid_days?: number
+          stamps_required?: number
+          updated_at?: string
+          updated_by?: string | null
+          venue_id?: string
+        }
+        Update: {
+          daily_cap?: number
+          head_start?: number
+          is_active?: boolean
+          min_order_minor?: number
+          reward_amount_minor?: number
+          reward_item_id?: string | null
+          reward_kind?: string
+          reward_label?: string | null
+          reward_label_bs?: string | null
+          reward_valid_days?: number
+          stamps_required?: number
+          updated_at?: string
+          updated_by?: string | null
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loyalty_programs_reward_item_id_fkey"
+            columns: ["reward_item_id"]
+            isOneToOne: false
+            referencedRelation: "menu_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loyalty_programs_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: true
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      loyalty_rewards: {
+        Row: {
+          adjustment_id: string | null
+          code: string | null
+          code_expires_at: string | null
+          expires_at: string
+          guest_id: string
+          id: string
+          issued_at: string
+          redeemed_at: string | null
+          redeemed_by: string | null
+          redeemed_check_id: string | null
+          venue_id: string
+        }
+        Insert: {
+          adjustment_id?: string | null
+          code?: string | null
+          code_expires_at?: string | null
+          expires_at: string
+          guest_id: string
+          id?: string
+          issued_at?: string
+          redeemed_at?: string | null
+          redeemed_by?: string | null
+          redeemed_check_id?: string | null
+          venue_id?: string
+        }
+        Update: {
+          adjustment_id?: string | null
+          code?: string | null
+          code_expires_at?: string | null
+          expires_at?: string
+          guest_id?: string
+          id?: string
+          issued_at?: string
+          redeemed_at?: string | null
+          redeemed_by?: string | null
+          redeemed_check_id?: string | null
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loyalty_rewards_adjustment_id_fkey"
+            columns: ["adjustment_id"]
+            isOneToOne: false
+            referencedRelation: "check_adjustments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loyalty_rewards_guest_id_fkey"
+            columns: ["guest_id"]
+            isOneToOne: false
+            referencedRelation: "crm_guests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loyalty_rewards_redeemed_check_id_fkey"
+            columns: ["redeemed_check_id"]
+            isOneToOne: false
+            referencedRelation: "session_outcomes"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "loyalty_rewards_redeemed_check_id_fkey"
+            columns: ["redeemed_check_id"]
+            isOneToOne: false
+            referencedRelation: "table_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loyalty_rewards_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      loyalty_stamp_events: {
+        Row: {
+          at: string
+          business_day: string
+          by_staff: string | null
+          check_id: string | null
+          guest_id: string
+          id: string
+          kind: string
+          payment_id: string | null
+          reason: string | null
+          reward_id: string | null
+          stamps: number
+          venue_id: string
+        }
+        Insert: {
+          at?: string
+          business_day?: string
+          by_staff?: string | null
+          check_id?: string | null
+          guest_id: string
+          id?: string
+          kind: string
+          payment_id?: string | null
+          reason?: string | null
+          reward_id?: string | null
+          stamps: number
+          venue_id?: string
+        }
+        Update: {
+          at?: string
+          business_day?: string
+          by_staff?: string | null
+          check_id?: string | null
+          guest_id?: string
+          id?: string
+          kind?: string
+          payment_id?: string | null
+          reason?: string | null
+          reward_id?: string | null
+          stamps?: number
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loyalty_stamp_events_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: false
+            referencedRelation: "session_outcomes"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "loyalty_stamp_events_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: false
+            referencedRelation: "table_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loyalty_stamp_events_guest_id_fkey"
+            columns: ["guest_id"]
+            isOneToOne: false
+            referencedRelation: "crm_guests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loyalty_stamp_events_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loyalty_stamp_events_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
             referencedColumns: ["id"]
           },
         ]
@@ -4518,6 +5629,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "table_sessions_crm_guest_fkey"
+            columns: ["crm_guest_id"]
+            isOneToOne: false
+            referencedRelation: "crm_guests"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "table_sessions_table_id_fkey"
             columns: ["table_id"]
             isOneToOne: false
@@ -5060,6 +6178,102 @@ export type Database = {
         Returns: string
       }
       admin_connectors_overview: { Args: never; Returns: Json }
+      admin_crm_alerts: { Args: never; Returns: Json }
+      admin_crm_campaign_report: {
+        Args: { _campaign_id: string }
+        Returns: Json
+      }
+      admin_crm_campaigns: { Args: never; Returns: Json }
+      admin_crm_close_data_request: {
+        Args: { _idempotency_key: string; _request_id: string }
+        Returns: Json
+      }
+      admin_crm_codes: { Args: never; Returns: Json }
+      admin_crm_consent_texts: { Args: never; Returns: Json }
+      admin_crm_data_requests: { Args: never; Returns: Json }
+      admin_crm_erase_guest: {
+        Args: { _guest_id: string; _idempotency_key: string; _reason: string }
+        Returns: Json
+      }
+      admin_crm_export_guest: {
+        Args: { _guest_id: string; _idempotency_key: string }
+        Returns: Json
+      }
+      admin_crm_guest: { Args: { _guest_id: string }; Returns: Json }
+      admin_crm_guests: {
+        Args: {
+          _limit?: number
+          _offset?: number
+          _search?: string
+          _segment?: Json
+        }
+        Returns: Json
+      }
+      admin_crm_log_data_request: {
+        Args: {
+          _guest_id: string
+          _idempotency_key: string
+          _note: string
+          _type: string
+        }
+        Returns: Json
+      }
+      admin_crm_loyalty: { Args: never; Returns: Json }
+      admin_crm_manual_stamp: {
+        Args: {
+          _guest_id: string
+          _idempotency_key: string
+          _reason: string
+          _stamps: number
+        }
+        Returns: Json
+      }
+      admin_crm_mark_alert_seen: { Args: { _alert_id: string }; Returns: Json }
+      admin_crm_misuse: { Args: { _days?: number }; Returns: Json }
+      admin_crm_overview: { Args: never; Returns: Json }
+      admin_crm_publish_consent_text: {
+        Args: {
+          _body: string
+          _channel: string
+          _idempotency_key: string
+          _language: string
+          _purpose: string
+        }
+        Returns: Json
+      }
+      admin_crm_queue_campaign: {
+        Args: { _campaign_id: string; _idempotency_key: string }
+        Returns: Json
+      }
+      admin_crm_save_campaign: {
+        Args: { _campaign: Json; _idempotency_key: string }
+        Returns: Json
+      }
+      admin_crm_save_code: {
+        Args: { _code: Json; _idempotency_key: string }
+        Returns: Json
+      }
+      admin_crm_save_loyalty: {
+        Args: { _idempotency_key: string; _program: Json }
+        Returns: Json
+      }
+      admin_crm_save_settings: {
+        Args: { _idempotency_key: string; _settings: Json }
+        Returns: Json
+      }
+      admin_crm_segment_preview: {
+        Args: { _channel?: string; _segment: Json }
+        Returns: Json
+      }
+      admin_crm_set_campaign_status: {
+        Args: {
+          _campaign_id: string
+          _idempotency_key: string
+          _status: string
+        }
+        Returns: Json
+      }
+      admin_crm_settings: { Args: never; Returns: Json }
       admin_delete_daypart: {
         Args: { _daypart_id: string; _idempotency_key: string }
         Returns: Json
@@ -5554,6 +6768,409 @@ export type Database = {
       }
       connector_token_hash: { Args: { _token: string }; Returns: string }
       covers_summary: { Args: { _day?: string }; Returns: Json }
+      crm_apply: {
+        Args: {
+          _check: string
+          _key: string
+          _kind: string
+          _line: string
+          _reason: string
+          _source: string
+          _value: number
+        }
+        Returns: Json
+      }
+      crm_apply_code: {
+        Args: {
+          _code: string
+          _key: string
+          _session: Database["public"]["Tables"]["table_sessions"]["Row"]
+        }
+        Returns: Json
+      }
+      crm_builtin_text: {
+        Args: { _language: string; _template: string }
+        Returns: string
+      }
+      crm_campaign_body: {
+        Args: { _campaign: string; _language: string }
+        Returns: string
+      }
+      crm_campaign_json: {
+        Args: { _k: Database["public"]["Tables"]["crm_campaigns"]["Row"] }
+        Returns: Json
+      }
+      crm_channels: { Args: { _venue: string }; Returns: Json }
+      crm_check_guest: { Args: { _check_id: string }; Returns: Json }
+      crm_check_text: {
+        Args: {
+          _channel: string
+          _purpose: string
+          _text_id: string
+          _venue: string
+        }
+        Returns: {
+          body: string
+          channel: string
+          id: string
+          language: string
+          legal_review_pending: boolean
+          published_at: string
+          purpose: string
+          venue_id: string | null
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "crm_consent_texts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      crm_claim_sends: { Args: { _limit?: number }; Returns: Json }
+      crm_consent_map: { Args: { _guest: string }; Returns: Json }
+      crm_consent_now: {
+        Args: { _channel: string; _guest: string; _purpose: string }
+        Returns: boolean
+      }
+      crm_contact_of: {
+        Args: { _channel: string; _guest: string }
+        Returns: {
+          value: string
+          verified: boolean
+        }
+      }
+      crm_currency: { Args: { _venue: string }; Returns: string }
+      crm_current_text: {
+        Args: {
+          _channel: string
+          _language: string
+          _purpose: string
+          _venue: string
+        }
+        Returns: {
+          body: string
+          channel: string
+          id: string
+          language: string
+          legal_review_pending: boolean
+          published_at: string
+          purpose: string
+          venue_id: string | null
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "crm_consent_texts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      crm_delivery_status: {
+        Args: { _error?: string; _provider_message_id: string; _status: string }
+        Returns: Json
+      }
+      crm_enter_staff: { Args: { _permission: string }; Returns: string }
+      crm_erase: {
+        Args: {
+          _actor: string
+          _channel?: string
+          _guest: string
+          _reason?: string
+        }
+        Returns: Json
+      }
+      crm_export_json: { Args: { _guest: string }; Returns: Json }
+      crm_footer: {
+        Args: {
+          _channel: string
+          _first: boolean
+          _language: string
+          _link: string
+          _purpose: string
+        }
+        Returns: string
+      }
+      crm_grant_consent: {
+        Args: {
+          _age_confirmed?: boolean
+          _channel: string
+          _email?: string
+          _guest_token?: string
+          _purpose: string
+          _session_id: string
+          _text_id: string
+          _token: string
+        }
+        Returns: Json
+      }
+      crm_guest_delete: { Args: { _guest_token: string }; Returns: Json }
+      crm_guest_export: { Args: { _guest_token: string }; Returns: Json }
+      crm_guest_grant: {
+        Args: {
+          _age_confirmed?: boolean
+          _channel: string
+          _email?: string
+          _guest_token: string
+          _purpose: string
+          _text_id: string
+        }
+        Returns: Json
+      }
+      crm_guest_page: { Args: { _guest_token: string }; Returns: Json }
+      crm_guest_page_json: {
+        Args: { _guest: string; _venue: string }
+        Returns: Json
+      }
+      crm_guest_redeem_code: {
+        Args: {
+          _code: string
+          _idempotency_key: string
+          _session_id: string
+          _token: string
+        }
+        Returns: Json
+      }
+      crm_guest_row: {
+        Args: { _guest: string; _unmasked: boolean }
+        Returns: Json
+      }
+      crm_guest_state: {
+        Args: {
+          _guest_token?: string
+          _language?: string
+          _session_id: string
+          _token: string
+        }
+        Returns: Json
+      }
+      crm_guest_stats: {
+        Args: { _venue: string }
+        Returns: {
+          created_at: string
+          first_visit_at: string
+          guest_id: string
+          holdout: boolean
+          language: string
+          last_visit_at: string
+          total_minor: number
+          visits: number
+        }[]
+      }
+      crm_guest_update: {
+        Args: { _guest_token: string; _patch: Json }
+        Returns: Json
+      }
+      crm_holdout_for: {
+        Args: { _guest: string; _venue: string }
+        Returns: boolean
+      }
+      crm_identifier_hash: {
+        Args: { _value: string; _venue: string }
+        Returns: string
+      }
+      crm_inbound_stop: {
+        Args: { _business_number?: string; _from_phone: string }
+        Returns: Json
+      }
+      crm_is_quiet: { Args: { _at?: string; _venue: string }; Returns: boolean }
+      crm_issue_rewards: {
+        Args: { _guest: string; _venue: string }
+        Returns: number
+      }
+      crm_join: {
+        Args: {
+          _client_id?: string
+          _first_name?: string
+          _language?: string
+          _phone: string
+          _session_id: string
+          _token: string
+        }
+        Returns: Json
+      }
+      crm_link_check: {
+        Args: { _guest: string; _session: string }
+        Returns: boolean
+      }
+      crm_log_request: {
+        Args: {
+          _channel: string
+          _done: boolean
+          _guest: string
+          _note?: string
+          _type: string
+          _venue: string
+        }
+        Returns: string
+      }
+      crm_loyalty_json: {
+        Args: { _language: string; _venue: string }
+        Returns: Json
+      }
+      crm_mask_email: { Args: { _email: string }; Returns: string }
+      crm_mask_phone: { Args: { _cc?: string; _e164: string }; Returns: string }
+      crm_new_code: { Args: { _venue: string }; Returns: string }
+      crm_new_token: { Args: never; Returns: string }
+      crm_normalise_phone: {
+        Args: { _cc?: string; _raw: string }
+        Returns: string
+      }
+      crm_on_payment: { Args: { _event: Json }; Returns: string }
+      crm_process_events: { Args: { _limit?: number }; Returns: number }
+      crm_process_recent: { Args: { _venue: string }; Returns: number }
+      crm_queue_send: {
+        Args: {
+          _body: string
+          _campaign: string
+          _channel: string
+          _guest: string
+          _purpose: string
+          _template: string
+        }
+        Returns: string
+      }
+      crm_record_consent: {
+        Args: {
+          _action: string
+          _age: boolean
+          _channel: string
+          _guest: string
+          _method: string
+          _purpose: string
+          _session: string
+          _source: string
+          _text_id: string
+          _venue: string
+        }
+        Returns: boolean
+      }
+      crm_redeem_code: {
+        Args: { _check_id: string; _code: string; _idempotency_key: string }
+        Returns: Json
+      }
+      crm_redeem_reward: {
+        Args: { _check_id: string; _code: string; _idempotency_key: string }
+        Returns: Json
+      }
+      crm_render: { Args: { _guest: string; _text: string }; Returns: string }
+      crm_request_json: {
+        Args: { _d: Database["public"]["Tables"]["crm_data_requests"]["Row"] }
+        Returns: Json
+      }
+      crm_retention_run: { Args: never; Returns: Json }
+      crm_reward_code: {
+        Args: { _guest_token: string; _reward_id: string }
+        Returns: Json
+      }
+      crm_rewards_json: { Args: { _guest: string }; Returns: Json }
+      crm_run_automations: { Args: never; Returns: Json }
+      crm_segment_guests: {
+        Args: { _segment: Json; _venue: string }
+        Returns: string[]
+      }
+      crm_send_gate: {
+        Args: {
+          _campaign_type?: string
+          _channel: string
+          _guest: string
+          _purpose: string
+          _template: string
+        }
+        Returns: string
+      }
+      crm_send_result: {
+        Args: {
+          _currency?: string
+          _error?: string
+          _price_minor?: number
+          _provider_message_id?: string
+          _sandbox?: boolean
+          _send_id: string
+          _status: string
+        }
+        Returns: Json
+      }
+      crm_set_email: {
+        Args: { _email: string; _guest: string; _venue: string }
+        Returns: string
+      }
+      crm_settings_of: {
+        Args: { _venue: string }
+        Returns: {
+          holdout_pct: number
+          low_rating_alert_at: number
+          marketing_cap_days: number
+          phone_country_code: string
+          privacy_contact: string | null
+          public_url: string | null
+          quiet_from: string
+          quiet_to: string
+          updated_at: string
+          updated_by: string | null
+          venue_id: string
+          whatsapp_number: string | null
+          winback_min_days: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "crm_settings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      crm_sha256: { Args: { _text: string }; Returns: string }
+      crm_stamp_balance: { Args: { _guest: string }; Returns: number }
+      crm_text_json: {
+        Args: {
+          _t: Database["public"]["Tables"]["crm_consent_texts"]["Row"]
+          _venue: string
+        }
+        Returns: Json
+      }
+      crm_token_guest: {
+        Args: { _guest_token: string }
+        Returns: {
+          device_id: string
+          guest_id: string
+          status: string
+          venue_id: string
+          verified: boolean
+        }
+      }
+      crm_venue_name: { Args: { _venue: string }; Returns: string }
+      crm_verification_for: {
+        Args: {
+          _device_hash: string
+          _guest: string
+          _language: string
+          _session: string
+          _venue: string
+        }
+        Returns: Json
+      }
+      crm_verify_email: {
+        Args: { _code: string; _guest_token: string }
+        Returns: Json
+      }
+      crm_verify_whatsapp: {
+        Args: { _business_number?: string; _from_phone: string; _text: string }
+        Returns: Json
+      }
+      crm_wa_link: {
+        Args: { _code: string; _language: string; _venue: string }
+        Returns: string
+      }
+      crm_withdraw: {
+        Args: {
+          _channel: string
+          _guest_token: string
+          _purpose: string
+          _via?: string
+        }
+        Returns: Json
+      }
+      crm_write: { Args: { _mode: string }; Returns: undefined }
       current_venue: { Args: never; Returns: string }
       daily_anomalies: { Args: never; Returns: Json }
       daily_menu_price_override: {
@@ -7000,6 +8617,7 @@ export type Database = {
       rotate_table_qr_token: { Args: { _table_id: string }; Returns: string }
       rotate_venue_qr_token: { Args: never; Returns: string }
       run_daily_maintenance: { Args: never; Returns: Json }
+      run_scheduled_crm: { Args: never; Returns: Json }
       run_scheduled_learning_refresh: { Args: never; Returns: Json }
       run_scheduled_maintenance: { Args: never; Returns: Json }
       run_scheduled_reco_measuring: { Args: never; Returns: Json }
