@@ -521,13 +521,13 @@ export const hhmm = (t: string | null | undefined) => (t ?? '').slice(0, 5);
 
 export interface SettingsDraft {
   whatsapp_number: string; phone_country_code: string; quiet_from: string; quiet_to: string;
-  holdout_pct: string; marketing_cap_days: string; winback_min_days: string; privacy_contact: string; low_rating_alert_at: string;
+  holdout_pct: string; marketing_cap_days: string; winback_min_days: string; privacy_contact: string; public_url: string; low_rating_alert_at: string;
 }
 
 export const settingsDraft = (s: CrmSettings): SettingsDraft => ({
   whatsapp_number: s.whatsapp_number ?? '', phone_country_code: s.phone_country_code ?? '', quiet_from: hhmm(s.quiet_from), quiet_to: hhmm(s.quiet_to),
   holdout_pct: String(s.holdout_pct), marketing_cap_days: String(s.marketing_cap_days), winback_min_days: String(s.winback_min_days),
-  privacy_contact: s.privacy_contact ?? '', low_rating_alert_at: String(s.low_rating_alert_at),
+  privacy_contact: s.privacy_contact ?? '', public_url: s.public_url ?? '', low_rating_alert_at: String(s.low_rating_alert_at),
 });
 
 export type SettingsProblem = { field: keyof SettingsDraft; message: string };
@@ -546,13 +546,16 @@ export function checkSettings(d: SettingsDraft): { problems: SettingsProblem[]; 
   if (!(cap >= 28 && cap <= 365)) problems.push({ field: 'marketing_cap_days', message: 'At least 28 days between marketing messages, at most 365.' });
   const winback = int(d.winback_min_days);
   if (!(winback >= 7 && winback <= 365)) problems.push({ field: 'winback_min_days', message: 'Between 7 and 365 days.' });
+  const url = d.public_url.trim();
+  if (url && !/^https?:\/\/[^\s/$.?#][^\s]*\.[^\s]+$/i.test(url)) problems.push({ field: 'public_url', message: 'Write the full address, starting with https://' });
   const low = int(d.low_rating_alert_at);
   if (!(low >= 1 && low <= 5)) problems.push({ field: 'low_rating_alert_at', message: 'Choose a rating from 1 to 5.' });
   if (problems.length) return { problems, value: null };
   return {
     problems,
     value: {
-      whatsapp_number: wa ? (wa.startsWith('+') ? wa : `+${wa}`) : null,
+      // The server keeps the old number for null; an empty string clears it.
+      whatsapp_number: wa ? (wa.startsWith('+') ? wa : `+${wa}`) : '',
       phone_country_code: cc,
       quiet_from: d.quiet_from,
       quiet_to: d.quiet_to,
@@ -560,6 +563,7 @@ export function checkSettings(d: SettingsDraft): { problems: SettingsProblem[]; 
       marketing_cap_days: cap,
       winback_min_days: winback,
       privacy_contact: d.privacy_contact.trim() || null,
+      public_url: url ? url.replace(/\/+$/, '') : null,
       low_rating_alert_at: low,
     },
   };

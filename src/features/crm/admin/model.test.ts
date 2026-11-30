@@ -252,7 +252,7 @@ describe('codes', () => {
 describe('settings', () => {
   const base = {
     whatsapp_number: '+38761234567', phone_country_code: '387', holdout_pct: 10, quiet_from: '21:00:00', quiet_to: '09:00:00',
-    marketing_cap_days: 28, winback_min_days: 30, privacy_contact: null, low_rating_alert_at: 2,
+    marketing_cap_days: 28, winback_min_days: 30, privacy_contact: null, public_url: 'https://menu.example.ba', low_rating_alert_at: 2,
   };
 
   it('round-trips the settings through the form', () => {
@@ -262,6 +262,9 @@ describe('settings', () => {
   it('cleans a typed number and refuses what the gate would not allow', () => {
     const d = settingsDraft(base);
     expect(checkSettings({ ...d, whatsapp_number: '387 61 234-567', phone_country_code: '+387' }).value).toMatchObject({ whatsapp_number: '+38761234567', phone_country_code: '387' });
+    expect(checkSettings({ ...d, whatsapp_number: ' ', public_url: ' https://menu.example.ba/ ' }).value).toMatchObject({ whatsapp_number: '', public_url: 'https://menu.example.ba' });
+    expect(checkSettings({ ...d, public_url: '' }).value?.public_url).toBeNull();
+    expect(checkSettings({ ...d, public_url: 'menu.example' }).problems.map((p) => p.field)).toEqual(['public_url']);
     const { problems } = checkSettings({ ...d, whatsapp_number: '12', holdout_pct: '80', marketing_cap_days: '7', winback_min_days: '1', low_rating_alert_at: '9', quiet_to: '' });
     expect(problems.map((p) => p.field)).toEqual(['whatsapp_number', 'quiet_from', 'holdout_pct', 'marketing_cap_days', 'winback_min_days', 'low_rating_alert_at']);
   });

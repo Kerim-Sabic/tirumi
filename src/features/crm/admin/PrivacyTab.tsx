@@ -75,6 +75,9 @@ const SettingsForm = ({ s }: { s: CrmSettings }) => {
           <Field id="crm-s-contact" label="Privacy contact" optional help="An e-mail or phone on the guest's privacy page, for questions about their data.">
             <Input id="crm-s-contact" value={d.privacy_contact} onChange={(e) => set({ privacy_contact: e.target.value })} className={INPUT} placeholder="privacy@example.ba" />
           </Field>
+          <Field id="crm-s-url" label="Guest app address" problem={of('public_url')} help="Where guests open your menu, e.g. https://menu.example.ba. Every message links from here to the guest's own page and to unsubscribe, so e-mail offers are held until it is set.">
+            <Input id="crm-s-url" type="url" inputMode="url" value={d.public_url} onChange={(e) => set({ public_url: e.target.value })} className={INPUT} placeholder="https://" />
+          </Field>
           <Field id="crm-s-low" label="Alert me at a rating of" problem={of('low_rating_alert_at')} help="A visit rated this or lower shows in Overview. It never changes what the guest sees.">
             <select id="crm-s-low" className={SELECT} value={d.low_rating_alert_at} onChange={(e) => set({ low_rating_alert_at: e.target.value })}>
               {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} {n === 1 ? 'star' : 'stars'} or lower</option>)}

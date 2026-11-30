@@ -70,7 +70,7 @@ const code: DiscountCode = {
 
 const settings: CrmSettings = {
   whatsapp_number: '+38761234567', phone_country_code: '387', holdout_pct: 10, quiet_from: '21:00:00', quiet_to: '09:00:00',
-  marketing_cap_days: 28, winback_min_days: 30, privacy_contact: null, low_rating_alert_at: 2,
+  marketing_cap_days: 28, winback_min_days: 30, privacy_contact: null, public_url: null, low_rating_alert_at: 2,
 };
 
 const text = (p: Partial<ConsentTextRow>): ConsentTextRow => ({
