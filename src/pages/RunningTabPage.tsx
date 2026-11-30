@@ -16,6 +16,7 @@ import { staggerContainer, fadeUp, useCountUp } from '@/lib/motion';
 import { requestBill as requestGuestBill } from '@/lib/guest-api';
 import { tableTab } from '@/features/waiter/api';
 import { useTableText } from '@/features/waiter/strings';
+import { shownOptions } from '@/features/waiter/model';
 import LineOptions from '@/features/modifiers/LineOptions';
 import { snapshotToCart } from '@/features/modifiers/model';
 import SplitBillSheet from '@/components/guest/SplitBillSheet';
@@ -340,7 +341,7 @@ const RunningTabPage = () => {
                           {/* The options it was ordered with (workstream A's line, as in the cart). */}
                           <LineOptions item={{
                             id: oi.id, menuItemId: oi.menu_item_id, name: oi.menu_items?.name ?? '', name_bs: oi.menu_items?.name_bs, name_ar: oi.menu_items?.name_ar,
-                            price: Number(oi.unit_price), quantity: oi.quantity, modifiers: snapshotToCart(oi.modifiers),
+                            price: Number(oi.unit_price), quantity: oi.quantity, modifiers: snapshotToCart(shownOptions(oi.modifiers)),
                           }} />
                           {/* What a combo contained (20261026100100 adds it to the tab). */}
                           {parseComponents(oi.components).length > 0 && (

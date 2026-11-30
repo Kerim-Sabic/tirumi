@@ -450,7 +450,7 @@ function Tile({ item, count, onTap, onOptions }: { item: PadItem; count: number;
         !item.orderable ? 'border-border/60 bg-muted/40 text-muted-foreground'
           : count > 0 ? 'border-primary bg-primary/5' : 'border-border bg-card shadow-[0_1px_2px_hsl(150_10%_15%/0.04)]'}`}
     >
-      <span className={`line-clamp-2 break-words pe-5 text-[14px] font-semibold leading-tight ${item.orderable ? 'text-foreground' : 'line-through'}`}>{item.name}</span>
+      <span className={`line-clamp-2 break-words text-[14px] font-semibold leading-tight ${count > 0 ? 'pe-3' : ''} ${item.orderable ? 'text-foreground' : 'line-through'}`}>{item.name}</span>
       <span className="mt-1 flex items-center justify-between gap-1 text-xs tabular-nums text-muted-foreground">
         {item.orderable ? money(item.price_minor) : 'Out for now'}
         {item.has_options && item.orderable && <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden />}

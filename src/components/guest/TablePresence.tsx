@@ -79,7 +79,7 @@ const TableCartPresence = ({ atTable }: { atTable: boolean }) => {
     if (!cart || !atTable || greeted.current === cart.check_id) return;
     greeted.current = cart.check_id;
     if (others.count > 0 && !pathname.startsWith('/tab')) {
-      toast(tt('pill_label', { n: others.count }), { duration: 8000, action: { label: tt('table_cart'), onClick: openTab } });
+      toast(tt('others_have', { n: others.count }), { duration: 8000, action: { label: tt('view'), onClick: openTab } });
     }
   }, [cart, atTable, others.count, pathname, tt, openTab]);
 

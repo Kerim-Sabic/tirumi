@@ -15,12 +15,13 @@ import { removeTableLine, sendTableCart, useSharedCart } from '@/lib/shared-cart
 import LineOptions from '@/features/modifiers/LineOptions';
 import { snapshotToCart } from '@/features/modifiers/model';
 import { refusedItemIds, type CartViewLine } from './api';
+import { shownOptions } from './model';
 import { useTableText } from './strings';
 
 /** A cart line as workstream A's LineOptions reads one (it only looks at the names and the options). */
 const asCartItem = (l: CartViewLine): CartItem => ({
   id: l.client_line_id, menuItemId: l.menu_item_id, name: l.name ?? '', name_bs: l.name_bs, name_ar: l.name_ar,
-  price: (l.unit_price_minor ?? 0) / 100, quantity: l.quantity, modifiers: snapshotToCart(l.modifiers),
+  price: (l.unit_price_minor ?? 0) / 100, quantity: l.quantity, modifiers: snapshotToCart(shownOptions(l.modifiers)),
 });
 
 export default function TableCart({ lang }: SlotProps['guest.tab.after-orders']) {

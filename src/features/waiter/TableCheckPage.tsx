@@ -20,10 +20,10 @@ import { useStaffTables } from '@/lib/realtime';
 import { formatClock } from '@/lib/timing';
 import type { ModifierSnapshot } from '@/contracts/order';
 import { placeStaffOrder, staffCartView, waiterCheck, WAITER_KEYS, type CartViewLine } from './api';
-import { money, sendErrorMessage } from './model';
+import { money, sendErrorMessage, shownOptions } from './model';
 
 const optionWords = (mods: ModifierSnapshot[] | null | undefined, notes?: string | null) =>
-  [...(mods ?? []).map((m) => `${m.quantity > 1 ? `${m.quantity} × ` : ''}${m.name}`), ...(notes ? [notes] : [])].join(' · ');
+  [...shownOptions(mods).map((m) => `${m.quantity > 1 ? `${m.quantity} × ` : ''}${m.name}`), ...(notes ? [notes] : [])].join(' · ');
 
 const TableCheckPage = () => {
   const { checkId = '' } = useParams();

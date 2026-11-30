@@ -90,12 +90,13 @@ export const TABLE_STRINGS = {
   /** The floating note on the menu when others have lines in the table's cart. */
   pill: { en: 'Table\'s cart · {n}', bs: 'Korpa stola · {n}', ar: 'سلة الطاولة · {n}' },
   pill_label: { en: 'The table\'s cart: {n} from others at the table. Open the tab.', bs: 'Korpa stola: {n} od drugih za stolom. Otvori račun.', ar: 'سلة الطاولة: {n} من الآخرين. افتح الحساب.' },
-  /** A late joiner, the moment they are let in. */
-  joined: {
-    en: 'You are at the table. In the table\'s cart: {cart}. Ordered so far: {orders}.',
-    bs: 'Za stolom ste. U korpi stola: {cart}. Do sada naručeno: {orders}.',
-    ar: 'أنت على الطاولة. في سلة الطاولة: {cart}. الطلبات حتى الآن: {orders}.',
+  /** Somebody who has just sat down (a late joiner), told once what the table has already put together. */
+  others_have: {
+    en: 'Others at the table have {n} in the table\'s cart',
+    bs: 'Drugi za stolom imaju {n} u korpi stola',
+    ar: 'لدى الآخرين على الطاولة {n} في سلة الطاولة',
   },
+  view: { en: 'View', bs: 'Pogledaj', ar: 'عرض' },
 } satisfies Record<string, Entry>;
 
 export type TableStringKey = keyof typeof TABLE_STRINGS;

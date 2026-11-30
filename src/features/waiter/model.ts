@@ -287,6 +287,15 @@ export function sections(items: readonly PadItem[]): { id: string; name: string;
   return [...map.values()];
 }
 
+/**
+ * The options worth saying on a line that is already ordered: what was picked on purpose.
+ * A plain default that costs nothing ("Regular", "Cow milk") is how the dish comes, and the
+ * kitchen's ticket leaves it out too (the snapshot says is_default).
+ */
+export function shownOptions<T extends { price_delta_minor: number | string }>(mods: readonly T[] | null | undefined): T[] {
+  return (mods ?? []).filter((m) => !((m as T & { is_default?: boolean }).is_default === true && !Number(m.price_delta_minor)));
+}
+
 /** "Guest 1" … "Guest n": who a line is for, when the table splits the bill by person. */
 export const seatLabel = (n: number): string => `Guest ${n}`;
 

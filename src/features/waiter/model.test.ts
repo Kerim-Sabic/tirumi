@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addLine, addRound, cartToPad, changeQuantity, countByItem, fold, lineDetail, lineKey, MAX_LINE_QUANTITY, padCount,
-  padTotalMinor, quickKeyItems, removeLine, searchItems, sections, sendErrorMessage, setNote, toOrderInput, undoLast,
+  padTotalMinor, quickKeyItems, removeLine, searchItems, sections, sendErrorMessage, setNote, shownOptions, toOrderInput, undoLast,
   unitWithOptions, type PadItem, type PadLine, type PadModifier,
 } from './model';
 import type { CartViewLine, Round } from './api';
@@ -264,6 +264,19 @@ describe('quick keys and sections', () => {
   it('sections follow the menu: one per category, dishes in order', () => {
     expect(sections(MENU).map((s) => [s.name, s.items.map((i) => i.id)])).toEqual([
       ['Drinks', ['latte', 'beer', 'cola']], ['Food', ['cevapi', 'duvec']]]);
+  });
+});
+
+describe('the options shown on an ordered line', () => {
+  it('leaves out a free default and keeps what was picked on purpose', () => {
+    const mods = [
+      { name: 'Regular', is_default: true, price_delta_minor: 0 },
+      { name: 'Oat milk', is_default: false, price_delta_minor: 50 },
+      { name: 'No onion', price_delta_minor: 0 },
+      { name: 'House sauce', is_default: true, price_delta_minor: '30' },
+    ];
+    expect(shownOptions(mods).map((m) => m.name)).toEqual(['Oat milk', 'No onion', 'House sauce']);
+    expect(shownOptions(null)).toEqual([]);
   });
 });
 
