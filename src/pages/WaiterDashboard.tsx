@@ -873,6 +873,8 @@ const WaiterDashboard = () => {
         {/* In the page, not the sticky header: with the end-of-day notice in
             it the header took 42% of a 390px phone and 48% of a 360px one,
             and the list it exists to show was barely on screen. */}
+        {/* A ticket that did not print: Reprint / Mark handled (src/features/print-safety). Nothing is drawn while all is well. */}
+        <Slot name="staff.print-alert" props={{ screen: 'waiter' }} />
         <MenuOnlyNotice audience="waiter" />
         {/* 86 a dish or count portions (workstream D: src/features/menu-time). */}
         <SoldOutButton variant="waiter" />

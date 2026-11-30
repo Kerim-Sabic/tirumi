@@ -39,6 +39,8 @@ export interface SlotProps {
   'admin.reports.tabs': AdminSlot;
   /** More cards on the admin dashboard. */
   'admin.dashboard.cards': AdminSlot;
+  /** A persistent alert at the top of a staff screen (print safety: a ticket did not print). Renders nothing when all is well. */
+  'staff.print-alert': { screen: 'kitchen' | 'waiter' | 'admin' };
 }
 
 export type SlotName = keyof SlotProps;
@@ -47,4 +49,5 @@ export const SLOT_NAMES: readonly SlotName[] = [
   'guest.order-sent.after', 'guest.tab.after-orders', 'guest.tab.footer', 'guest.dish.options',
   'waiter.table.actions', 'waiter.table.header',
   'admin.menu-item.panel', 'admin.menu.tabs', 'admin.reports.tabs', 'admin.dashboard.cards',
+  'staff.print-alert',
 ];

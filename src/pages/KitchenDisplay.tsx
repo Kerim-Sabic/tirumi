@@ -34,6 +34,7 @@ import { printerHealth, type PrinterHealth } from '@/lib/printers-api';
 import { cloudCoveredTypes, printerFor, printerSummary, ticketStateLabel, type TicketState } from '@/lib/print-routing';
 import ConnectionPill from '@/components/staff/ConnectionPill';
 import MenuOnlyNotice from '@/components/staff/MenuOnlyNotice';
+import { Slot } from '@/components/slots';
 import KitchenOrderCard, {
   type KitchenItem, type KitchenOrder, type OrderItemStatus, type OrderStatus, type PrintStateLine, type StationFilter,
 } from '@/components/staff/KitchenOrderCard';
@@ -1743,6 +1744,8 @@ const KitchenDisplay = () => {
           </motion.div>
         )}
       </AnimatePresence>
+      {/* A ticket that did not print, and a printer that is offline (src/features/print-safety). Nothing is drawn while all is well. */}
+      <Slot name="staff.print-alert" props={{ screen: 'kitchen' }} />
       {/* Larger than the guests' notice: read from arm's length. */}
       <MenuOnlyNotice audience="kitchen" outerClassName="px-4 pt-4" className="text-base" />
 
