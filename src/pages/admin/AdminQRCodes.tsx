@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { diningTables } from '@/lib/dining-tables';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { QRCodeSVG } from 'qrcode.react';
@@ -184,7 +185,7 @@ const AdminQRCodes = () => {
 
   const load = async () => {
     const [{ data: rows, error: tablesError }, { data: settings, error: settingsError }] = await Promise.all([
-      supabase.from('tables').select('*').order('table_number'),
+      diningTables('*').order('table_number'),
       // One row: the access rules show this restaurant's settings only.
       // '*', not a column list: venue_id exists only once the two-restaurant migration is in.
       supabase.from('restaurant_settings').select('*').maybeSingle(),

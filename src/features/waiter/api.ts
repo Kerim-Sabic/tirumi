@@ -6,6 +6,7 @@
  * Payments are never written here: the pay sheet is workstream E's (src/features/till).
  */
 import { supabase } from '@/integrations/supabase/client';
+import { diningTables } from '@/lib/dining-tables';
 import type { CheckView, ModifierSnapshot, OrderLineInput } from '@/contracts/order';
 
 /** What the RPCs raise, with the fields the screens read (code P0002 + DETAIL = the dishes refused). */
@@ -300,7 +301,7 @@ export interface FloorTable {
 /** Every table of the restaurant with its open check, for the table picker. */
 export async function floorTables(): Promise<FloorTable[]> {
   const [tables, sessions] = await Promise.all([
-    supabase.from('tables').select('id, table_number').order('table_number'),
+    diningTables('id, table_number').order('table_number'),
     supabase.from('table_sessions').select('id, table_id, opened_at, assigned_waiter_id').eq('is_active', true),
   ]);
   if (tables.error) throw new WaiterApiError(tables.error.message, tables.error.code);

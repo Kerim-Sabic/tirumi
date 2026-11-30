@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
@@ -72,6 +72,31 @@ describe('take-away checkout', () => {
     expect(api.place).not.toHaveBeenCalled();
   });
 
+  it('offers the coming days when the restaurant takes orders ahead, and sends the slot of the day picked', async () => {
+    api.state = {
+      ...api.state!, today: '2099-12-04', max_days_ahead: 2,
+      days: [{ date: '2099-12-05', slots: [{ start: '2099-12-05T08:00:00Z', end: '2099-12-05T08:15:00Z', available: true, full: false }] }],
+    };
+    api.place.mockResolvedValue(view({ status_token: 'tok-ahead-0123456789abcd', scheduled: true }));
+    wrap(<PickupCheckoutPage />, '/pickup/checkout');
+    const days = screen.getByTestId('pickup-days');
+    expect(days.textContent).toContain('Today');
+    expect(days.textContent).toContain('Tomorrow');
+    fireEvent.click(screen.getByRole('radio', { name: 'Tomorrow' }));
+    // Tomorrow's own slot (09:00 in Sarajevo), not today's.
+    fireEvent.click(screen.getByRole('radio', { name: '09:00' }));
+    fireEvent.change(screen.getByTestId('pickup-name'), { target: { value: 'Amra' } });
+    fireEvent.change(screen.getByTestId('pickup-phone'), { target: { value: '061 234 567' } });
+    fireEvent.click(screen.getByTestId('pickup-confirm'));
+    await waitFor(() => expect(api.place).toHaveBeenCalledTimes(1));
+    expect(api.place.mock.calls[0][0]).toMatchObject({ pickupAt: '2099-12-05T08:00:00Z', name: 'Amra' });
+  });
+
+  it('shows no day chips when only today can be picked', () => {
+    wrap(<PickupCheckoutPage />, '/pickup/checkout');
+    expect(screen.queryByTestId('pickup-days')).toBeNull();
+  });
+
   it('shows a full time as full and not pickable', () => {
     wrap(<PickupCheckoutPage />, '/pickup/checkout');
     const full = screen.getByRole('radio', { name: /Full/ });
@@ -110,6 +135,10 @@ describe('take-away checkout', () => {
 });
 
 describe('status page', () => {
+  // The page says "Tomorrow …" relative to the device's clock: pin it to the test's day.
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-04T10:00:00Z')); });
+  afterEach(() => { vi.useRealTimers(); });
+
   it('shows the number large and says ready in the guest\'s language', () => {
     useLanguageStore.setState({ locale: 'ar' });
     api.status = view({ status: 'ready' });
@@ -124,6 +153,17 @@ describe('status page', () => {
     wrap(null, '/pickup/order/tok');
     expect(screen.getByText('We start it in time for 13:00')).toBeTruthy();
     expect(screen.getByText('To pay at pickup')).toBeTruthy();
+  });
+
+  it("names the day of an order placed ahead, in the guest's language", () => {
+    api.status = view({ scheduled: true, asap: false, pickup_at: '2026-12-05T11:15:00Z' });
+    wrap(null, '/pickup/order/tok');
+    expect(screen.getByText('We start it in time for Tomorrow 12:15')).toBeTruthy();
+    expect(screen.getByText('Pickup at Tomorrow 12:15')).toBeTruthy();
+    cleanup();
+    useLanguageStore.setState({ locale: 'bs' });
+    wrap(null, '/pickup/order/tok');
+    expect(screen.getByText('Preuzimanje u Sutra 12:15')).toBeTruthy();
   });
 });
 

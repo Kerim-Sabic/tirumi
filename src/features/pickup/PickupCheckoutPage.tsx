@@ -22,7 +22,7 @@ import LineOptions from '@/features/modifiers/LineOptions';
 import { MENU_TIME_KEYS } from '@/features/menu-time/api';
 import { PICKUP_KEYS, placePickupOrder, useGuestPickup } from './api';
 import {
-  clock, formProblems, normalizePhone, PICKUP_PATH, pickupErrorKey, pickupStatusPath, slotsByHour, toOrderLines,
+  clock, dayText, formProblems, normalizePhone, PICKUP_PATH, pickupDays, pickupErrorKey, pickupStatusPath, slotsByHour, toOrderLines,
   type FormProblem,
 } from './model';
 import { usePickupT } from './strings';
@@ -50,6 +50,7 @@ export default function PickupCheckoutPage() {
   const [name, setName] = useState(initial.name);
   const [phone, setPhone] = useState(initial.phone);
   const [when, setWhen] = useState<'asap' | string | null>(null);
+  const [dayPick, setDayPick] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,8 +58,14 @@ export default function PickupCheckoutPage() {
 
   const state = pickup.data;
   const tz = state?.time_zone ?? 'Europe/Sarajevo';
-  const slots = (state?.slots ?? []).filter((s) => new Date(s.end).getTime() > Date.now() - 60_000);
-  const hours = slotsByHour(slots.filter((s) => s.available || s.full), tz);
+  // Today's slots (not yet over) and, when the restaurant takes orders ahead, the coming days'.
+  const days = pickupDays(state, tz).map((d) => ({ ...d, slots: d.slots.filter((s) => new Date(s.end).getTime() > Date.now() - 60_000) }))
+    .filter((d) => d.slots.length > 0);
+  const today = state?.today ?? days[0]?.date;
+  const day = days.find((d) => d.date === dayPick) ?? days.find((d) => d.slots.some((s) => s.available)) ?? days[0];
+  const slots = days.flatMap((d) => d.slots);
+  const hours = slotsByHour((day?.slots ?? []).filter((s) => s.available || s.full), tz);
+  const dayWords = { today: say('day_today'), tomorrow: say('day_tomorrow') };
   const asapOk = !!state?.asap?.available;
   const requirePhone = state?.require_phone !== false;
   const total = items.reduce((n, i) => n + i.price * i.quantity, 0);
@@ -121,7 +128,7 @@ export default function PickupCheckoutPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-36" data-testid="pickup-checkout">
+    <div className="mx-auto min-h-screen max-w-xl bg-background pb-36" data-testid="pickup-checkout">
       <header className="sticky top-0 z-30 glass">
         <div className="flex items-center gap-3 px-4 py-4">
           <button type="button" onClick={() => navigate(PICKUP_PATH)} aria-label={say('back_to_menu')}
@@ -186,8 +193,22 @@ export default function PickupCheckoutPage() {
 
           <div className={`rounded-2xl border bg-card px-4 py-3.5 ${when && when !== 'asap' ? 'border-primary ring-1 ring-primary' : 'border-border'}`}>
             <p className="font-sans text-[15px] font-semibold text-foreground">{say('pick_time')}</p>
+            {days.length > 1 && today && (
+              <div role="radiogroup" aria-label={say('pick_day')} className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" data-testid="pickup-days">
+                {days.map((d) => {
+                  const on = d.date === day?.date;
+                  return (
+                    <button key={d.date} type="button" role="radio" aria-checked={on} data-date={d.date} onClick={() => setDayPick(d.date)}
+                      className={`min-h-[44px] shrink-0 rounded-full border px-4 font-sans text-sm font-medium transition-colors ${
+                        on ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background text-foreground hover:border-primary/50'}`}>
+                      {dayText(d.date, today, locale, dayWords)}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             {hours.length === 0 ? (
-              <p className="mt-1 text-[13px] font-sans text-muted-foreground">{say('no_slots')}</p>
+              <p className="mt-1 text-[13px] font-sans text-muted-foreground">{days.length > 1 ? say('no_slots_day') : say('no_slots')}</p>
             ) : (
               <div className="mt-3 space-y-3" data-testid="pickup-slots">
                 {hours.map((h) => (

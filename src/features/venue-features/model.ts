@@ -201,6 +201,8 @@ export function offConfirmation(state: FeatureState): { title: string; body: str
       return { title, action, body: `No stamps are given and no reward can be used while it is off.${u.open_rewards ? ` ${plural(u.open_rewards, 'reward', 'rewards')} not used yet stay saved.` : ''}` };
     case 'discount_codes':
       return { title, action, body: `${plural(u.active_codes ?? 0, 'active code stops', 'active codes stop')} working until you switch this back on.` };
+    case 'pickup':
+      return { title, action, body: `${plural(u.open_now ?? 0, 'take-away order is', 'take-away orders are')} open now${u.later_days ? `, ${u.later_days} of them for a later day` : ''}. Guests can no longer place new ones; the open orders stay on the counter list until they are collected or cancelled, and guests keep their order page.` };
     case 'connector.pos_api':
       return { title, action, body: `${plural(u.connections ?? 0, 'connection stops', 'connections stop')} hearing orders and payments, and what they send is refused.` };
     default:

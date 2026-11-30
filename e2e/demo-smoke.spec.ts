@@ -83,6 +83,28 @@ test('the demo opens the website, the menu, the kitchen, the waiter and the admi
     expect(errors).toEqual([]);
   });
 
+  // The demo seeds two take-away orders, so the hidden take-away table (number 0) exists in its database.
+  await test.step('take-away: its table is in no list of tables, and switching it off asks first', async () => {
+    await open(page, '/admin/tables');
+    await expect(page.getByText('Table 1', { exact: true }).first()).toBeAttached();
+    await expect(page.getByText('Table 0', { exact: true })).toHaveCount(0);
+    await open(page, '/admin/qr-codes');
+    // "Tables 1–14, each with its own code": never 0–14.
+    await expect(page.getByText(/Tables 1.\d+, each with its own code/)).toBeVisible();
+    await open(page, '/waiter/monitor');
+    await expect(page.locator('[aria-label^="Table 1 "]').first()).toBeAttached();
+    await expect(page.locator('[aria-label^="Table 0 "]')).toHaveCount(0);
+
+    await open(page, '/admin/features');
+    await page.getByRole('switch', { name: 'Take-away and pickup' }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText('Switch off take-away and pickup?');
+    await expect(dialog).toContainText('take-away orders are open now');
+    await dialog.getByRole('button', { name: 'Keep it on' }).click();
+    await expect(page.getByRole('switch', { name: 'Take-away and pickup' })).toHaveAttribute('aria-checked', 'true');
+    expect(errors).toEqual([]);
+  });
+
   await test.step('the admin', async () => {
     await open(page, '/admin');
     await expect(page).toHaveURL(/\/admin$/);

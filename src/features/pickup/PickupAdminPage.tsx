@@ -18,7 +18,7 @@ import { qrOrigin } from '@/lib/venues';
 import { cn } from '@/lib/utils';
 import { usePausePickup, useAdminPickup, useSavePickup } from './api';
 import {
-  clock, copyDayToAll, fromWeekHours, hoursProblems, PAUSE_CHOICES, PICKUP_PATH, SLOT_LENGTHS, toWeekHours,
+  AHEAD_CHOICES, aheadLabel, clock, copyDayToAll, fromWeekHours, hoursProblems, PAUSE_CHOICES, PICKUP_PATH, SLOT_LENGTHS, toWeekHours,
   type PickupSettings, type WeekHours,
 } from './model';
 
@@ -43,7 +43,7 @@ export default function PickupAdminPage() {
     if (!q.data || settings) return;
     const s = q.data.settings;
     setSettings({ slot_minutes: s.slot_minutes, max_orders_per_slot: s.max_orders_per_slot, max_items_per_slot: s.max_items_per_slot,
-      lead_minutes: s.lead_minutes, prep_minutes: s.prep_minutes, require_phone: s.require_phone });
+      lead_minutes: s.lead_minutes, prep_minutes: s.prep_minutes, require_phone: s.require_phone, max_days_ahead: s.max_days_ahead ?? 0 });
     setWeek(toWeekHours(q.data.hours));
   }, [q.data, settings]);
 
@@ -53,7 +53,7 @@ export default function PickupAdminPage() {
   const dirty = !!(data && settings && week) && (
     JSON.stringify(settings) !== JSON.stringify({ slot_minutes: data.settings.slot_minutes, max_orders_per_slot: data.settings.max_orders_per_slot,
       max_items_per_slot: data.settings.max_items_per_slot, lead_minutes: data.settings.lead_minutes, prep_minutes: data.settings.prep_minutes,
-      require_phone: data.settings.require_phone })
+      require_phone: data.settings.require_phone, max_days_ahead: data.settings.max_days_ahead ?? 0 })
     || JSON.stringify(fromWeekHours(week)) !== JSON.stringify(data.hours));
 
   const onSave = async () => {
@@ -107,7 +107,7 @@ export default function PickupAdminPage() {
         <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
           <div className="space-y-6">
             <AdminCard>
-              <AdminCardHeader icon={CalendarClock} title="Pickup hours" description="When guests can collect. A day with no window takes no orders for that day. Orders are for today only." />
+              <AdminCardHeader icon={CalendarClock} title="Pickup hours" description="When guests can collect. A day with no window takes no orders for that day." />
               <AdminCardContent className="space-y-3">
                 {DAYS.map(([day, label]) => (
                   <div key={day} className="flex flex-col gap-2 border-b border-border/60 pb-3 last:border-0 last:pb-0 sm:flex-row sm:items-start" data-testid={`pickup-day-${day}`}>
@@ -151,6 +151,12 @@ export default function PickupAdminPage() {
                   <select value={settings.slot_minutes} onChange={(e) => upd({ slot_minutes: Number(e.target.value) })}
                     className="h-11 w-full rounded-md border border-border bg-background px-3 font-sans text-sm">
                     {SLOT_LENGTHS.map((m) => <option key={m} value={m}>{m} minutes</option>)}
+                  </select>
+                </Field>
+                <Field label="Order ahead" hint="How far ahead guests can pick a time. Each day uses its own hours and capacity.">
+                  <select value={settings.max_days_ahead ?? 0} onChange={(e) => upd({ max_days_ahead: Number(e.target.value) })} data-testid="pickup-ahead"
+                    className="h-11 w-full rounded-md border border-border bg-background px-3 font-sans text-sm">
+                    {AHEAD_CHOICES.map((d) => <option key={d} value={d}>{aheadLabel(d)}</option>)}
                   </select>
                 </Field>
                 <Field label="Orders per slot" hint="Empty: no limit">

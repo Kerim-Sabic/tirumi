@@ -18,13 +18,13 @@ import { TILL_KEYS } from '@/features/till/keys';
 import { km } from '@/features/till/format';
 import PaySheet from '@/features/till/PaySheet';
 import { PICKUP_KEYS, usePausePickup, usePickupBoard, usePickupCancel, usePickupCollect, usePickupReady } from './api';
-import { clock, counterSection, PAUSE_CHOICES, type CounterSection, type PickupStaffOrder } from './model';
+import { clock, counterSection, PAUSE_CHOICES, whenText, type CounterSection, type PickupStaffOrder } from './model';
 
 const TZ = 'Europe/Sarajevo';
 const SECTIONS: { id: CounterSection; title: string; empty: string }[] = [
   { id: 'ready', title: 'Ready for pickup', empty: 'Nothing waiting at the counter.' },
   { id: 'now', title: 'In the kitchen', empty: 'Nothing being made.' },
-  { id: 'later', title: 'Later today', empty: 'No orders for later.' },
+  { id: 'later', title: 'Later', empty: 'No orders for later.' },
   { id: 'done', title: 'Done today', empty: 'None yet.' },
 ];
 const STATUS_LABEL: Record<string, string> = {
@@ -147,8 +147,8 @@ function OrderCard({ o, onPay, onCancel }: { o: PickupStaffOrder; onPay: () => v
         <div className="min-w-0 flex-1">
           <p className="truncate font-sans text-base font-semibold text-foreground">{o.guest_name ?? 'Guest'}</p>
           <p className="font-sans text-sm text-muted-foreground">
-            {o.asap ? `ASAP · ~${clock(o.pickup_at, TZ)}` : `For ${clock(o.pickup_at, TZ)}`}
-            {o.scheduled && !closed && ` · kitchen gets it at ${clock(o.fire_at, TZ)}`}
+            {o.asap ? `ASAP · ~${clock(o.pickup_at, TZ)}` : `For ${whenText(o.pickup_at, TZ, undefined)}`}
+            {o.scheduled && !closed && ` · kitchen gets it at ${whenText(o.fire_at, TZ, undefined)}`}
           </p>
         </div>
         <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-sans font-semibold ${

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  aheadLabel, dayText, daysBetween, localDate, pickupDays, whenText,
   clock, copyDayToAll, counterSection, formProblems, fromWeekHours, hoursProblems, minutesUntil, normalizePhone, phoneValid,
   pickupErrorKey, pickupStatusPath, slotsByHour, statusIndex, toOrderLines, toWeekHours,
 } from './model';
@@ -20,6 +21,41 @@ describe('time', () => {
     const now = new Date('2026-12-04T11:00:00Z');
     expect(minutesUntil('2026-12-04T11:14:01Z', now)).toBe(15);
     expect(minutesUntil('2026-12-04T10:00:00Z', now)).toBe(0);
+  });
+
+  it("tells the restaurant's calendar date and the days between two dates", () => {
+    expect(localDate('2026-12-04T22:30:00Z', TZ)).toBe('2026-12-04'); // 23:30 in Sarajevo
+    expect(localDate('2026-12-04T23:30:00Z', TZ)).toBe('2026-12-05'); // 00:30 the next day there
+    expect(daysBetween('2026-12-04', '2026-12-05')).toBe(1);
+    expect(daysBetween('2026-12-28', '2027-01-02')).toBe(5);
+    expect(daysBetween('2026-12-04', '2026-12-04')).toBe(0);
+  });
+
+  it('names a day as today, tomorrow or a short date, in Latin digits', () => {
+    const words = { today: 'Danas', tomorrow: 'Sutra' };
+    expect(dayText('2026-12-04', '2026-12-04', 'bs', words)).toBe('Danas');
+    expect(dayText('2026-12-05', '2026-12-04', 'bs', words)).toBe('Sutra');
+    expect(dayText('2026-12-07', '2026-12-04', 'en')).toMatch(/Mon.*7.*Dec|Mon.*Dec.*7/);
+    expect(dayText('2026-12-07', '2026-12-04', 'ar')).toMatch(/[0-9]/);
+    expect(dayText('2026-12-07', '2026-12-04', 'ar')).not.toMatch(/[٠-٩]/);
+  });
+
+  it('writes a time with its day only when it is not today', () => {
+    const now = '2026-12-04T10:00:00Z';
+    expect(whenText('2026-12-04T11:15:00Z', TZ, now)).toBe('12:15');
+    expect(whenText('2026-12-05T11:15:00Z', TZ, now)).toBe('Tomorrow 12:15');
+    expect(whenText('2026-12-09T11:15:00Z', TZ, now)).toMatch(/Wed.*9.*Dec 12:15|Wed.*Dec.*9 12:15/);
+    expect(whenText(null, TZ, now)).toBe('');
+  });
+
+  it('lists today (while it has slots) and the coming days that have slots', () => {
+    const s = (iso: string) => ({ start: iso, end: iso, available: true, full: false });
+    const state = { now: '2026-12-04T10:00:00Z', slots: [s('2026-12-04T11:00:00Z')], days: [{ date: '2026-12-05', slots: [s('2026-12-05T08:00:00Z')] }, { date: '2026-12-06', slots: [] }] };
+    expect(pickupDays(state, TZ).map((d) => d.date)).toEqual(['2026-12-04', '2026-12-05']);
+    expect(pickupDays({ ...state, slots: [] }, TZ).map((d) => d.date)).toEqual(['2026-12-05']);
+    expect(pickupDays({ now: state.now, slots: state.slots }, TZ).map((d) => d.date)).toEqual(['2026-12-04']);
+    expect(pickupDays(undefined, TZ)).toEqual([]);
+    expect([aheadLabel(0), aheadLabel(1), aheadLabel(3)]).toEqual(['Today only', 'Today and tomorrow', 'Today and the next 3 days']);
   });
 
   it('groups slots by hour, in order', () => {

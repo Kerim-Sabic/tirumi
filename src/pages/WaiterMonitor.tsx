@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { diningTables } from '@/lib/dining-tables';
 import { Button } from '@/components/ui/button';
 import { formatMinutes, orderUrgency } from '@/lib/timing';
 import { useNow, useNowBucketed } from '@/lib/clock';
@@ -149,7 +150,7 @@ const WaiterMonitor = () => {
     // plan over at midnight, mid-service, and every section lost its waiter.
     const today = businessDayISO();
     const [t, s, o, c, b, w, a] = await Promise.all([
-      supabase.from('tables').select('id, table_number, section_id, sections(id, name, color)').order('table_number'),
+      diningTables('id, table_number, section_id, sections(id, name, color)').order('table_number'),
       supabase.from('table_sessions').select('id, table_id, is_active, opened_at, guest_name, assigned_waiter_id, covers').eq('is_active', true),
       supabase.from('orders')
         .select('*')

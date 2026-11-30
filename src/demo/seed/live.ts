@@ -193,7 +193,7 @@ export async function simulateArrival(backend: DemoBackend, now = new Date()): P
   const rng = new Random(`casa-demo:arrival:${now.getTime()}`);
   const { rows } = await backend.db.query<{ table_number: number }>(
     `SELECT t.table_number FROM public.tables t
-      WHERE t.venue_id = $1::text::uuid AND t.table_number <> $2::int AND t.table_number <= $3::int
+      WHERE t.venue_id = $1::text::uuid AND t.table_number <> $2::int AND t.table_number <= $3::int AND NOT t.is_takeaway
         AND NOT EXISTS (SELECT 1 FROM public.table_sessions s WHERE s.table_id = t.id AND s.is_active)
       ORDER BY t.table_number`,
     [RESTAURANT.dbId, RESTAURANT.guestTable, TABLE_COUNT],
@@ -214,7 +214,7 @@ export async function simulateLargeOrder(backend: DemoBackend, now = new Date())
   const rng = new Random(`casa-demo:large:${now.getTime()}`);
   const { rows } = await backend.db.query<{ table_number: number }>(
     `SELECT t.table_number FROM public.tables t
-      WHERE t.venue_id = $1::text::uuid AND t.table_number <> $2::int
+      WHERE t.venue_id = $1::text::uuid AND t.table_number <> $2::int AND NOT t.is_takeaway
         AND NOT EXISTS (SELECT 1 FROM public.table_sessions s WHERE s.table_id = t.id AND s.is_active)
       ORDER BY t.table_number DESC`,
     [RESTAURANT.dbId, RESTAURANT.guestTable],
@@ -241,7 +241,7 @@ export async function simulateCall(backend: DemoBackend): Promise<{ table: numbe
             (SELECT count(*) FROM public.waiter_calls c WHERE c.table_session_id = s.id AND c.status <> 'resolved')::int AS calls,
             (SELECT count(*) FROM public.bill_requests b WHERE b.table_session_id = s.id AND b.status IN ('pending', 'acknowledged'))::int AS bills
        FROM public.table_sessions s JOIN public.tables t ON t.id = s.table_id
-      WHERE s.is_active AND s.venue_id = $1::text::uuid AND t.table_number <> $2::int
+      WHERE s.is_active AND s.venue_id = $1::text::uuid AND t.table_number <> $2::int AND NOT t.is_takeaway
       ORDER BY random()`,
     [RESTAURANT.dbId, RESTAURANT.guestTable],
   );

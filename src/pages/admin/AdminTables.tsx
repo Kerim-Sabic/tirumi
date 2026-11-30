@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { diningTables } from '@/lib/dining-tables';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -56,9 +57,7 @@ const AdminTables = () => {
 
   const fetchTables = useCallback(async () => {
     const [{ data: t, error: tErr }, { data: s, error: sErr }] = await Promise.all([
-      supabase
-        .from('tables')
-        .select('*, sections(name, color), table_sessions(id, is_active, opened_at, guest_name)')
+      diningTables('*, sections(name, color), table_sessions(id, is_active, opened_at, guest_name)')
         // Only the newest session per table. Without these two the embed pulled
         // every session a table has EVER had — tens of thousands of rows after
         // a few months — and re-pulled them every time any guest sat down or

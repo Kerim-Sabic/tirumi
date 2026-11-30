@@ -4783,6 +4783,7 @@ export type Database = {
       pickup_settings: {
         Row: {
           lead_minutes: number
+          max_days_ahead: number
           max_items_per_slot: number | null
           max_orders_per_slot: number | null
           paused_until: string | null
@@ -4796,6 +4797,7 @@ export type Database = {
         }
         Insert: {
           lead_minutes?: number
+          max_days_ahead?: number
           max_items_per_slot?: number | null
           max_orders_per_slot?: number | null
           paused_until?: string | null
@@ -4809,6 +4811,7 @@ export type Database = {
         }
         Update: {
           lead_minutes?: number
+          max_days_ahead?: number
           max_items_per_slot?: number | null
           max_orders_per_slot?: number | null
           paused_until?: string | null
@@ -7135,6 +7138,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          is_takeaway: boolean
           qr_token: string
           section_id: string | null
           status: Database["public"]["Enums"]["table_status"]
@@ -7144,6 +7148,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          is_takeaway?: boolean
           qr_token?: string
           section_id?: string | null
           status?: Database["public"]["Enums"]["table_status"]
@@ -7153,6 +7158,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          is_takeaway?: boolean
           qr_token?: string
           section_id?: string | null
           status?: Database["public"]["Enums"]["table_status"]
@@ -10095,6 +10101,10 @@ export type Database = {
         Args: { _s: Database["public"]["Enums"]["order_item_status"] }
         Returns: number
       }
+      order_open_since: {
+        Args: { _created_at: string; _order_id: string }
+        Returns: string
+      }
       order_revert_allowed: {
         Args: {
           _from: Database["public"]["Enums"]["order_status"]
@@ -10137,6 +10147,7 @@ export type Database = {
         Args: { _venue: string }
         Returns: {
           lead_minutes: number
+          max_days_ahead: number
           max_items_per_slot: number | null
           max_orders_per_slot: number | null
           paused_until: string | null
@@ -10158,6 +10169,17 @@ export type Database = {
       pickup_signal: { Args: { _pickup_id: string }; Returns: undefined }
       pickup_slot_grid: {
         Args: { _now: string; _venue: string }
+        Returns: {
+          is_full: boolean
+          items: number
+          open: boolean
+          orders: number
+          slot_end: string
+          slot_start: string
+        }[]
+      }
+      pickup_slot_grid_day: {
+        Args: { _day: string; _now: string; _venue: string }
         Returns: {
           is_full: boolean
           items: number
@@ -10597,6 +10619,7 @@ export type Database = {
         Returns: {
           created_at: string
           id: string
+          is_takeaway: boolean
           qr_token: string
           section_id: string | null
           status: Database["public"]["Enums"]["table_status"]

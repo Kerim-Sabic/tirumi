@@ -10,6 +10,8 @@ export type PickupStatus = 'received' | 'preparing' | 'ready' | 'collected' | 'c
 
 /** guest_get_pickup(): what the take-away screen needs. Slots carry no counts. */
 export interface PickupSlot { start: string; end: string; available: boolean; full: boolean }
+/** One coming day with slots (guest_get_pickup `days`): `date` is the restaurant's calendar date, "2026-12-05". */
+export interface PickupDay { date: string; slots: PickupSlot[] }
 export interface PickupState {
   enabled: boolean;
   venue_id?: string;
@@ -22,6 +24,10 @@ export interface PickupState {
   require_phone?: boolean;
   asap?: { available: boolean; ready_by: string };
   slots?: PickupSlot[];
+  /** Order ahead: how many days after today may be picked (0 = today only), today's date, and the coming days that have slots. */
+  max_days_ahead?: number;
+  today?: string;
+  days?: PickupDay[];
   currency?: string;
   ordering_enabled?: boolean;
 }
@@ -76,6 +82,8 @@ export interface PickupSettings {
   lead_minutes: number;
   prep_minutes: number;
   require_phone: boolean;
+  /** 0 = today only … 7 = up to a week ahead. */
+  max_days_ahead: number;
 }
 export interface PickupHour { day_of_week: number; opens_at: string; closes_at: string }
 export interface PickupAdmin {
@@ -88,6 +96,9 @@ export interface PickupAdmin {
 }
 
 export const SLOT_LENGTHS = [5, 10, 15, 20, 30, 60] as const;
+export const AHEAD_CHOICES = [0, 1, 2, 3, 4, 5, 6, 7] as const;
+export const aheadLabel = (days: number): string =>
+  days <= 0 ? 'Today only' : days === 1 ? 'Today and tomorrow' : `Today and the next ${days} days`;
 export const PAUSE_CHOICES = [15, 30, 60] as const;
 
 // ------------------------------------------------------------- addresses
@@ -105,6 +116,44 @@ export function clock(iso: string | null | undefined, timeZone: string): string 
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(d);
+}
+
+/** The restaurant's calendar date of an instant, "2026-12-05". */
+export function localDate(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).format(new Date(iso));
+}
+
+/** Whole days from one "YYYY-MM-DD" to another. */
+export const daysBetween = (from: string, to: string): number =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+
+export interface DayWords { today: string; tomorrow: string }
+const EN_DAYS: DayWords = { today: 'Today', tomorrow: 'Tomorrow' };
+
+/** "Today", "Tomorrow", or "Sat 6 Dec" (Latin digits, in the guest's language) for a restaurant date. */
+export function dayText(date: string, today: string, locale: string, words: DayWords = EN_DAYS): string {
+  const diff = daysBetween(today, date);
+  if (diff === 0) return words.today;
+  if (diff === 1) return words.tomorrow;
+  return new Intl.DateTimeFormat(`${locale}-u-nu-latn`, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+    .format(new Date(`${date}T12:00:00Z`));
+}
+
+/** The time of an instant for people: "12:15" today, "Tomorrow 12:15" or "Sat 6 Dec 12:15" on another day of the restaurant. */
+export function whenText(iso: string | null | undefined, timeZone: string, nowIso: string | undefined, locale = 'en', words: DayWords = EN_DAYS): string {
+  if (!iso) return '';
+  const time = clock(iso, timeZone);
+  const today = localDate(nowIso ?? new Date().toISOString(), timeZone);
+  const date = localDate(iso, timeZone);
+  return date === today ? time : `${dayText(date, today, locale, words)} ${time}`;
+}
+
+/** Every day a guest may pick a time on: today (while it has slots) then the coming days that have slots. */
+export function pickupDays(state: Pick<PickupState, 'slots' | 'days' | 'today' | 'now'> | undefined, timeZone: string): PickupDay[] {
+  if (!state) return [];
+  const today = state.today ?? localDate(state.now ?? new Date().toISOString(), timeZone);
+  const own = (state.slots ?? []).length > 0 ? [{ date: today, slots: state.slots ?? [] }] : [];
+  return [...own, ...(state.days ?? []).filter((d) => d.slots.length > 0)];
 }
 
 /** Minutes from `now` to `iso`, rounded up; 0 when it is past. */

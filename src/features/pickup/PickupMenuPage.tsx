@@ -22,7 +22,7 @@ import LanguageSelector from '@/components/guest/LanguageSelector';
 import { PriceTag } from '@/components/guest/PriceTag';
 import { useGuestMenuTime } from '@/features/menu-time/useGuestMenuTime';
 import { useGuestPickup } from './api';
-import { clock, minutesUntil, PICKUP_CHECKOUT_PATH, PICKUP_PATH } from './model';
+import { clock, minutesUntil, PICKUP_CHECKOUT_PATH, PICKUP_PATH, whenText } from './model';
 import { usePickupT } from './strings';
 
 type Row = MenuItemRow;
@@ -62,7 +62,8 @@ export default function PickupMenuPage() {
   const state = pickup.data;
   const tz = state?.time_zone ?? 'Europe/Sarajevo';
   const paused = !!state?.paused_until;
-  const nextSlot = state?.slots?.find((s) => s.available) ?? null;
+  // Today's first free time, else (when the restaurant takes orders ahead) the first free time of a coming day.
+  const nextSlot = state?.slots?.find((s) => s.available) ?? state?.days?.flatMap((d) => d.slots).find((s) => s.available) ?? null;
   const canOrder = !!state?.enabled && !paused && state.ordering_enabled !== false && (!!state.asap?.available || !!nextSlot);
 
   const sections = useMemo(() => {
@@ -95,7 +96,7 @@ export default function PickupMenuPage() {
     if (!state.enabled) return { tone: 'muted', icon: Clock3, text: say('off') };
     if (paused) return { tone: 'accent', icon: PauseCircle, text: say('paused', { time: clock(state.paused_until, tz) }) };
     if (state.asap?.available) return { tone: 'primary', icon: Clock3, text: say('ready_in', { n: Math.max(5, minutesUntil(state.asap.ready_by, new Date(state.now ?? Date.now()))) }) };
-    if (nextSlot) return { tone: 'primary', icon: Clock3, text: say('next_time', { time: clock(nextSlot.start, tz) }) };
+    if (nextSlot) return { tone: 'primary', icon: Clock3, text: say('next_time', { time: whenText(nextSlot.start, tz, state.now, locale, { today: say('day_today'), tomorrow: say('day_tomorrow') }) }) };
     return { tone: 'muted', icon: Clock3, text: say('closed_today') };
   })();
 

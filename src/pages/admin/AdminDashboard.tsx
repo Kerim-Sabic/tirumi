@@ -3,6 +3,7 @@ import { formatClock } from '@/lib/timing';
 import { Link, useOutletContext } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { supabase } from '@/integrations/supabase/client';
+import { diningTables, TAKEAWAY_FILTER } from '@/lib/dining-tables';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import {
@@ -235,7 +236,8 @@ const AdminDashboard = () => {
 
     const { count: activeSessions } = await supabase
       .from('table_sessions')
-      .select('*', { count: 'exact', head: true })
+      .select('id, tables!inner(id)', { count: 'exact', head: true })
+      .eq(TAKEAWAY_FILTER, false)
       .eq('is_active', true);
 
     const { count: billReqCount } = await supabase
@@ -250,7 +252,8 @@ const AdminDashboard = () => {
 
     const { count: guestCount } = await supabase
       .from('table_sessions')
-      .select('*', { count: 'exact', head: true })
+      .select('id, tables!inner(id)', { count: 'exact', head: true })
+      .eq(TAKEAWAY_FILTER, false)
       .gte('opened_at', start)
       .lt('opened_at', end);
 
@@ -298,7 +301,7 @@ const AdminDashboard = () => {
     if (dismissed) return;
     (async () => {
       const [tbl, sec, menu, wtr, asg] = await Promise.all([
-        supabase.from('tables').select('*', { count: 'exact', head: true }),
+        diningTables('*', { count: 'exact', head: true }),
         supabase.from('sections').select('*', { count: 'exact', head: true }),
         supabase.from('menu_items').select('*', { count: 'exact', head: true }),
         supabase.from('waiters').select('id', { count: 'exact', head: true }).eq('is_active', true),

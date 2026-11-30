@@ -3,6 +3,7 @@ import PickupWaiterLink from '@/features/pickup/PickupWaiterLink';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { supabase } from '@/integrations/supabase/client';
+import { TAKEAWAY_FILTER } from '@/lib/dining-tables';
 import { SHOW_DELETED } from '@/lib/menu-bin';
 import { CURRENCY } from '@/lib/pack-locale';
 import { Card, CardContent } from '@/components/ui/card';
@@ -203,6 +204,7 @@ const WaiterDashboard = () => {
         .from('table_sessions')
         .select('id, opened_at, guest_name, table_id, tables!inner(table_number, section_id)')
         .eq('is_active', true)
+        .eq(TAKEAWAY_FILTER, false)
         .eq('assigned_waiter_id', waiterId),
       // Seated tables nobody has. These used to be invisible to every waiter —
       // and after midnight, before the trading-day fix, that was every table.
@@ -210,6 +212,7 @@ const WaiterDashboard = () => {
         .from('table_sessions')
         .select('id, opened_at, guest_name, table_id, tables!inner(table_number, section_id)')
         .eq('is_active', true)
+        .eq(TAKEAWAY_FILTER, false)
         .is('assigned_waiter_id', null),
       supabase.from('waiters').select('user_id, display_name'),
     ]);

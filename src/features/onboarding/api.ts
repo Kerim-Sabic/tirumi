@@ -5,6 +5,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { diningTables } from '@/lib/dining-tables';
 import type { Json } from '@/integrations/supabase/types';
 import { newIdempotencyKey } from '@/contracts/idempotency';
 import { shownVenueSlug } from '@/lib/current-venue';
@@ -171,7 +172,7 @@ export function useOnboardingMutations() {
 export async function createTables(count: number, areaName?: string): Promise<{ added: number; firstNumber: number }> {
   if (!Number.isInteger(count) || count < 1 || count > 100) throw new Error('Enter a number of tables between 1 and 100.');
   const [{ data: existing, error: tErr }, { data: sections, error: sErr }] = await Promise.all([
-    supabase.from('tables').select('table_number'),
+    diningTables('table_number'),
     supabase.from('sections').select('id, name, sort_order'),
   ]);
   if (tErr || sErr) throw tErr ?? sErr;

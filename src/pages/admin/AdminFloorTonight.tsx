@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { diningTables } from '@/lib/dining-tables';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -64,7 +65,7 @@ const AdminFloorTonight = () => {
       supabase.from('sections').select('*').order('sort_order'),
       supabase.from('waiters').select('id, display_name, username').eq('is_active', true).order('display_name'),
       supabase.from('section_assignments').select('*').eq('shift_date', date),
-      supabase.from('tables').select('id, section_id'),
+      diningTables('id, section_id'),
     ]);
     // A failed load must not render as "you have no sections". That empty
     // state invites a manager to recreate sections that already exist, and the

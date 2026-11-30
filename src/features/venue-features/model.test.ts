@@ -81,6 +81,10 @@ describe('offConfirmation', () => {
     expect(offConfirmation(row('crm.email', { usage: { consents: 1 } }))!.body).toMatch(/^1 member said yes to offers by e-mail/);
     expect(offConfirmation(row('discount_codes', { usage: { active_codes: 2 } }))!.body).toMatch(/^2 active codes stop working/);
     expect(offConfirmation(row('connector.pos_api', { usage: { connections: 1 } }))!.body).toMatch(/^1 connection stops/);
+    expect(offConfirmation(row('pickup', { usage: { open_now: 3, later_days: 0 } }))!.body)
+      .toMatch(/^3 take-away orders are open now\. Guests can no longer place new ones; the open orders stay on the counter list until they are collected or cancelled/);
+    expect(offConfirmation(row('pickup', { usage: { open_now: 1, later_days: 1 } }))!.body).toMatch(/^1 take-away order is open now, 1 of them for a later day\./);
+    expect(offConfirmation(row('pickup', { in_use: false, usage: { open_now: 0 } }))).toBeNull();
   });
 });
 

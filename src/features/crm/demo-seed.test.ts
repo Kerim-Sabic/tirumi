@@ -61,7 +61,7 @@ describe('Casa Demo guest card', () => {
   it('a guest who just ordered is offered the card, and the demo code works on their tab', async () => {
     // A table nobody sits at in the live floor.
     const { rows: free } = await db.query<{ n: number }>(`SELECT t.table_number AS n FROM public.tables t
-      WHERE NOT EXISTS (SELECT 1 FROM public.table_sessions s WHERE s.table_id = t.id AND s.is_active) ORDER BY t.table_number LIMIT 1`);
+      WHERE NOT t.is_takeaway AND NOT EXISTS (SELECT 1 FROM public.table_sessions s WHERE s.table_id = t.id AND s.is_active) ORDER BY t.table_number LIMIT 1`);
     const table = free[0].n;
     const session = await rpc<{ session_id: string; session_token: string }>('guest_start_table_session', {
       _table_number: table, _qr_token: tableQrToken(table), _client_id: `crm-${Date.now()}`, _guest_name: 'Test guest',

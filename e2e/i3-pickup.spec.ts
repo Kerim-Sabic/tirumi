@@ -62,7 +62,46 @@ async function addBurger(page: Page) {
   await expect(page.getByTestId('pickup-view-order')).toContainText('1');
 }
 
+/** The restaurant's date today and tomorrow ("2026-12-04"), and a time `m` minutes past this quarter hour tomorrow. */
+const localDay = (offset: number) => {
+  const d = new Date(Date.now() + offset * 86_400_000);
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Sarajevo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+};
+const tomorrowAt = (m: number) => new Date(Math.ceil(Date.now() / 900_000) * 900_000 + 24 * 3_600_000 + m * 60_000).toISOString();
+
 guest.describe('take-away: the guest', () => {
+  guest('orders ahead: the day chips switch the times, and the slot of the day picked is what is sent', async ({ page }) => {
+    const tomorrowSlots = [0, 15, 30].map((m) => ({ start: tomorrowAt(m), end: tomorrowAt(m + 15), available: true, full: false }));
+    const server: GuestServer = {
+      state: pickupState({ today: localDay(0), max_days_ahead: 3, days: [{ date: localDay(1), slots: tomorrowSlots }] }),
+      placed: [], refuse: null, status: view({ pickup_at: tomorrowSlots[1].start, slot_start: tomorrowSlots[1].start, slot_end: tomorrowSlots[1].end }),
+    };
+    await installGuestPickup(page, server);
+    await addBurger(page);
+    await page.getByTestId('pickup-view-order').click();
+
+    const chips = page.getByTestId('pickup-days');
+    await expect(chips.getByRole('radio')).toHaveCount(2);
+    await expect(chips.getByRole('radio').nth(0)).toHaveText('Today');
+    await expect(chips.getByRole('radio').nth(1)).toHaveText('Tomorrow');
+    await noSidewaysScroll(page);
+    // Today's times first; tomorrow's replace them.
+    await expect(page.getByTestId('pickup-slots').getByRole('radio')).toHaveCount(8);
+    await chips.getByRole('radio', { name: 'Tomorrow' }).click();
+    await expect(chips.getByRole('radio', { name: 'Tomorrow' })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('pickup-slots').getByRole('radio')).toHaveCount(3);
+    await page.getByTestId('pickup-slots').getByRole('radio').nth(1).click();
+    await page.getByTestId('pickup-name').fill('Amra');
+    await page.getByTestId('pickup-phone').fill('061 234 567');
+    await page.getByTestId('pickup-confirm').click();
+
+    await expect(page.getByTestId('pickup-status')).toBeVisible();
+    expect(server.placed).toHaveLength(1);
+    expect(server.placed[0]._pickup_at).toBe(tomorrowSlots[1].start);
+    await expect(page.getByText(/We start it in time for Tomorrow \d\d:\d\d/)).toBeVisible();
+    await noSidewaysScroll(page);
+  });
+
   guest('orders for a time, then follows the order to "ready"', async ({ page }) => {
     const server: GuestServer = { state: pickupState(), placed: [], refuse: null, status: view() };
     await installGuestPickup(page, server);
@@ -233,6 +272,30 @@ staff.describe('take-away: the counter, the admin, the kitchen', () => {
     await noSidewaysScroll(page);
   });
 
+  staff('the admin chooses how far ahead guests can order, and it is saved with the rest', async ({ page }) => {
+    const server: StaffServer = { board: board([]), calls: [], admin: adminState() };
+    await installStaffPickup(page, server);
+    await page.goto('/admin/pickup');
+    await expect(page.getByTestId('pickup-ahead')).toHaveValue('0');
+    await page.getByTestId('pickup-ahead').selectOption('3');
+    await page.getByTestId('pickup-save').click();
+    await expect.poll(() => server.calls.filter((c) => c.fn === 'admin_save_pickup').length).toBe(1);
+    expect(server.calls.find((c) => c.fn === 'admin_save_pickup')!.body._settings).toMatchObject({ max_days_ahead: 3 });
+    await expect(page.getByTestId('pickup-ahead')).toHaveValue('3');
+  });
+
+  staff('the counter list says which day an order placed ahead is for', async ({ page }) => {
+    const tomorrow = tomorrowAt(0);
+    const server: StaffServer = {
+      board: board([staffOrder({ pickup_id: 'p-later', pickup_number: '061', guest_name: 'Haris', status: 'received', scheduled: true, pickup_at: tomorrow, fire_at: tomorrowAt(-10) })]),
+      calls: [], admin: adminState(),
+    };
+    await installStaffPickup(page, server);
+    await page.goto('/waiter/pickup');
+    await expect(page.getByTestId('pickup-section-later')).toContainText(/For Tomorrow \d\d:\d\d/);
+    await expect(page.getByTestId('pickup-section-later')).toContainText(/kitchen gets it at Tomorrow \d\d:\d\d/);
+  });
+
   staff('the kitchen shows a take-away order as PICKUP with the guest\'s name and time', async ({ page, staff: state }) => {
     const server: StaffServer = { board: board([]), calls: [], admin: adminState() };
     state.orders = [
@@ -264,13 +327,19 @@ guest.describe('shots: guest', () => {
   for (const size of SIZES) {
     guest(`shots ${size.w}`, async ({ page }) => {
       await page.setViewportSize({ width: size.w, height: size.h });
-      const server: GuestServer = { state: pickupState(), placed: [], refuse: null, status: view({ status: 'ready', scheduled: false }) };
+      const tomorrowSlots = [0, 15, 30, 45, 60, 75].map((m, i) => ({ start: tomorrowAt(m), end: tomorrowAt(m + 15), available: i !== 3, full: i === 3 }));
+      const server: GuestServer = {
+        state: pickupState({ today: localDay(0), max_days_ahead: 3, days: [{ date: localDay(1), slots: tomorrowSlots }, { date: localDay(2), slots: tomorrowSlots }] }),
+        placed: [], refuse: null, status: view({ status: 'ready', scheduled: false }),
+      };
       await installGuestPickup(page, server);
       await addBurger(page);
       await page.screenshot({ path: `${SHOTS}/guest-takeaway-menu-${size.w}.png` });
       await page.getByTestId('pickup-view-order').click();
+      await page.getByTestId('pickup-days').getByRole('radio').nth(1).click();
       await page.getByTestId('pickup-slots').getByRole('radio').nth(1).click();
       await page.getByTestId('pickup-slots').scrollIntoViewIfNeeded();
+      await page.waitForTimeout(400); // the chips' colour transition ends
       await page.screenshot({ path: `${SHOTS}/guest-slot-picker-${size.w}.png` });
       await page.getByTestId('pickup-name').fill('Amra');
       await page.getByTestId('pickup-phone').fill('061 234 567');
@@ -297,8 +366,9 @@ staff.describe('shots: staff', () => {
           staffOrder({ pickup_id: 'p-ready', pickup_number: '051', guest_name: 'Selma', status: 'ready', scheduled: false, due_minor: 0, paid: true, asap: true }),
           staffOrder({ pickup_id: 'p-now', pickup_number: '052', guest_name: 'Emir', status: 'preparing', scheduled: false }),
           staffOrder({ pickup_id: 'p-later', pickup_number: '053', guest_name: 'Haris', status: 'received', scheduled: true, pickup_at: at(60) }),
+          staffOrder({ pickup_id: 'p-tomorrow', pickup_number: '054', guest_name: 'Dino', status: 'received', scheduled: true, pickup_at: tomorrowAt(0), fire_at: tomorrowAt(-10) }),
         ]),
-        calls: [], admin: adminState(),
+        calls: [], admin: { ...adminState(), settings: { ...adminState().settings, max_days_ahead: 3 } },
       };
       await installStaffPickup(page, server);
       await page.goto('/admin/pickup');

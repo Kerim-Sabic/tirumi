@@ -1,6 +1,6 @@
 /**
  * The waiter screen's way to the counter's pickup list, with how many orders
- * are waiting to be collected. Nothing unless take-away is switched on.
+ * are waiting to be collected. Nothing unless take-away is switched on (or orders placed before it was switched off are still open).
  */
 import { Link } from 'react-router-dom';
 import { ShoppingBag } from 'lucide-react';
@@ -10,9 +10,10 @@ import { PICKUP_COUNTER_PATH } from './model';
 
 export default function PickupWaiterLink() {
   const { data } = usePickupBoard();
-  if (!data?.enabled) return null;
-  const open = data.orders.filter((o) => o.status !== 'collected' && o.status !== 'cancelled').length;
-  const ready = data.orders.filter((o) => o.status === 'ready').length;
+  const open = (data?.orders ?? []).filter((o) => o.status !== 'collected' && o.status !== 'cancelled').length;
+  const ready = (data?.orders ?? []).filter((o) => o.status === 'ready').length;
+  // Switched off with orders still open: the counter list is still where they are collected.
+  if (!data || (!data.enabled && open === 0)) return null;
   return (
     <Button variant="ghost" asChild className="tap-sm relative min-h-[44px] min-w-[44px] px-2">
       <Link to={PICKUP_COUNTER_PATH} aria-label={`Pickup orders: ${open} open${ready ? `, ${ready} ready` : ''}`} data-testid="waiter-pickup-link">

@@ -11,7 +11,7 @@ import { getLocalizedName, useLanguageStore } from '@/lib/i18n';
 import { usePageMeta } from '@/lib/seo/page-meta';
 import LanguageSelector from '@/components/guest/LanguageSelector';
 import { usePickupStatus } from './api';
-import { clock, PICKUP_PATH, STATUS_STEPS, statusIndex, type PickupStatus } from './model';
+import { PICKUP_PATH, STATUS_STEPS, statusIndex, whenText, type PickupStatus } from './model';
 import { usePickupT, type PickupKey } from './strings';
 
 const ICONS = { received: Clock3, preparing: ChefHat, ready: PackageCheck, collected: Check } as const;
@@ -41,14 +41,16 @@ export default function PickupStatusPage() {
     );
   }
 
+  // "12:15" today; "Tomorrow 12:15" or "Sat 6 Dec 12:15" for an order placed ahead.
+  const at = whenText(o.pickup_at, tz, undefined, locale, { today: say('day_today'), tomorrow: say('day_tomorrow') });
   const idx = statusIndex(o.status);
   const ready = o.status === 'ready';
   const head: string = o.status === 'cancelled' ? say('head_cancelled')
     : o.status === 'collected' ? say('head_collected')
       : ready ? say('head_ready')
         : o.status === 'preparing' ? say('head_preparing')
-          : o.scheduled ? say('head_scheduled', { time: clock(o.pickup_at, tz) }) : say('head_received');
-  const when = o.asap ? say('pickup_asap', { time: clock(o.pickup_at, tz) }) : say('pickup_at', { time: clock(o.pickup_at, tz) });
+          : o.scheduled ? say('head_scheduled', { time: at }) : say('head_received');
+  const when = o.asap ? say('pickup_asap', { time: at }) : say('pickup_at', { time: at });
   const money = (minor: number) => formatMoney(minor, (o.currency || 'BAM') as 'BAM', locale);
 
   return (
