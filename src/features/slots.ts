@@ -4,4 +4,5 @@ import './waiter/slots';
 import './crm/slots';
 import './menu-time/slots';
 import './till/slots';
+import './inventory/slots';
 import './connectors/slots';

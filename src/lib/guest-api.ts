@@ -153,8 +153,8 @@ const asRecord = (value: Json | null): JsonRecord => {
   return value as JsonRecord;
 };
 
-const rpcJson = async <T>(fn: Parameters<typeof supabase.rpc>[0], args: Record<string, unknown>): Promise<T> => {
-  const { data, error } = await supabase.rpc(fn, args as never);
+const rpcJson = async <T>(fn: string, args: Record<string, unknown>): Promise<T> => {
+  const { data, error } = await supabase.rpc(fn as never, args as never);
   if (error) throw error;
   return data as T;
 };

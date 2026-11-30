@@ -5,9 +5,10 @@ import waiter from './waiter/routes';
 import crm from './crm/routes';
 import menuTime from './menu-time/routes';
 import till from './till/routes';
+import inventory from './inventory/routes';
 import connectors from './connectors/routes';
 
-const all = [modifiers, waiter, crm, menuTime, till, connectors];
+const all = [modifiers, waiter, crm, menuTime, till, inventory, connectors];
 
 export const FEATURE_ADMIN_ROUTES: readonly FeatureRoute[] = all.flatMap((r) => r.admin);
 export const FEATURE_APP_ROUTES: readonly FeatureRoute[] = all.flatMap((r) => r.app);
