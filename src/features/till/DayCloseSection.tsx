@@ -60,7 +60,7 @@ export default function DayCloseSection({ venueId }: SlotProps['admin.reports.ta
   return (
     <AdminCard>
       <AdminCardHeader icon={CalendarCheck} title="Close the day (Z)"
-        description="Numbered daily totals from tirumi, by payment method, VAT rate and waiter. In FBiH the fiscal daily report still comes from your fiscal device." />
+        description="Numbered daily totals from tirumi, by payment method, VAT rate and waiter. Not a fiscal document: the fiscal daily report (dnevni izvještaj) comes only from your fiscal device." />
       <AdminCardContent className="space-y-5">
         <Button className="h-12 rounded-xl" disabled={busy} onClick={close}>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Close today'}

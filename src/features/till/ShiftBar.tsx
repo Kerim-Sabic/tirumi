@@ -99,7 +99,7 @@ export default function ShiftBar({ shift, tillOn, onChanged }: { shift: Shift | 
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>X report</DialogTitle>
-            <DialogDescription>This shift so far. Nothing is closed or reset.</DialogDescription>
+            <DialogDescription>This shift so far. Nothing is closed or reset. Not a fiscal document: the fiscal X report (presjek stanja) comes only from your fiscal device.</DialogDescription>
           </DialogHeader>
           {x ? <TotalsView totals={x} showCash /> : <Loader2 className="mx-auto h-6 w-6 animate-spin" />}
         </DialogContent>

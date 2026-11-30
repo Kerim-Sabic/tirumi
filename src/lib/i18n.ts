@@ -338,6 +338,9 @@ const translations: Record<string, Record<Locale, string>> = {
   // ---- Payment: honest states. Never say "paid" before the server says so.
   'pay_at_table': { en: 'Pay at the table', bs: 'Plati za stolom', ar: 'الدفع على الطاولة' },
   'pay_cash': { en: 'Cash', bs: 'Gotovina', ar: 'نقدًا' },
+  // Every screen showing what the table owes. In FBiH and Brčko the legal receipt comes
+  // only from the venue's certified fiscal device (ZFS 81/09 Art 4(1), 33(1)).
+  'tab_not_fiscal': { en: 'This is not a fiscal receipt: the restaurant gives you that when you pay.', bs: 'Ovo nije fiskalni račun: njega vam restoran daje kad platite.', ar: 'هذا ليس إيصالًا ضريبيًا: يسلّمك المطعم الإيصال عند الدفع.' },
   'pay_cash_sub': { en: 'Your waiter will bring the bill.', bs: 'Konobar će donijeti račun.', ar: 'سيحضر النادل الفاتورة.' },
   'pay_pos': { en: 'Card at the table', bs: 'Kartica za stolom', ar: 'بالبطاقة على الطاولة' },
   'pay_pos_sub': { en: 'Your waiter will bring the card terminal.', bs: 'Konobar će donijeti POS terminal.', ar: 'سيحضر النادل جهاز البطاقات.' },
@@ -448,6 +451,8 @@ const translations: Record<string, Record<Locale, string>> = {
   'allergen_eggs': { en: 'Eggs', bs: 'Jaja', ar: 'البيض' },
   'allergen_fish': { en: 'Fish', bs: 'Riba', ar: 'السمك' },
   'allergen_shellfish': { en: 'Shellfish', bs: 'Rakovi i školjke', ar: 'القشريات والمحار' },
+  'allergen_molluscs': { en: 'Molluscs', bs: 'Mekušci', ar: 'الرخويات' },
+  'allergen_lupin': { en: 'Lupin', bs: 'Lupina', ar: 'الترمس' },
   'allergen_nuts': { en: 'Tree nuts', bs: 'Orašasti plodovi', ar: 'المكسرات' },
   'allergen_peanuts': { en: 'Peanuts', bs: 'Kikiriki', ar: 'الفول السوداني' },
   'allergen_soy': { en: 'Soy', bs: 'Soja', ar: 'الصويا' },

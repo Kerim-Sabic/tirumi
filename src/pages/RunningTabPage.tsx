@@ -255,6 +255,8 @@ const RunningTabPage = () => {
                 <CheckCircle className="w-4 h-4" aria-hidden /> {t('server_notified')}
               </p>
             )}
+            {/* What the phone shows is a running total, never the receipt (ZFS 81/09 Art 33(1)). */}
+            <p className="mt-2 text-xs font-sans text-muted-foreground" data-not-fiscal>{t('tab_not_fiscal')}</p>
           </motion.section>
 
           {activeOrder && (

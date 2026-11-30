@@ -131,9 +131,14 @@ const JUMPS = [
  * allergen can be removed by someone tidying up the filters.
  */
 const ALLERGENS = [
-  'gluten', 'dairy', 'eggs', 'fish', 'shellfish', 'nuts', 'peanuts',
-  'soy', 'sesame', 'celery', 'mustard', 'sulphites',
+  'gluten', 'dairy', 'eggs', 'fish', 'shellfish', 'molluscs', 'nuts', 'peanuts',
+  'soy', 'sesame', 'celery', 'mustard', 'sulphites', 'lupin',
 ];
+// The 14 allergens food law asks a restaurant to declare (EU Reg. 1169/2011
+// Annex II, which BiH's rulebook on food information follows): 'shellfish'
+// ("Rakovi i školjke") is the crustaceans entry it always was; 'molluscs'
+// names squid, octopus, mussels and snails on their own. Lupin and molluscs
+// were missing, so a dish with them could not be marked at all.
 
 /**
  * Badges the guest sees on a card. Deliberately a short, fixed list.
