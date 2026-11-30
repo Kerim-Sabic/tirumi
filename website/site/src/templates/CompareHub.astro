@@ -48,7 +48,7 @@ const checked = m.ui.compare.checked.replace('{date}', formatDate(h.checked, m.u
             {h.table.rows.map((r) => (
               <tr>
                 <th scope="row">{r.route ? <a href={path(r.route, lang)}>{r.name}</a> : r.name}</th>
-                {r.cells.map((cell) => <td><RichText text={cell} /></td>)}
+                {r.cells.map((cell, i) => <td data-label={h.table.cols[i + 1]}><RichText text={cell} /></td>)}
               </tr>
             ))}
           </tbody>
@@ -92,6 +92,14 @@ const checked = m.ui.compare.checked.replace('{date}', formatDate(h.checked, m.u
   .cmp th, .cmp td { text-align: left; vertical-align: top; padding: 12px 16px; border-top: 1px solid var(--line); }
   .cmp thead th { border-top: 0; font-size: 0.78rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
   .cmp td { color: var(--slate); }
+  @media (max-width: 719px) {
+    .cmp table { min-width: 0; }
+    .cmp thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .cmp tr { display: grid; padding: 12px 18px; border-top: 1px solid var(--line); }
+    .cmp tbody th, .cmp td { display: block; border: 0; padding: 4px 0; }
+    .cmp tbody th { font-size: 1.05rem; }
+    .cmp td::before { content: attr(data-label); display: block; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+  }
   .vs { list-style: none; padding: 0; margin: 0; }
   .vs-card { display: grid; gap: 8px; text-decoration: none; height: 100%; }
   .vs-card span { color: var(--slate); }

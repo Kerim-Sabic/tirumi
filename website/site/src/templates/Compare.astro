@@ -55,7 +55,7 @@ const others = competitorRouteIds.filter((x) => x !== id);
           <thead><tr><th scope="col">{m.ui.compare.criterion}</th><th scope="col">tirumi</th><th scope="col">{c.competitor}</th></tr></thead>
           <tbody>
             {c.table.rows.map((r) => (
-              <tr><th scope="row">{r.label}</th><td><RichText text={r.us} /></td><td><RichText text={r.them} /></td></tr>
+              <tr><th scope="row">{r.label}</th><td data-label="tirumi"><RichText text={r.us} /></td><td data-label={c.competitor}><RichText text={r.them} /></td></tr>
             ))}
           </tbody>
         </table>
@@ -105,6 +105,13 @@ const others = competitorRouteIds.filter((x) => x !== id);
   .cmp thead th { border-top: 0; font-size: 0.82rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
   .cmp tbody th { width: 24%; font-weight: 700; }
   .cmp td { color: var(--slate); width: 38%; }
+  @media (max-width: 639px) {
+    .cmp table { min-width: 0; }
+    .cmp thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .cmp tr { display: grid; padding: 12px 18px; border-top: 1px solid var(--line); }
+    .cmp tbody th, .cmp td { display: block; width: auto; border: 0; padding: 4px 0; }
+    .cmp td::before { content: attr(data-label); display: block; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+  }
   .two { display: grid; gap: 20px; }
   @media (min-width: 900px) { .two { grid-template-columns: 1fr 1fr; } }
   .more { margin-top: 28px; }

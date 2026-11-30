@@ -75,7 +75,9 @@ for (const [urlPath, pg] of pages) {
 
   const lang = root.querySelector('html')?.getAttribute('lang');
   if (!lang) err(urlPath, 'missing <html lang>');
-  if (urlPath.startsWith('/bs/') && lang !== 'bs') err(urlPath, `html lang is "${lang}", expected "bs"`);
+  for (const [prefix, want] of [['/bs/', 'bs'], ['/hr/', 'hr'], ['/sr/', 'sr-Latn']]) {
+    if (urlPath.startsWith(prefix) && lang !== want) err(urlPath, `html lang is "${lang}", expected "${want}"`);
+  }
 
   // h1, title, description
   const h1s = root.querySelectorAll('h1');
@@ -154,6 +156,13 @@ for (const [urlPath, pg] of pages) {
             if (!visible.includes(norm(q.acceptedAnswer.text))) err(urlPath, `FAQ answer not visible on page: "${q.name}"`);
           }
         }
+      }
+      // guides: author and both dates must be visible on the page (SEO plan 4.4)
+      if (n['@type'] === 'Article' || n['@type'] === 'TechArticle') {
+        if (!n.author?.name || !visible.includes(n.author.name)) err(urlPath, `article author not visible: ${n.author?.name}`);
+        const times = new Set(root.querySelectorAll('time[datetime]').map((t) => t.getAttribute('datetime')));
+        for (const k of ['datePublished', 'dateModified']) if (!n[k] || !times.has(n[k])) err(urlPath, `article ${k} ${n[k]} has no visible <time datetime>`);
+        if (!n.inLanguage || n.inLanguage.split('-')[0] !== lang.split('-')[0]) err(urlPath, `article inLanguage ${n.inLanguage} does not match html lang ${lang}`);
       }
       if (n['@type'] === 'BreadcrumbList') {
         for (const it of n.itemListElement ?? []) {
@@ -250,7 +259,7 @@ for (const [abs, set] of hreflangOf) {
 
 // translated pages must not show the English h1 (catches a missing language file)
 for (const [urlPath, pg] of pages) {
-  if (!urlPath.startsWith('/bs/') || pg.noindex) continue;
+  if (!/^\/(bs|hr|sr)\//.test(urlPath) || pg.noindex) continue;
   const enAlt = pg.root.querySelector('link[rel="alternate"][hreflang="en"]')?.getAttribute('href');
   const enPage = enAlt && pages.get(enAlt.slice(SITE.length));
   if (enPage && enPage.h1 === pg.h1) err(urlPath, `h1 is the same as the English page ("${pg.h1}"): not translated?`);
@@ -273,6 +282,15 @@ else {
   if (/^Disallow: \/\s*$/m.test(robots)) err('robots.txt', 'disallows the whole site');
 }
 if (!fs.existsSync(path.join(DIST, 'llms.txt'))) err('llms.txt', 'missing');
+else {
+  // every URL in llms.txt exists, and no noindex page is listed
+  const llms = fs.readFileSync(path.join(DIST, 'llms.txt'), 'utf8');
+  for (const m of llms.matchAll(new RegExp(SITE.replace(/[.]/g, '\\.') + '(/[^)\\s]*)', 'g'))) {
+    const p = m[1];
+    if (!fileExists(p)) err('llms.txt', `lists a missing URL ${SITE}${p}`);
+    else if (pages.get(p)?.noindex) err('llms.txt', `lists a noindex page ${SITE}${p}`);
+  }
+}
 
 const indexable = [...pages.values()].filter((p) => !p.noindex && p.urlPath !== '/404.html').length;
 console.log(`Checked ${pages.size} HTML pages (${indexable} indexable, ${sitemap.size} in sitemap). Largest JS on a page: ${jsMax} bytes.`);

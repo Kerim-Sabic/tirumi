@@ -61,15 +61,33 @@ A restaurant owner pastes a website address and gets a grade out of 100 with pla
 
 ## Languages
 
-English at the root (`x-default`), Bosnian under `/bs/` with localized slugs. Croatian (`/hr/`) and Serbian Latin (`/sr/`, hreflang `sr-Latn`) are defined in `routes.ts` but switched off. To add one: add its slugs to each route, write `src/content/hr.ts` (written for that market, not machine-copied), set `live: true`.
+English at the root (`x-default`), Bosnian under `/bs/`, Croatian under `/hr/` and Serbian (Latin script, hreflang `sr-Latn`) under `/sr/`, each with localized slugs from `src/routes.ts`. Croatian and Serbian are written for their market (vocabulary, EUR or RSD, the country's fiscal rules, local competitors), not machine-copied from Bosnian. A page that exists in only some languages lists only those in its hreflang cluster; its `x-default` is the English version, or its first language when there is no English one.
 
-The Bosnian copy (`src/content/bs.ts`) was written by an agent and **needs Kerim’s read**.
+Copy: core pages in `src/content/<lang>.ts` (+ `tool-<lang>.ts`); venue, comparison and guides-hub pages in `src/content/more/<lang>.ts`; guides in `src/content/guides/<guide>.<lang>.ts`. The Bosnian, Croatian and Serbian copy was written by agents and **needs a native reader** (Kerim for bs; someone from Croatia and Serbia for hr and sr).
 
 ## Pages (per language)
 
-Home; nine service pages (digital menu, menu in guests’ languages, ordering from the table, kitchen and bar display, waiter app and floor monitor, owner dashboard and analytics, reservations, website and search, till and fiscal printer); the free website check (`/tools/website-check/`, `/bs/alati/provjera-web-stranice/`); demo; book a demo (contact form); about; privacy; imprint; thank-you page (noindex). Plus `404.html`.
+Home; nine service pages (digital menu, menu in guests’ languages, ordering from the table, kitchen and bar display, waiter app and floor monitor, owner dashboard and analytics, reservations, website and search, till and fiscal printer); the free website check; demo; book a demo (contact form); about; privacy; imprint; thank-you page (noindex). Plus `404.html`.
 
-Not built in v1, on purpose: **pay at the table** (online card payment is not live), **pricing** (no prices decided), café / restaurant / hotel pages, compare pages, guides.
+Added on branch `web/content-v2` (2026-11-29):
+
+- **Venue types** (all four languages): cafés and bars, restaurants, hotels and the coast. Each has its own workflow (“a Friday evening”), set-up, limits and FAQ; no city × type pages.
+- **Comparisons** (all four languages): a hub with a dated table, and tirumi vs QODY, doXmenu, Taplito and Remaris. Every fact about another product is from its own website, read 2026-11-29, linked, and each page says where the other product is stronger (SEO plan 4.8).
+- **Guides** (hub in all four languages; each guide only in the languages it was written for), author Kerim Sabić, published and last-reviewed dates, sources with links:
+
+| Guide | Languages | Status |
+|---|---|---|
+| Fiskalizacija u FBiH za ugostitelje (Zakon 9/26) | bs, en | **noindex, waiting for a lawyer** |
+| Koliko košta digitalni meni i naručivanje u BiH 2026 | bs | indexed |
+| Najbolje aplikacije za naručivanje u BiH 2026 | bs | indexed |
+| Može li gost platiti mobitelom u kafiću u FBiH? | bs | **noindex, waiting for a lawyer** |
+| Fiskalizacija računa u Hrvatskoj 2026. za ugostitelje | hr | **noindex, waiting for a lawyer** |
+
+> **Legal guides stay noindex until a lawyer has reviewed them.** They are built, linked from the guides hub and show a “not legal advice” box and a “waiting for a lawyer’s review” line, but they carry `noindex`, have no canonical or hreflang, and are left out of `sitemap.xml`, `llms.txt` and the `.md` twins. To publish one after the review: set `index: true` on its route in `src/routes.ts`, update `reviewed` in its copy file, and remove nothing else. Price and competitor guides must be re-checked against the vendors’ pages before each update (dates are in each source line).
+
+- **Markdown twins**: every indexable venue, comparison and guide page has a `.md` version next to it (`/bs/vodici/x/` → `/bs/vodici/x.md`), listed in `llms.txt`.
+
+Not built, on purpose: **pay at the table** (online card payment is not live), **pricing** (no prices decided).
 
 ## Copy rules this site follows
 
@@ -80,6 +98,8 @@ From `docs/plans/website.md` and `docs/services.md`: never say or imply tirumi i
 **Decided by Kerim, 2026-11-29** (passed on by Claude 3): the Bosnian hero line “Svaki sto dobija meni koji sluša.” stays; “We reply within one working day” stays; demos “in person in Sarajevo” stay; his mobile number +387 62 340 020 may be published on every page; the imprint company is **Horalix d.o.o., Sarajevo, Bosnia and Herzegovina** (what horalix.com publishes), with the site's contact email and phone.
 
 **Still open:**
+
+- **Content branch (`web/content-v2`), for Kerim:** (1) a Bosnian tax lawyer to review the three legal guides before they are indexed; (2) a native reader for the Croatian and Serbian pages; (3) the comparison pages name competitors and quote their published prices and claims, dated 2026-11-29: confirm you want them public; (4) the venue pages say printers cost “about 500 to 700 KM” from the October 2026 price check in the product docs; (5) the hotel page offers demos online for Croatia and Serbia.
 
 - **Imprint, missing details.** The page shows only what is known: Horalix d.o.o., Sarajevo, the contact. These are *not* on the page (no placeholder text) until Kerim supplies them, then add them to `imprint.fields` in `src/content/en.ts` and `bs.ts`: **street address**, **company ID number (ID broj / JIB)**, VAT number (PDV broj), court register entry, responsible person. Whether an imprint in Bosnia and Herzegovina must carry more than this is a question for Kerim or a lawyer; this README does not say.
 - **“Ordering from the table is in daily use at a pilot café in Sarajevo”** (About page, no venue named, no date, no numbers). Confirm or cut. “Built by Kerim and the Horalix team” follows from the imprint decision but was not confirmed in words.
