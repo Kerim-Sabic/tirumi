@@ -28,6 +28,7 @@ import { track } from '@/lib/analytics';
 import { parseComponents } from '@/lib/order-components';
 import { menuHome } from '@/lib/venues';
 import { TIME_ZONE } from '@/lib/pack-locale';
+import { realGuestName } from '@/lib/guest-name';
 
 const RunningTabPage = () => {
   const navigate = useNavigate();
@@ -82,7 +83,9 @@ const RunningTabPage = () => {
 
   const orders = tab?.orders ?? [];
   const existingBillRequest = tab?.bill_request ?? null;
-  const members = tab?.members ?? [];
+  // Names only: a phone that has not given one yet is the server's placeholder ("Guest"), which is
+  // no one's name and is English in every language.
+  const members = (tab?.members ?? []).filter((m): m is string => realGuestName(m) !== null);
 
   // What the table actually owes. guest_get_tab returns cancelled orders (so
   // the guest can see what happened to them) and abandoned card attempts;
