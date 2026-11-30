@@ -535,7 +535,7 @@ describe('the table\'s shared cart', () => {
 
     // A late write from phone A (sent before it knew) does not put the burger back…
     const late = await upsert(PHONE_A, { client_line_id: mine, menu_item_id: BURGER, quantity: 2 });
-    expect(late.refused).toBe('sent');
+    expect(late.refused).toBe('hold');
     expect(late.hold).toMatchObject({ kind: 'own', order_id: own.order_id });
     expect(late.lines.map((l) => l.client_line_id)).toEqual([theirs]);
     // …and once the phone has taken note, it adds again as usual, and orders again as usual.
@@ -557,12 +557,17 @@ describe('the table\'s shared cart', () => {
     await expect(guestOrder([{ menu_item_id: COLA, quantity: 2 }], checkoutKey(PHONE_B), 'Kenan')).rejects.toThrow(/Already sent with the order for the whole table/);
     // Nor can it put the line back.
     const back = await upsert(PHONE_B, { client_line_id: uuid(), menu_item_id: COLA, quantity: 2 });
-    expect(back.refused).toBe('sent');
+    expect(back.refused).toBe('hold');
     expect(back.hold).toMatchObject({ kind: 'table', order_id: sent.order_id, by: 'Amina' });
     expect(await rows(`SELECT 1 FROM public.orders`)).toHaveLength(1);
 
     // It learns of the order, drops the lines, and from then on orders as usual.
     expect((await cartOf(PHONE_B, sent.order_id!)).hold).toBeNull();
+    // A line that is on the order itself is refused for good, hold or not.
+    const [{ client_line_id: placedLine }] = await rows<{ client_line_id: string }>(
+      `SELECT client_line_id FROM public.order_items WHERE order_id = $1 AND menu_item_id = $2`, [sent.order_id, COLA]);
+    expect((await upsert(PHONE_B, { client_line_id: placedLine, menu_item_id: COLA, quantity: 5 })).refused).toBe('sent');
+    expect((await cartOf(PHONE_B)).lines).toHaveLength(0);
     const next = await guestOrder([{ menu_item_id: BEER, quantity: 1 }], checkoutKey(PHONE_B), 'Kenan');
     expect(next.order_id).toBeTruthy();
     // The phone that sent it has no hold at all.

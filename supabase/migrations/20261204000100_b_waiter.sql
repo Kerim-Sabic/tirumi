@@ -436,9 +436,9 @@ $$;
  * Add a line to the table's cart, or change one (same client_line_id). Quantity 0 removes
  * it. Any phone at the table may change any line. Returns the cart.
  *
- * Refused quietly (the cart comes back unchanged, with the hold) while the phone has a hold:
- * its lines have just been sent and it has to drop them first. A line that is already on an
- * order of this table is never put back either.
+ * Refused quietly (the cart comes back unchanged, with `refused`): 'hold' while the phone has
+ * a hold (its lines have just been sent and it has to drop them first, then it may write
+ * again); 'sent' for a line that is already on an order of this table (never put back).
  */
 CREATE FUNCTION public.guest_cart_upsert_line(_session_id uuid, _session_token text, _line jsonb,
                                               _client_id text DEFAULT NULL, _client_tag text DEFAULT NULL) RETURNS jsonb
@@ -480,12 +480,16 @@ BEGIN
     RETURN public.guest_cart_get(_session_id, _session_token, _client_id, v_tag);
   END IF;
 
-  -- Sent already (by this phone or for the whole table): not put back.
-  IF (v_tag IS NOT NULL AND EXISTS (SELECT 1 FROM public.session_cart_holds h
-                                     WHERE h.check_id = v_session.id AND h.client_tag = v_tag))
-     OR EXISTS (SELECT 1 FROM public.order_items oi JOIN public.orders o ON o.id = oi.order_id
-                 WHERE o.table_session_id = v_session.id AND oi.client_line_id = v_id) THEN
+  -- This very line is already on an order of the table: never put back.
+  IF EXISTS (SELECT 1 FROM public.order_items oi JOIN public.orders o ON o.id = oi.order_id
+              WHERE o.table_session_id = v_session.id AND oi.client_line_id = v_id) THEN
     RETURN public.guest_cart_get(_session_id, _session_token, _client_id, v_tag) || jsonb_build_object('refused', 'sent');
+  END IF;
+  -- The phone's lines have just been sent and it has not dropped them yet: nothing is taken
+  -- from it until it has (guest_cart_get with _ack_order), or a sent line could come back.
+  IF v_tag IS NOT NULL AND EXISTS (SELECT 1 FROM public.session_cart_holds h
+                                    WHERE h.check_id = v_session.id AND h.client_tag = v_tag) THEN
+    RETURN public.guest_cart_get(_session_id, _session_token, _client_id, v_tag) || jsonb_build_object('refused', 'hold');
   END IF;
 
   SELECT * INTO v_mi FROM public.menu_items mi
