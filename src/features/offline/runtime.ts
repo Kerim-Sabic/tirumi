@@ -123,6 +123,27 @@ export function createOfflineRuntime(opts: RuntimeOptions = {}): OfflineRuntime 
     });
   }
   const cleanups: (() => void)[] = [];
+  if (opts.wire && typeof window !== 'undefined') {
+    // The server out of reach: ask it now and then whether it is back (any answer will do), so the
+    // band goes even when nothing is waiting and the screen's reads come from a cache.
+    let probe: ReturnType<typeof setInterval> | null = null;
+    const ask = async () => {
+      if (navigator.onLine === false) return;
+      const base = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+      if (!base) return;
+      try {
+        await fetch(`${base.replace(/\/$/, '')}/auth/v1/health`, {
+          cache: 'no-store', headers: { apikey: (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) ?? '' },
+        });
+        queue.markSynced();
+      } catch { /* still out of reach */ }
+    };
+    const off = queue.subscribe((state) => {
+      if (!state.reachable && !probe) probe = setInterval(() => { void ask(); }, 10_000);
+      if (state.reachable && probe) { clearInterval(probe); probe = null; }
+    });
+    cleanups.push(() => { off(); if (probe) clearInterval(probe); });
+  }
   if ((opts.wire || opts.wireEvents) && typeof window !== 'undefined') {
     const changed = () => queue.connectionChanged();
     const visible = () => { if (document.visibilityState === 'visible') void queue.flush({ force: true }); };
@@ -275,7 +296,7 @@ export function useOfflineReads(): void {
     // What the queue sent changed the server: every screen on show asks again.
     const offSent = rt.queue.onSent(() => { void client.invalidateQueries(); });
     // Recording starts now (answers wait for the owner); the kept ones come back once it is known.
-    unsubscribe = persistQueries(client, rt.reads, (at) => rt.queue.markSynced(at), () => rt.queue.markUnreachable());
+    unsubscribe = persistQueries(client, rt.reads, (at) => rt.queue.noteAnswer(at), () => rt.queue.markUnreachable());
     void rt.ready.then(() => hydrateQueries(client, rt.reads));
     return () => {
       // The client lives as long as the app; a remount does not install twice.

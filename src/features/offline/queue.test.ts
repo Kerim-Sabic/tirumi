@@ -426,6 +426,29 @@ describe('what comes back', () => {
   });
 });
 
+describe('is the server there', () => {
+  it('a read answered while the server is out of reach proves nothing (the service worker may have answered it)', () => {
+    const t = setup();
+    t.queue.noteAnswer(1_000);
+    expect(t.queue.getState()).toMatchObject({ reachable: true, lastSyncAt: 1_000 });
+    t.queue.markUnreachable();
+    t.queue.noteAnswer(2_000);
+    expect(t.queue.getState()).toMatchObject({ reachable: false, lastSyncAt: 1_000 });
+    t.queue.markSynced(3_000);
+    expect(t.queue.getState()).toMatchObject({ reachable: true, lastSyncAt: 3_000 });
+  });
+
+  it('a dropped connection on a send marks the server out of reach; an answer marks it back', async () => {
+    const t = setup();
+    t.server.setDown(true);
+    await t.enqueue(round('k1'));
+    expect(t.queue.getState().reachable).toBe(false);
+    t.server.setDown(false);
+    await t.queue.flush({ force: true });
+    expect(t.queue.getState().reachable).toBe(true);
+  });
+});
+
 describe('reading errors', () => {
   it('tells a dropped connection from a refusal', () => {
     expect(classifyError(new RpcError('TypeError: Failed to fetch', null, null, 0))).toBe('network');

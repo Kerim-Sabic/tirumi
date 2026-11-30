@@ -193,6 +193,16 @@ export class OfflineQueue {
     this.emit();
   }
 
+  /**
+   * A screen's read was answered. While the server is out of reach this proves nothing: the
+   * service worker answers some reads from its cache. Then only a trusted answer (markSynced)
+   * says the server is back.
+   */
+  noteAnswer(at: number = this.now()): void {
+    if (!this.reachable) return;
+    this.markSynced(at);
+  }
+
   /** The time of the last sync as stored before a reload: says nothing about the server now. */
   restoreSyncTime(at: number): void {
     if (this.lastSyncAt !== null && at <= this.lastSyncAt) return;
