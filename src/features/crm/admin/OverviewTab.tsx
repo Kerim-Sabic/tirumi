@@ -43,7 +43,9 @@ const OverviewSkeleton = () => (
 );
 
 const ConsentBars = ({ o }: { o: CrmOverview }) => {
-  const channels = (['whatsapp', 'email', 'viber', 'sms'] as ConsentChannel[]).filter((c) => o.consent[c] !== undefined || (c === 'whatsapp' && o.features.whatsapp) || (c === 'email' && o.features.email));
+  // The server sends null rather than {} while nobody is on the list.
+  const consent = o.consent ?? {};
+  const channels = (['whatsapp', 'email', 'viber', 'sms'] as ConsentChannel[]).filter((c) => consent[c] !== undefined || (c === 'whatsapp' && o.features.whatsapp) || (c === 'email' && o.features.email));
   return (
     <AdminCard className="h-full">
       <AdminCardHeader icon={ShieldCheck} title="Agreed to offers" description="Members who ticked the box for offers on each channel. Joining never needs it." />
@@ -53,7 +55,7 @@ const ConsentBars = ({ o }: { o: CrmOverview }) => {
         ) : (
           <ul className="space-y-3.5">
             {channels.map((c) => {
-              const n = o.consent[c] ?? 0;
+              const n = consent[c] ?? 0;
               const share = o.members ? Math.min(1, n / o.members) : 0;
               return (
                 <li key={c}>

@@ -6,6 +6,7 @@
  * Why each exists: crm-research.md 6.1-6.7. Everything is read and written through
  * src/features/crm/api.ts; the server checks every permission again.
  */
+import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AdminPageHeader } from '@/components/admin/AdminPage';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -25,6 +26,13 @@ const CrmAdminPage = () => {
   const raw = params.get('tab');
   const tab: CrmTabId = isTab(raw) ? raw : 'overview';
   const overview = useCrmOverview();
+  const listRef = useRef<HTMLDivElement>(null);
+  // On a phone the row scrolls: keep the open tab in sight (a link to ?tab=privacy).
+  useEffect(() => {
+    const el = listRef.current?.querySelector<HTMLElement>('[data-state="active"]');
+    const list = listRef.current;
+    if (el && list && list.scrollWidth > list.clientWidth) list.scrollTo({ left: el.offsetLeft - list.clientWidth / 2 + el.offsetWidth / 2, behavior: 'smooth' });
+  }, [tab]);
   const go = (id: CrmTabId) => setParams((prev) => {
     const next = new URLSearchParams(prev);
     if (id === 'overview') next.delete('tab'); else next.set('tab', id);
@@ -44,8 +52,9 @@ const CrmAdminPage = () => {
         description="Your own guest list: who comes back, the stamp card, discount codes and the messages you send. Guests join after they order; offers go only to those who ticked a box for them."
       >
           <TabsList
+            ref={listRef}
             aria-label="Guests"
-            className="h-auto w-full max-w-full justify-start gap-1 overflow-x-auto rounded-xl p-1 [scrollbar-width:none] sm:w-auto [&::-webkit-scrollbar]:hidden"
+            className="relative h-auto w-full max-w-full justify-start gap-1 overflow-x-auto rounded-xl p-1 [scrollbar-width:none] sm:w-auto [&::-webkit-scrollbar]:hidden"
           >
             {CRM_TABS.map((t) => (
               <TabsTrigger key={t.id} value={t.id} className="min-h-[44px] shrink-0 gap-1.5 rounded-lg px-3.5 font-sans sm:min-h-[40px] sm:px-4">

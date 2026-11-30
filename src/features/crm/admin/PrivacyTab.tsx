@@ -75,7 +75,7 @@ const SettingsForm = ({ s }: { s: CrmSettings }) => {
           <Field id="crm-s-contact" label="Privacy contact" optional help="An e-mail or phone on the guest's privacy page, for questions about their data.">
             <Input id="crm-s-contact" value={d.privacy_contact} onChange={(e) => set({ privacy_contact: e.target.value })} className={INPUT} placeholder="privacy@example.ba" />
           </Field>
-          <Field id="crm-s-url" label="Guest app address" problem={of('public_url')} help="Where guests open your menu, e.g. https://menu.example.ba. Every message links from here to the guest's own page and to unsubscribe, so e-mail offers are held until it is set.">
+          <Field id="crm-s-url" label="Guest app address" optional problem={of('public_url')} help="Where guests open your menu, e.g. https://menu.example.ba. Every message links from here to the guest's own page and to unsubscribe, so e-mail offers are held until it is set.">
             <Input id="crm-s-url" type="url" inputMode="url" value={d.public_url} onChange={(e) => set({ public_url: e.target.value })} className={INPUT} placeholder="https://" />
           </Field>
           <Field id="crm-s-low" label="Alert me at a rating of" problem={of('low_rating_alert_at')} help="A visit rated this or lower shows in Overview. It never changes what the guest sees.">
@@ -169,7 +169,7 @@ const TextCard = ({ g, onPublish }: { g: TextGroup; onPublish: () => void }) => 
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-sm font-sans font-semibold text-foreground">{CHANNEL_LABEL[g.channel]} · {PURPOSE_LABEL[g.purpose]}</p>
-          <p className="text-xs font-sans text-muted-foreground">{LANGUAGE_LABEL[g.language]}{cur ? ` · version ${cur.version} since ${dateText(cur.published_at)}` : ''}{cur && !cur.venue_id ? ' · tirumi default' : ''}</p>
+          <p className="text-xs font-sans text-muted-foreground">{LANGUAGE_LABEL[g.language]}{cur ? ` · version ${cur.version} since ${dateText(cur.published_at)}` : ''}{cur && !cur.venue_id ? ' · the app’s default' : ''}</p>
         </div>
         {cur?.legal_review_pending && <DraftBadge />}
       </div>
@@ -316,7 +316,7 @@ const PrivacyTab = () => {
       <ConsentTexts />
       <DataRequests />
       <LawyerNote>
-        The restaurant is the controller of its guests' data and tirumi the processor; consent proof is kept for the processing plus a limitation window,
+        The restaurant is the controller of its guests' data and the app's maker the processor; consent proof is kept for the processing plus a limitation window,
         suppression entries survive deletion in hashed form, and marketing needs consent from guests aged 16 or more. These are our readings of
         BiH ZZLP 12/25 (Art 4, 9, 23, 30, 113) and the consumer laws; a lawyer must confirm them, with the processor agreement each restaurant signs.
       </LawyerNote>

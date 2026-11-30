@@ -151,7 +151,7 @@ const CodesTab = () => {
         <div className="min-w-0 max-w-2xl flex-1 basis-64">
           <h2 className="font-serif text-xl font-semibold leading-snug text-foreground">Discount codes</h2>
           <p className="mt-0.5 text-[13px] font-sans leading-relaxed text-muted-foreground">
-            A word guests type at the bill for a percentage or an amount off. Every use is on the check and in the daily report.
+            A word guests type at the bill for a percentage or an amount off. Every use shows on the guest’s check.
           </p>
         </div>
         <Button className="min-h-[44px] gap-1.5 md:min-h-[38px]" onClick={() => setEditing({ code: null })}>
