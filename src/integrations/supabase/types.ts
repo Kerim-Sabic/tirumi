@@ -1664,6 +1664,226 @@ export type Database = {
           },
         ]
       }
+      external_intake_secret: {
+        Row: {
+          id: boolean
+          secret: string
+        }
+        Insert: {
+          id?: boolean
+          secret?: string
+        }
+        Update: {
+          id?: boolean
+          secret?: string
+        }
+        Relationships: []
+      }
+      external_item_map: {
+        Row: {
+          channel: string
+          created_at: string
+          external_id: string
+          mapped_by: string | null
+          menu_item_id: string
+          venue_id: string
+        }
+        Insert: {
+          channel: string
+          created_at?: string
+          external_id: string
+          mapped_by?: string | null
+          menu_item_id: string
+          venue_id?: string
+        }
+        Update: {
+          channel?: string
+          created_at?: string
+          external_id?: string
+          mapped_by?: string | null
+          menu_item_id?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "external_item_map_menu_item_id_fkey"
+            columns: ["menu_item_id"]
+            isOneToOne: false
+            referencedRelation: "menu_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "external_item_map_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      external_orders: {
+        Row: {
+          acknowledged_at: string | null
+          acknowledged_by: string | null
+          attention_detail: Json | null
+          attention_reason: string | null
+          attention_since: string | null
+          channel: string
+          check_id: string | null
+          created_at: string
+          currency: string
+          delivery_address: string | null
+          display_code: string | null
+          external_order_id: string
+          fee_minor: number
+          fire_at: string | null
+          guest_name: string | null
+          guest_phone: string | null
+          handed_over_at: string | null
+          handed_over_by: string | null
+          id: string
+          items_minor: number
+          lines: Json
+          merchant_discount_minor: number
+          order_id: string | null
+          order_type: string
+          owed_minor: number
+          own_delivery: boolean
+          payload: Json | null
+          pickup_eta: string | null
+          platform_discount_minor: number
+          platform_status: string | null
+          platform_version: string | null
+          ready_at: string | null
+          received_at: string
+          state: string
+          tip_minor: number
+          updated_at: string
+          venue_id: string
+        }
+        Insert: {
+          acknowledged_at?: string | null
+          acknowledged_by?: string | null
+          attention_detail?: Json | null
+          attention_reason?: string | null
+          attention_since?: string | null
+          channel: string
+          check_id?: string | null
+          created_at?: string
+          currency?: string
+          delivery_address?: string | null
+          display_code?: string | null
+          external_order_id: string
+          fee_minor?: number
+          fire_at?: string | null
+          guest_name?: string | null
+          guest_phone?: string | null
+          handed_over_at?: string | null
+          handed_over_by?: string | null
+          id?: string
+          items_minor?: number
+          lines?: Json
+          merchant_discount_minor?: number
+          order_id?: string | null
+          order_type?: string
+          owed_minor?: number
+          own_delivery?: boolean
+          payload?: Json | null
+          pickup_eta?: string | null
+          platform_discount_minor?: number
+          platform_status?: string | null
+          platform_version?: string | null
+          ready_at?: string | null
+          received_at?: string
+          state?: string
+          tip_minor?: number
+          updated_at?: string
+          venue_id?: string
+        }
+        Update: {
+          acknowledged_at?: string | null
+          acknowledged_by?: string | null
+          attention_detail?: Json | null
+          attention_reason?: string | null
+          attention_since?: string | null
+          channel?: string
+          check_id?: string | null
+          created_at?: string
+          currency?: string
+          delivery_address?: string | null
+          display_code?: string | null
+          external_order_id?: string
+          fee_minor?: number
+          fire_at?: string | null
+          guest_name?: string | null
+          guest_phone?: string | null
+          handed_over_at?: string | null
+          handed_over_by?: string | null
+          id?: string
+          items_minor?: number
+          lines?: Json
+          merchant_discount_minor?: number
+          order_id?: string | null
+          order_type?: string
+          owed_minor?: number
+          own_delivery?: boolean
+          payload?: Json | null
+          pickup_eta?: string | null
+          platform_discount_minor?: number
+          platform_status?: string | null
+          platform_version?: string | null
+          ready_at?: string | null
+          received_at?: string
+          state?: string
+          tip_minor?: number
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "external_orders_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: false
+            referencedRelation: "session_outcomes"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "external_orders_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: false
+            referencedRelation: "table_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "external_orders_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "completed_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "external_orders_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "net_sales"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "external_orders_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "external_orders_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fiscal_article_counters: {
         Row: {
           last_code: number
@@ -9075,6 +9295,28 @@ export type Database = {
         Returns: Json
       }
       experiment_srm: { Args: { _experiment_id: string }; Returns: Json }
+      external_intake_enter: { Args: never; Returns: undefined }
+      external_intake_leave: { Args: never; Returns: undefined }
+      external_intake_on: { Args: never; Returns: boolean }
+      external_intake_token: { Args: never; Returns: string }
+      external_line_item: {
+        Args: { _channel: string; _line: Json; _venue: string }
+        Returns: string
+      }
+      external_minor: { Args: { _v: string }; Returns: number }
+      external_order_ingest: {
+        Args: { _order: Json; _venue: string }
+        Returns: Json
+      }
+      external_order_release_due: { Args: { _venue: string }; Returns: number }
+      external_order_to_kitchen: { Args: { _id: string }; Returns: Json }
+      external_order_try_kitchen: { Args: { _id: string }; Returns: Json }
+      external_order_view: { Args: { _id: string }; Returns: Json }
+      external_staff_venue: { Args: never; Returns: string }
+      external_version_newer: {
+        Args: { _new: string; _old: string }
+        Returns: boolean
+      }
       feature_admin_venue: { Args: never; Returns: string }
       feature_effective: {
         Args: { _feature: string; _venue: string }
@@ -10864,6 +11106,7 @@ export type Database = {
         Args: { _from: string; _max?: number; _to: string }
         Returns: undefined
       }
+      reports_delivery: { Args: { _from: string; _to: string }; Returns: Json }
       reports_exceptions: {
         Args: { _from: string; _to: string }
         Returns: Json
@@ -10935,6 +11178,7 @@ export type Database = {
       rotate_venue_qr_token: { Args: never; Returns: string }
       run_daily_maintenance: { Args: never; Returns: Json }
       run_scheduled_crm: { Args: never; Returns: Json }
+      run_scheduled_external_release: { Args: never; Returns: number }
       run_scheduled_learning_refresh: { Args: never; Returns: Json }
       run_scheduled_legal_retention: { Args: never; Returns: Json }
       run_scheduled_maintenance: { Args: never; Returns: Json }
@@ -11089,6 +11333,28 @@ export type Database = {
       staff_close_session: { Args: { _session_id: string }; Returns: Json }
       staff_decide_reservation: {
         Args: { _decision: string; _id: string; _reply?: string }
+        Returns: Json
+      }
+      staff_delivery_ack: {
+        Args: { _id: string; _idempotency_key: string }
+        Returns: Json
+      }
+      staff_delivery_board: { Args: never; Returns: Json }
+      staff_delivery_handover: {
+        Args: { _id: string; _idempotency_key: string }
+        Returns: Json
+      }
+      staff_delivery_retry: {
+        Args: { _id: string; _idempotency_key: string }
+        Returns: Json
+      }
+      staff_external_map_item: {
+        Args: {
+          _channel: string
+          _external_id: string
+          _idempotency_key: string
+          _menu_item_id: string
+        }
         Returns: Json
       }
       staff_mark_session_seen: { Args: { _session_id: string }; Returns: Json }

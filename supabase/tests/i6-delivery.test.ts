@@ -503,4 +503,14 @@ describe('the switch', () => {
     expect(on.data).toMatchObject({ enabled: true });
     expect((await ingest(payload('s-1'))).state).toBe('ordered_in_kitchen');
   });
+
+  it('the Features page asks before it is switched off while delivery orders are open', async () => {
+    await header(VENUE);
+    const state = async () => (await as<{ features: { feature: string; in_use: boolean; usage: Record<string, number> }[] }>(db, MANAGER, `SELECT public.admin_get_features() AS r`))
+      .data!.features.find((x) => x.feature === 'delivery')!;
+    expect(await state()).toMatchObject({ in_use: false, usage: { open_now: 0, attention: 0 } });
+    await db.exec(`UPDATE public.menu_items SET is_available = false WHERE id = '${SOUP}'`);
+    await ingest(payload('s-2', { lines: [L(SOUP)] }));
+    expect(await state()).toMatchObject({ in_use: true, usage: { open_now: 1, attention: 1, orders_30_days: 1 } });
+  });
 });

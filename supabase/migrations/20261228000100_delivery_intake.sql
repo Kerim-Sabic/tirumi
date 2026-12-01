@@ -298,6 +298,160 @@ BEGIN
   END IF;
 END $pub$;
 
+-- The Features page asks before 'delivery' is switched off while delivery orders are open: feature_switch_state
+-- (20261223000200) with one more branch.
+CREATE OR REPLACE FUNCTION public.feature_switch_state(_venue uuid, _feature text) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_row public.venue_features;
+  v_on boolean := public.feature_effective(_venue, _feature);
+  v_jur text := COALESCE((SELECT fiscal_jurisdiction FROM public.restaurant_settings WHERE venue_id = _venue), 'ba-fbih');
+  v_since timestamptz := now() - interval '30 days';
+  v_usage jsonb := '{}'::jsonb;
+  v_needs text[] := ARRAY[]::text[];
+  v_in_use boolean := false;
+  v_locked boolean := public.feature_is_locked(_feature);
+  v_reason text;
+  v_note text;
+  n integer;
+  m integer;
+  k integer;
+BEGIN
+  SELECT * INTO v_row FROM public.venue_features WHERE venue_id = _venue AND feature = _feature;
+
+  IF _feature = 'dayparts' THEN
+    SELECT count(*) INTO n FROM public.menu_dayparts WHERE venue_id = _venue AND is_active;
+    SELECT count(DISTINCT l.menu_item_id) INTO m
+      FROM public.menu_item_dayparts l JOIN public.menu_dayparts d ON d.id = l.daypart_id
+      JOIN public.menu_items mi ON mi.id = l.menu_item_id AND mi.deleted_at IS NULL
+     WHERE l.venue_id = _venue AND d.is_active;
+    v_usage := jsonb_build_object('menu_times', n, 'dishes', m);
+    IF n = 0 THEN v_needs := v_needs || 'menu_time'::text; END IF;
+    v_in_use := v_on AND m > 0;
+  ELSIF _feature = 'stock_86' THEN
+    -- held_off: dishes the count itself sold out; they stay sold out when counting is switched off.
+    SELECT count(*), count(*) FILTER (WHERE s.remaining <= 0), count(*) FILTER (WHERE s.closed_by_stock AND NOT mi.is_available)
+      INTO n, m, k
+      FROM public.menu_item_stock s JOIN public.menu_items mi ON mi.id = s.menu_item_id AND mi.deleted_at IS NULL
+     WHERE s.venue_id = _venue AND s.remaining IS NOT NULL;
+    v_usage := jsonb_build_object('counted', n, 'at_zero', m, 'held_off', k);
+    IF n = 0 THEN v_needs := v_needs || 'stock_count'::text; END IF;
+    v_in_use := v_on AND n > 0;
+  ELSIF _feature = 'waiter_ordering' THEN
+    SELECT count(DISTINCT oi.order_id) INTO n FROM public.order_items oi JOIN public.orders o ON o.id = oi.order_id
+     WHERE o.venue_id = _venue AND oi.added_via = 'waiter' AND o.created_at > v_since;
+    v_usage := jsonb_build_object('orders_30_days', n);
+    v_in_use := v_on AND n > 0;
+  ELSIF _feature = 'shared_cart' THEN
+    SELECT count(*) INTO n FROM public.session_cart_state WHERE venue_id = _venue AND last_placed_at > v_since;
+    SELECT count(DISTINCT l.check_id) INTO m FROM public.session_cart_lines l
+      JOIN public.table_sessions s ON s.id = l.check_id AND s.is_active
+     WHERE l.venue_id = _venue;
+    v_usage := jsonb_build_object('sent_30_days', n, 'open_now', m);
+    v_in_use := v_on AND (n > 0 OR m > 0);
+  ELSIF _feature = 'till' THEN
+    SELECT count(*) FILTER (WHERE status = 'open'), count(*) FILTER (WHERE opened_at > v_since) INTO n, m
+      FROM public.shifts WHERE venue_id = _venue;
+    v_usage := jsonb_build_object('open_shifts', n, 'shifts_30_days', m);
+    v_in_use := v_on AND (n > 0 OR m > 0);
+  ELSIF _feature = 'crm' THEN
+    SELECT count(*) INTO n FROM public.crm_guests WHERE venue_id = _venue AND status = 'active';
+    v_usage := jsonb_build_object('members', n);
+    v_in_use := v_on AND n > 0;
+  ELSIF _feature IN ('crm.whatsapp', 'crm.email') THEN
+    SELECT count(*) INTO n FROM public.crm_guests g
+     WHERE g.venue_id = _venue AND g.status = 'active'
+       AND public.crm_consent_now(g.id, CASE _feature WHEN 'crm.whatsapp' THEN 'whatsapp' ELSE 'email' END, 'marketing');
+    v_usage := jsonb_build_object('consents', n);
+    IF NOT public.feature_effective(_venue, 'crm') THEN v_needs := v_needs || 'guest_list'::text; END IF;
+    IF _feature = 'crm.whatsapp' AND (public.crm_settings_of(_venue)).whatsapp_number IS NULL THEN
+      v_needs := v_needs || 'whatsapp_number'::text;
+    END IF;
+    -- No live sender exists yet (supabase/functions/crm-send is sandbox only): messages are test sends.
+    v_needs := v_needs || 'live_sender'::text;
+    v_in_use := v_on AND n > 0;
+  ELSIF _feature = 'loyalty' THEN
+    SELECT count(*) INTO n FROM public.loyalty_programs WHERE venue_id = _venue AND is_active;
+    SELECT count(*) INTO m FROM public.loyalty_rewards WHERE venue_id = _venue AND redeemed_at IS NULL AND expires_at > now();
+    v_usage := jsonb_build_object('active_cards', n, 'open_rewards', m);
+    IF NOT public.feature_effective(_venue, 'crm') THEN v_needs := v_needs || 'guest_list'::text; END IF;
+    IF n = 0 THEN v_needs := v_needs || 'stamp_card'::text; END IF;
+    v_in_use := v_on AND (n > 0 OR m > 0);
+  ELSIF _feature = 'discount_codes' THEN
+    SELECT count(*) INTO n FROM public.discount_codes
+     WHERE venue_id = _venue AND is_active AND (ends_at IS NULL OR ends_at > now());
+    v_usage := jsonb_build_object('active_codes', n);
+    IF n = 0 THEN v_needs := v_needs || 'code'::text; END IF;
+    v_in_use := v_on AND n > 0;
+  ELSIF _feature = 'connector.pos_api' THEN
+    SELECT count(*) INTO n FROM public.connectors WHERE venue_id = _venue AND enabled AND kind IN ('webhook', 'agent');
+    v_usage := jsonb_build_object('connections', n);
+    IF n = 0 THEN v_needs := v_needs || 'connection'::text; END IF;
+    v_in_use := v_on AND n > 0;
+  ELSIF _feature = 'pickup' THEN
+    -- open: placed, not yet collected or cancelled; later_days: of those, waiting for a day after today.
+    SELECT count(*) FILTER (WHERE po.collected_at IS NULL AND o.status <> 'cancelled'),
+           count(*) FILTER (WHERE po.collected_at IS NULL AND o.status <> 'cancelled'
+                              AND po.pickup_at >= ((((public.menu_time_now() AT TIME ZONE public.pickup_tz())::date + 1)::timestamp) AT TIME ZONE public.pickup_tz())),
+           count(*) FILTER (WHERE po.created_at > v_since)
+      INTO n, m, k
+      FROM public.pickup_orders po JOIN public.orders o ON o.id = po.order_id
+     WHERE po.venue_id = _venue;
+    v_usage := jsonb_build_object('open_now', n, 'later_days', m, 'orders_30_days', k);
+    v_in_use := v_on AND n > 0;
+  ELSIF _feature = 'delivery' THEN
+    -- open: delivery orders not yet handed over or cancelled; attention: with an alarm nobody has acknowledged.
+    SELECT count(*) FILTER (WHERE e.state NOT IN ('handed_over', 'cancelled_by_platform', 'cancelled')),
+           count(*) FILTER (WHERE e.attention_reason IS NOT NULL AND e.acknowledged_at IS NULL),
+           count(*) FILTER (WHERE e.created_at > v_since)
+      INTO n, m, k
+      FROM public.external_orders e
+     WHERE e.venue_id = _venue;
+    v_usage := jsonb_build_object('open_now', n, 'attention', m, 'orders_30_days', k);
+    v_in_use := v_on AND n > 0;
+  ELSIF _feature = 'card_tips' THEN
+    v_reason := CASE WHEN v_jur LIKE 'ba-%' THEN 'legal_opinion' ELSE 'platform' END;
+  ELSIF _feature LIKE 'fiscal.%' THEN
+    v_reason := CASE WHEN _feature = 'fiscal.ba_fbih_tring' THEN 'legal_opinion' ELSE 'platform' END;
+  END IF;
+
+  -- Offers on WhatsApp / e-mail wait for a lawyer's review of the consent wording (guard_venue_feature refuses them too).
+  IF _feature IN ('crm.whatsapp', 'crm.email') AND NOT v_on
+     AND NOT public.crm_channel_texts_reviewed(_venue, substr(_feature, 5)) THEN
+    v_locked := true;
+    v_reason := 'consent_review';
+  END IF;
+
+  IF v_locked THEN
+    v_note := CASE
+      WHEN v_reason = 'consent_review'
+        THEN 'Consent texts need a lawyer''s review before messages can be switched on.'
+      WHEN _feature = 'card_tips' AND v_reason = 'legal_opinion'
+        THEN 'Card tips in Bosnia and Herzegovina wait for a written opinion from the tax administration. tirumi switches them on once one is on file.'
+      WHEN _feature = 'card_tips'
+        THEN 'tirumi switches card tips on for you, once the tax rules for tips where you are have been checked.'
+      WHEN _feature = 'fiscal.ba_fbih_tring'
+        THEN 'Your certified fiscal device issues the receipts; staff type its number into the till. The device link stays off until a tax administration opinion is on file.'
+      ELSE 'Your fiscal device or service is connected by tirumi after a test with its provider. Until then, staff type the receipt number into the till.'
+    END;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'feature', _feature,
+    'enabled', v_on,
+    'default_on', COALESCE((SELECT default_on FROM public.feature_switches() s WHERE s.feature = _feature), false),
+    'locked', v_locked,
+    'locked_reason', v_reason,
+    'locked_note', v_note,
+    'needs', to_jsonb(v_needs),
+    'in_use', v_in_use,
+    'usage', v_usage,
+    'updated_at', v_row.updated_at);
+END;
+$$;
+
 -- ------------------------------------------------------------- 4. helpers
 
 /** True when the platform's version _new is later than the stored _old (numbers, then timestamps, then text). Equal or older: false. */
