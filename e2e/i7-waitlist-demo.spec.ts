@@ -50,13 +50,17 @@ test('the demo has a waitlist: the guest page, the waiter\'s list, a call and a 
   // The host calls Selma: her page, in another tab of the same demo, says her table is ready.
   await page.locator('[data-name="Selma"]').getByTestId('waitlist-call').click();
   await expect(page.locator('[data-name="Selma"]')).toHaveAttribute('data-status', 'called');
+  // The demo's database writes lazily: let the call reach storage before the page is reloaded.
+  await page.waitForTimeout(5_000);
   await open(page, `/waitlist/${SELMA}`);
   await expect(page.getByTestId('waitlist-ready')).toHaveText('Your table is ready');
+  await page.waitForTimeout(5_000);
 
   await open(page, '/waiter/waitlist');
   await page.locator('[data-name="Selma"]').getByTestId('waitlist-seat').click();
   await page.locator('[data-name="Selma"]').getByTestId('waitlist-table-1').click();
   await expect(page.locator('[data-name="Selma"]')).toHaveCount(0);
+  await page.waitForTimeout(5_000);
 
   await open(page, '/admin/waitlist');
   await expect(page.getByTestId('waitlist-admin')).toBeVisible();
