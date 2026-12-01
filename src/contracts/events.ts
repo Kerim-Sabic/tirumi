@@ -19,6 +19,8 @@ export const EVENT_TYPES = [
   'guest.joined',
   // Print safety (20261224000100): a ticket did not print, was printed again by a person, or printed after it had failed.
   'print.failed', 'print.reprinted', 'print.recovered',
+  // Walk-in waitlist (20261230000100): ids, party size and minutes only; never the guest's name or note.
+  'waitlist.joined', 'waitlist.called', 'waitlist.seated', 'waitlist.left', 'waitlist.no_show',
 ] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
 
@@ -50,6 +52,12 @@ export interface EventPayloads {
   'print.failed': { ticket_id: string; station: 'kitchen' | 'bar'; kind: 'printer_error' | 'no_printer' | 'no_ack'; printer: string | null; table_number: number | null; order_code: string | null };
   'print.reprinted': { ticket_id: string; station: 'kitchen' | 'bar'; previous_status: string };
   'print.recovered': { ticket_id: string; station: 'kitchen' | 'bar'; fallback: boolean };
+  /** The walk-in queue. No name, no note: an entry id, the party size and minutes. */
+  'waitlist.joined': { entry_id: string; party_size: number; source: 'staff' | 'guest'; position: number };
+  'waitlist.called': { entry_id: string; party_size: number; again: boolean; waited_minutes: number };
+  'waitlist.seated': { entry_id: string; party_size: number; table_number: number | null; waited_minutes: number };
+  'waitlist.left': { entry_id: string; party_size: number; by: 'staff' | 'guest'; was: 'waiting' | 'called'; waited_minutes: number };
+  'waitlist.no_show': { entry_id: string; party_size: number; called_minutes: number };
 }
 
 /** What a connector receives. */

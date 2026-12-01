@@ -10,7 +10,7 @@ const row = (feature: string, over: Partial<FeatureState> = {}): FeatureState =>
 });
 
 /** What admin_get_features() lists (20261217000200_feature_switches.sql feature_switches(), then the locked ones). */
-const SWITCHABLE = ['waiter_ordering', 'shared_cart', 'pickup', 'dayparts', 'stock_86', 'till', 'crm', 'crm.whatsapp', 'crm.email',
+const SWITCHABLE = ['waiter_ordering', 'shared_cart', 'pickup', 'waitlist', 'dayparts', 'stock_86', 'till', 'crm', 'crm.whatsapp', 'crm.email',
   'loyalty', 'discount_codes', 'connector.pos_api'];
 
 describe('the words for each feature', () => {

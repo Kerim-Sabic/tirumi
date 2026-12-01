@@ -336,7 +336,8 @@ components:
              adjustment.applied, adjustment.voided, payment.recorded, payment.voided, refund.recorded,
              shift.opened, shift.closed, day.closed, menu.changed, item.availability_changed,
              fiscal.requested, fiscal.issued, fiscal.failed, fiscal.unknown, guest.joined,
-             print.failed, print.reprinted, print.recovered]
+             print.failed, print.reprinted, print.recovered,
+             waitlist.joined, waitlist.called, waitlist.seated, waitlist.left, waitlist.no_show]
     EventEnvelope:
       type: object
       required: [event_id, type, version, venue_id, occurred_at, aggregate, payload]

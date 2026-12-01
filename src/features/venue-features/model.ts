@@ -74,6 +74,11 @@ export const FEATURE_COPY: Record<string, Copy> = {
     group: 'ordering',
     does: 'Guests order from a take-away link or QR code, pick a time to collect, and pay at the counter when they collect it. The kitchen sees PICKUP with their name and time. Set the hours under Service → Take-away.',
   },
+  waitlist: {
+    name: 'Walk-in waitlist',
+    group: 'ordering',
+    does: 'Guests who walk in when the room is full join a queue from a QR code at the door with a first name and a party size, and follow their place on their own phone. Staff see the queue in the waiter app. No phone number is asked for; entries are deleted within 24 hours. Set it up under Service → Waitlist.',
+  },
   dayparts: {
     name: 'Menu times',
     group: 'menu',

@@ -10,6 +10,7 @@ import {
   useCoalesced, useLatestRequest, useStaffRealtime, useStaffRealtimeEvent, useStaffRefresh,
 } from '@/lib/realtime';
 import ConnectionPill from '@/components/staff/ConnectionPill';
+import { Slot } from '@/components/slots';
 import TableActionSheet, { type SheetTable } from '@/components/monitor/TableActionSheet';
 import { businessDayISO } from '@/lib/reporting';
 import { ArrowLeft, Bell, CheckCircle2, ChefHat, Clock, Grid3x3, Hand, Lock, LogIn, Receipt, Volume2, VolumeX } from 'lucide-react';
@@ -490,6 +491,7 @@ const WaiterMonitor = () => {
             </div>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
+            <Slot name="staff.quick-links" props={{ screen: 'monitor' }} />
             <button
               onClick={() => { const next = !soundOn; setSoundOn(next); if (next) void unlockSound(); }}
               aria-label={soundOn ? 'Mute alerts' : 'Enable alerts'}

@@ -10,3 +10,4 @@ import './venue-features/slots';
 import './onboarding/slots';
 import './pickup/slots';
 import './print-safety/slots';
+import './waitlist/slots';

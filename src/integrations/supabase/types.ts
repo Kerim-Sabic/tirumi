@@ -7550,6 +7550,144 @@ export type Database = {
           },
         ]
       }
+      waitlist_entries: {
+        Row: {
+          called_at: string | null
+          client_id: string | null
+          device_hash: string | null
+          ended_at: string | null
+          id: string
+          joined_at: string
+          name: string
+          note: string | null
+          party_size: number
+          quote_source: string
+          quoted_at: string | null
+          quoted_minutes: number | null
+          sort_key: number
+          source: string
+          status: string
+          table_number: number | null
+          token_hash: string
+          venue_id: string
+        }
+        Insert: {
+          called_at?: string | null
+          client_id?: string | null
+          device_hash?: string | null
+          ended_at?: string | null
+          id?: string
+          joined_at?: string
+          name: string
+          note?: string | null
+          party_size: number
+          quote_source?: string
+          quoted_at?: string | null
+          quoted_minutes?: number | null
+          sort_key?: number
+          source: string
+          status?: string
+          table_number?: number | null
+          token_hash: string
+          venue_id?: string
+        }
+        Update: {
+          called_at?: string | null
+          client_id?: string | null
+          device_hash?: string | null
+          ended_at?: string | null
+          id?: string
+          joined_at?: string
+          name?: string
+          note?: string | null
+          party_size?: number
+          quote_source?: string
+          quoted_at?: string | null
+          quoted_minutes?: number | null
+          sort_key?: number
+          source?: string
+          status?: string
+          table_number?: number | null
+          token_hash?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "waitlist_entries_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      waitlist_settings: {
+        Row: {
+          call_timeout_minutes: number
+          max_party_size: number
+          minutes_per_party: number
+          only_when_open: boolean
+          paused: boolean
+          queue_cap: number
+          updated_at: string
+          updated_by: string | null
+          venue_id: string
+        }
+        Insert: {
+          call_timeout_minutes?: number
+          max_party_size?: number
+          minutes_per_party?: number
+          only_when_open?: boolean
+          paused?: boolean
+          queue_cap?: number
+          updated_at?: string
+          updated_by?: string | null
+          venue_id?: string
+        }
+        Update: {
+          call_timeout_minutes?: number
+          max_party_size?: number
+          minutes_per_party?: number
+          only_when_open?: boolean
+          paused?: boolean
+          queue_cap?: number
+          updated_at?: string
+          updated_by?: string | null
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "waitlist_settings_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: true
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      waitlist_signals: {
+        Row: {
+          changed_at: string
+          venue_id: string
+        }
+        Insert: {
+          changed_at?: string
+          venue_id: string
+        }
+        Update: {
+          changed_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "waitlist_signals_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: true
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       z_reports: {
         Row: {
           business_day: string
@@ -7956,6 +8094,7 @@ export type Database = {
       admin_get_features: { Args: never; Returns: Json }
       admin_get_onboarding: { Args: never; Returns: Json }
       admin_get_pickup: { Args: never; Returns: Json }
+      admin_get_waitlist: { Args: never; Returns: Json }
       admin_go_live: { Args: { _idempotency_key?: string }; Returns: Json }
       admin_import_menu: {
         Args: { _idempotency_key?: string; _mode?: string; _payload: Json }
@@ -8075,6 +8214,10 @@ export type Database = {
       }
       admin_save_supplier: {
         Args: { _idempotency_key: string; _supplier: Json }
+        Returns: Json
+      }
+      admin_save_waitlist: {
+        Args: { _idempotency_key: string; _settings: Json }
         Returns: Json
       }
       admin_set_feature: {
@@ -9576,15 +9719,26 @@ export type Database = {
         Args: { _session_id: string; _session_token: string }
         Returns: Json
       }
+      guest_get_waitlist: { Args: never; Returns: Json }
       guest_in_reco_holdout: { Args: { _session_id: string }; Returns: boolean }
       guest_inspect_table: {
         Args: { _client_id: string; _qr_token: string; _table_number: number }
+        Returns: Json
+      }
+      guest_join_waitlist: {
+        Args: {
+          _device: string
+          _name: string
+          _party_size: number
+          _token: string
+        }
         Returns: Json
       }
       guest_leave_session: {
         Args: { _session_id: string; _session_token: string }
         Returns: Json
       }
+      guest_leave_waitlist: { Args: { _token: string }; Returns: Json }
       guest_list_pending_join_requests: {
         Args: {
           _client_id: string
@@ -9735,6 +9889,7 @@ export type Database = {
         Args: { _qr_token: string; _table_number: number }
         Returns: Json
       }
+      guest_waitlist_status: { Args: { _token: string }; Returns: Json }
       has_permission: {
         Args: { _permission: string; _venue: string }
         Returns: boolean
@@ -10943,6 +11098,7 @@ export type Database = {
       run_scheduled_reco_measuring: { Args: never; Returns: Json }
       run_scheduled_reservation_sweep: { Args: never; Returns: Json }
       run_scheduled_table_close: { Args: never; Returns: Json }
+      run_scheduled_waitlist_purge: { Args: never; Returns: number }
       sales_analytics: { Args: { _from?: string; _to?: string }; Returns: Json }
       sales_change_terms: {
         Args: {
@@ -11173,6 +11329,41 @@ export type Database = {
         }
         Returns: Json
       }
+      staff_waitlist_add: {
+        Args: {
+          _idempotency_key: string
+          _name: string
+          _note: string
+          _party_size: number
+          _quote_minutes: number
+        }
+        Returns: Json
+      }
+      staff_waitlist_board: { Args: never; Returns: Json }
+      staff_waitlist_call: {
+        Args: { _id: string; _idempotency_key: string }
+        Returns: Json
+      }
+      staff_waitlist_move: {
+        Args: { _direction: string; _id: string; _idempotency_key: string }
+        Returns: Json
+      }
+      staff_waitlist_no_show: {
+        Args: { _id: string; _idempotency_key: string }
+        Returns: Json
+      }
+      staff_waitlist_quote: {
+        Args: { _id: string; _idempotency_key: string; _minutes: number }
+        Returns: Json
+      }
+      staff_waitlist_remove: {
+        Args: { _id: string; _idempotency_key: string }
+        Returns: Json
+      }
+      staff_waitlist_seat: {
+        Args: { _id: string; _idempotency_key: string; _table_number: number }
+        Returns: Json
+      }
       start_experiment: {
         Args: { _holdout_pct?: number; _name: string; _policy_version: string }
         Returns: Json
@@ -11338,6 +11529,134 @@ export type Database = {
       void_payment: {
         Args: { _idempotency_key: string; _payment_id: string; _reason: string }
         Returns: Json
+      }
+      waitlist_admin_venue: { Args: never; Returns: string }
+      waitlist_ahead: {
+        Args: { _e: Database["public"]["Tables"]["waitlist_entries"]["Row"] }
+        Returns: number
+      }
+      waitlist_by_token: {
+        Args: { _token: string }
+        Returns: {
+          called_at: string | null
+          client_id: string | null
+          device_hash: string | null
+          ended_at: string | null
+          id: string
+          joined_at: string
+          name: string
+          note: string | null
+          party_size: number
+          quote_source: string
+          quoted_at: string | null
+          quoted_minutes: number | null
+          sort_key: number
+          source: string
+          status: string
+          table_number: number | null
+          token_hash: string
+          venue_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "waitlist_entries"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      waitlist_clean_name: { Args: { _name: string }; Returns: string }
+      waitlist_estimate: {
+        Args: { _ahead: number; _pace: Json }
+        Returns: number
+      }
+      waitlist_guest_view: { Args: { _id: string }; Returns: Json }
+      waitlist_hash: { Args: { _text: string }; Returns: string }
+      waitlist_is_open: {
+        Args: {
+          _now: string
+          _set: Database["public"]["Tables"]["waitlist_settings"]["Row"]
+        }
+        Returns: boolean
+      }
+      waitlist_pace: {
+        Args: {
+          _now: string
+          _set: Database["public"]["Tables"]["waitlist_settings"]["Row"]
+          _venue: string
+        }
+        Returns: Json
+      }
+      waitlist_purge: { Args: never; Returns: number }
+      waitlist_settings_of: {
+        Args: { _venue: string }
+        Returns: {
+          call_timeout_minutes: number
+          max_party_size: number
+          minutes_per_party: number
+          only_when_open: boolean
+          paused: boolean
+          queue_cap: number
+          updated_at: string
+          updated_by: string | null
+          venue_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "waitlist_settings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      waitlist_signal: { Args: { _venue: string }; Returns: undefined }
+      waitlist_staff_entry: {
+        Args: { _from: string[]; _id: string; _venue: string }
+        Returns: {
+          called_at: string | null
+          client_id: string | null
+          device_hash: string | null
+          ended_at: string | null
+          id: string
+          joined_at: string
+          name: string
+          note: string | null
+          party_size: number
+          quote_source: string
+          quoted_at: string | null
+          quoted_minutes: number | null
+          sort_key: number
+          source: string
+          status: string
+          table_number: number | null
+          token_hash: string
+          venue_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "waitlist_entries"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      waitlist_staff_row: {
+        Args: {
+          _ahead: number
+          _e: Database["public"]["Tables"]["waitlist_entries"]["Row"]
+          _now: string
+          _pace: Json
+          _set: Database["public"]["Tables"]["waitlist_settings"]["Row"]
+        }
+        Returns: Json
+      }
+      waitlist_staff_venue: { Args: never; Returns: string }
+      waitlist_staff_venue_on: { Args: never; Returns: string }
+      waitlist_told_minutes: {
+        Args: {
+          _ahead: number
+          _e: Database["public"]["Tables"]["waitlist_entries"]["Row"]
+          _now: string
+          _pace: Json
+        }
+        Returns: number
       }
       welch_interval: {
         Args: {

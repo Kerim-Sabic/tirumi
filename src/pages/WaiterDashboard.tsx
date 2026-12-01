@@ -759,6 +759,7 @@ const WaiterDashboard = () => {
             </div>
           </div>
           <div className="flex items-center gap-1 shrink-0">
+            <Slot name="staff.quick-links" props={{ screen: 'waiter' }} />
             <PickupWaiterLink />
             {/* The Android waiter app is this screen and nothing else (src/lib/waiter-app.ts). */}
             {!inWaiterApp() && (

@@ -45,8 +45,8 @@ describe('slots (phase1.md 2.12)', () => {
     expect(() => registerSlot('guest.tab.footer', () => null, { id: '' })).toThrow(/needs an id/);
   });
 
-  it('lists the ten slots of the plan, and the print alert', () => {
-    expect(SLOT_NAMES).toHaveLength(11);
+  it('lists the ten slots of the plan, the print alert and the staff quick links', () => {
+    expect(SLOT_NAMES).toHaveLength(12);
     expect(SLOT_NAMES).toContain('staff.print-alert');
   });
 });
