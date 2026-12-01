@@ -1298,6 +1298,236 @@ BEGIN
 END;
 $$;
 
+-- reports_exceptions, reports_tables and reports_accountant (20261225000100), each with one more line: a delivery order's
+-- check (on the hidden take-away table) is channel 'delivery' in the exceptions and the accountant's payment list, and is
+-- not counted as a table's check in the table-turn report. Nothing else in them changes.
+CREATE OR REPLACE FUNCTION public.reports_exceptions(_from date, _to date) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_venue uuid := public.reports_venue();
+  v_from timestamptz;
+  v_to timestamptz;
+BEGIN
+  PERFORM public.reports_check_range(_from, _to);
+  SELECT starts_at INTO v_from FROM public.business_day_range(_from);
+  SELECT ends_at INTO v_to FROM public.business_day_range(_to);
+
+  RETURN (
+    WITH exc AS (
+      SELECT p.created_at AS at, 'refund'::text AS kind, p.amount_minor AS amount_minor, NULL::numeric AS quantity, p.reason AS reason,
+             p.recorded_by AS by_user, NULL::uuid AS approved_by, p.check_id AS check_id, NULL::uuid AS order_id, NULL::text AS item_name,
+             p.method AS method, NULL::text AS adj_kind, NULL::integer AS adj_value, false AS voided
+        FROM public.payments p
+       WHERE p.venue_id = v_venue AND p.kind = 'refund' AND p.status = 'recorded' AND p.created_at >= v_from AND p.created_at < v_to
+      UNION ALL
+      SELECT a.created_at, 'payment_void', COALESCE((a.before_state ->> 'amount_minor')::bigint, p.amount_minor), NULL, a.reason,
+             a.actor_user_id, NULL, p.check_id, NULL, NULL, COALESCE(a.before_state ->> 'method', p.method), NULL, NULL, false
+        FROM public.audit_log a JOIN public.payments p ON p.id = a.entity_id
+       WHERE a.venue_id = v_venue AND a.action = 'payment.voided' AND a.created_at >= v_from AND a.created_at < v_to
+      UNION ALL
+      SELECT a.created_at, 'line_void', COALESCE((a.after_state ->> 'amount_minor')::bigint, 0),
+             (a.after_state ->> 'voided_quantity')::numeric - (a.before_state ->> 'voided_quantity')::numeric,
+             a.reason, a.actor_user_id, NULL, o.table_session_id, o.id, mi.name, NULL, NULL, NULL, false
+        FROM public.audit_log a
+        JOIN public.order_items oi ON oi.id = a.entity_id
+        JOIN public.orders o ON o.id = oi.order_id
+        LEFT JOIN public.menu_items mi ON mi.id = oi.menu_item_id
+       WHERE a.venue_id = v_venue AND a.action = 'line.voided' AND a.created_at >= v_from AND a.created_at < v_to
+      UNION ALL
+      SELECT a.created_at, 'order_cancel', public.reports_minor((a.before_state ->> 'total')::numeric), NULL, a.reason,
+             a.actor_user_id, NULL, o.table_session_id, o.id, NULL, NULL, NULL, NULL, false
+        FROM public.audit_log a JOIN public.orders o ON o.id = a.entity_id
+       WHERE a.venue_id = v_venue AND a.action = 'order.cancelled' AND a.created_at >= v_from AND a.created_at < v_to
+      UNION ALL
+      SELECT x.created_at, 'discount', x.amount_minor, NULL, x.reason, x.created_by, x.approved_by, x.check_id, NULL, NULL, NULL,
+             x.kind, x.value, x.voided_at IS NOT NULL
+        FROM public.check_adjustments x
+       WHERE x.venue_id = v_venue AND x.created_at >= v_from AND x.created_at < v_to
+    )
+    SELECT jsonb_build_object(
+      'from', _from, 'to', _to, 'currency', public.till_currency(v_venue),
+      'total_rows', (SELECT count(*) FROM exc)::int,
+      'truncated', (SELECT count(*) FROM exc) > 1000,
+      'rows', COALESCE((
+        SELECT jsonb_agg(r.j ORDER BY r.at DESC) FROM (
+          SELECT e.at, jsonb_build_object(
+                   'at', e.at, 'day', public.business_day(e.at), 'kind', e.kind, 'amount_minor', e.amount_minor, 'quantity', e.quantity,
+                   'reason', e.reason, 'by', public.reports_person(e.by_user, v_venue), 'approved_by', public.reports_person(e.approved_by, v_venue),
+                   'channel', CASE WHEN e.check_id IS NULL THEN NULL
+                                   WHEN EXISTS (SELECT 1 FROM public.pickup_orders po WHERE po.check_id = e.check_id) THEN 'pickup'
+                                   WHEN EXISTS (SELECT 1 FROM public.external_orders eo WHERE eo.check_id = e.check_id) THEN 'delivery' ELSE 'table' END,
+                   'table_number', (SELECT t.table_number FROM public.table_sessions ts JOIN public.tables t ON t.id = ts.table_id WHERE ts.id = e.check_id),
+                   'order_code', COALESCE((SELECT o.order_code FROM public.orders o WHERE o.id = e.order_id),
+                                          (SELECT string_agg(o.order_code, ', ' ORDER BY o.created_at) FROM public.orders o
+                                            WHERE o.table_session_id = e.check_id AND o.status <> 'cancelled')),
+                   'item', e.item_name, 'method', e.method, 'adjustment', e.adj_kind, 'value', e.adj_value, 'voided', e.voided) AS j
+            FROM exc e ORDER BY e.at DESC LIMIT 1000
+        ) r), '[]'::jsonb),
+      'by_kind', COALESCE((
+        SELECT jsonb_agg(k.j ORDER BY k.kind) FROM (
+          SELECT e.kind, jsonb_build_object('kind', e.kind, 'count', count(*)::int, 'amount_minor', COALESCE(sum(e.amount_minor), 0)::bigint) AS j
+            FROM exc e WHERE NOT e.voided GROUP BY e.kind
+        ) k), '[]'::jsonb),
+      'by_person', COALESCE((
+        SELECT jsonb_agg(p.j ORDER BY p.amount DESC, p.who) FROM (
+          SELECT COALESCE(public.reports_person(e.by_user, v_venue), 'Unknown') AS who, COALESCE(sum(e.amount_minor), 0) AS amount,
+                 jsonb_build_object(
+                   'by', COALESCE(public.reports_person(e.by_user, v_venue), 'Unknown'),
+                   'count', count(*)::int, 'amount_minor', COALESCE(sum(e.amount_minor), 0)::bigint,
+                   'by_kind', COALESCE((SELECT jsonb_object_agg(z.kind, z.amt)
+                                          FROM (SELECT e2.kind, sum(e2.amount_minor)::bigint AS amt FROM exc e2
+                                                 WHERE NOT e2.voided AND e2.by_user IS NOT DISTINCT FROM e.by_user GROUP BY e2.kind) z), '{}'::jsonb)) AS j
+            FROM exc e WHERE NOT e.voided GROUP BY e.by_user
+        ) p), '[]'::jsonb))
+  );
+END;
+$$;
+CREATE OR REPLACE FUNCTION public.reports_tables(_from date, _to date) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_venue uuid := public.reports_venue();
+  v_from timestamptz;
+  v_to timestamptz;
+BEGIN
+  PERFORM public.reports_check_range(_from, _to);
+  SELECT starts_at INTO v_from FROM public.business_day_range(_from);
+  SELECT ends_at INTO v_to FROM public.business_day_range(_to);
+  RETURN (
+    WITH checks AS (
+      SELECT ts.id, t.table_number, ts.covers,
+             extract(isodow FROM public.business_day(ts.opened_at))::int AS wd,
+             (SELECT COALESCE(sum(public.reports_minor(co.total - COALESCE(co.tip_amount, 0) - COALESCE(co.refunded_amount, 0))), 0)
+                FROM public.completed_orders co WHERE co.table_session_id = ts.id)::bigint AS spend,
+             CASE WHEN ts.closed_at IS NOT NULL THEN extract(epoch FROM ts.closed_at - ts.opened_at) / 60.0 END AS minutes
+        FROM public.table_sessions ts JOIN public.tables t ON t.id = ts.table_id
+       WHERE ts.venue_id = v_venue AND ts.opened_at >= v_from AND ts.opened_at < v_to
+         AND NOT EXISTS (SELECT 1 FROM public.pickup_orders po WHERE po.check_id = ts.id)
+         AND NOT EXISTS (SELECT 1 FROM public.external_orders eo WHERE eo.check_id = ts.id)
+    ), paid AS (SELECT * FROM checks WHERE spend > 0),
+    turned AS (SELECT * FROM paid WHERE minutes IS NOT NULL AND minutes <= 480)
+    SELECT jsonb_build_object(
+      'from', _from, 'to', _to, 'currency', public.till_currency(v_venue),
+      'summary', jsonb_build_object(
+        'checks', (SELECT count(*) FROM paid)::int,
+        'turned', (SELECT count(*) FROM turned)::int,
+        'left_open', (SELECT count(*) FROM paid WHERE minutes IS NULL OR minutes > 480)::int,
+        'avg_minutes', (SELECT round(avg(minutes)) FROM turned),
+        'median_minutes', (SELECT round((percentile_cont(0.5) WITHIN GROUP (ORDER BY minutes))::numeric) FROM turned),
+        'p90_minutes', (SELECT round((percentile_cont(0.9) WITHIN GROUP (ORDER BY minutes))::numeric) FROM turned),
+        'avg_spend_minor', (SELECT round(avg(spend))::bigint FROM paid),
+        'median_spend_minor', (SELECT round((percentile_cont(0.5) WITHIN GROUP (ORDER BY spend))::numeric)::bigint FROM paid),
+        'spend_minor', COALESCE((SELECT sum(spend) FROM paid), 0)::bigint,
+        'checks_with_guests', (SELECT count(*) FROM paid WHERE covers > 0)::int,
+        'guests', COALESCE((SELECT sum(covers) FROM paid WHERE covers > 0), 0)::int,
+        'spend_per_guest_minor', (SELECT round(sum(spend)::numeric / NULLIF(sum(covers), 0))::bigint FROM paid WHERE covers > 0)),
+      'buckets', jsonb_build_array(
+        jsonb_build_object('label', 'under_30', 'checks', (SELECT count(*) FROM turned WHERE minutes < 30)::int),
+        jsonb_build_object('label', '30_60', 'checks', (SELECT count(*) FROM turned WHERE minutes >= 30 AND minutes < 60)::int),
+        jsonb_build_object('label', '60_90', 'checks', (SELECT count(*) FROM turned WHERE minutes >= 60 AND minutes < 90)::int),
+        jsonb_build_object('label', '90_120', 'checks', (SELECT count(*) FROM turned WHERE minutes >= 90 AND minutes < 120)::int),
+        jsonb_build_object('label', 'over_120', 'checks', (SELECT count(*) FROM turned WHERE minutes >= 120)::int)),
+      'by_table', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+            'table_number', x.table_number, 'checks', x.n, 'avg_minutes', x.avg_min, 'avg_spend_minor', x.avg_spend,
+            'guests', x.guests, 'spend_per_guest_minor', x.per_guest) ORDER BY x.table_number)
+          FROM (SELECT p.table_number, count(*)::int AS n,
+                       (SELECT round(avg(u.minutes)) FROM turned u WHERE u.table_number = p.table_number) AS avg_min,
+                       round(avg(p.spend))::bigint AS avg_spend,
+                       COALESCE(sum(p.covers) FILTER (WHERE p.covers > 0), 0)::int AS guests,
+                       round(sum(p.spend) FILTER (WHERE p.covers > 0)::numeric / NULLIF(sum(p.covers) FILTER (WHERE p.covers > 0), 0))::bigint AS per_guest
+                  FROM paid p GROUP BY p.table_number) x), '[]'::jsonb),
+      'by_weekday', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+            'weekday', x.wd, 'checks', x.n, 'avg_minutes', x.avg_min, 'avg_spend_minor', x.avg_spend) ORDER BY x.wd)
+          FROM (SELECT p.wd, count(*)::int AS n,
+                       (SELECT round(avg(u.minutes)) FROM turned u WHERE u.wd = p.wd) AS avg_min,
+                       round(avg(p.spend))::bigint AS avg_spend
+                  FROM paid p GROUP BY p.wd) x), '[]'::jsonb))
+  );
+END;
+$$;
+CREATE OR REPLACE FUNCTION public.reports_accountant(_from date, _to date) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_venue uuid := public.reports_venue();
+  v_from timestamptz;
+  v_to timestamptz;
+  v_day date;
+  v_s timestamptz;
+  v_e timestamptz;
+  v_t jsonb;
+  v_daily jsonb := '[]'::jsonb;
+  v_vat jsonb := '[]'::jsonb;
+  v_pay jsonb;
+  v_pay_total integer;
+BEGIN
+  PERFORM public.reports_check_range(_from, _to);
+  SELECT starts_at INTO v_from FROM public.business_day_range(_from);
+  SELECT ends_at INTO v_to FROM public.business_day_range(_to);
+
+  FOR v_day IN SELECT g::date FROM generate_series(_from::timestamp, _to::timestamp, interval '1 day') g LOOP
+    SELECT starts_at, ends_at INTO v_s, v_e FROM public.business_day_range(v_day);
+    v_t := public.till_totals(v_venue, v_s, v_e, NULL);
+    IF COALESCE((v_t #>> '{sales,orders}')::int, 0) > 0 OR COALESCE((v_t ->> 'refunds_minor')::bigint, 0) > 0
+       OR v_t -> 'payments' <> '{}'::jsonb THEN
+      v_daily := v_daily || jsonb_build_object(
+        'day', v_day,
+        'orders', COALESCE((v_t #>> '{sales,orders}')::int, 0),
+        'checks', COALESCE((v_t #>> '{sales,checks}')::int, 0),
+        'gross_minor', COALESCE((v_t #>> '{sales,gross_minor}')::bigint, 0),
+        'discounts_minor', COALESCE((v_t #>> '{discounts,amount_minor}')::bigint, 0),
+        'net_sales_minor', COALESCE((v_t ->> 'net_sales_minor')::bigint, 0),
+        'vat_minor', COALESCE((SELECT sum((x ->> 'vat_minor')::bigint) FROM jsonb_array_elements(v_t -> 'vat') x), 0)::bigint,
+        'payments', COALESCE(v_t -> 'payments', '{}'::jsonb),
+        'refunds_minor', COALESCE((v_t ->> 'refunds_minor')::bigint, 0),
+        'tips_minor', COALESCE((v_t ->> 'tips_minor')::bigint, 0),
+        'cash_tips_minor', COALESCE((v_t #>> '{cash,cash_tips_minor}')::bigint, 0),
+        'voids_minor', COALESCE((v_t #>> '{voids,amount_minor}')::bigint, 0),
+        'voids_count', COALESCE((v_t #>> '{voids,count}')::int, 0));
+      v_vat := v_vat || COALESCE((SELECT jsonb_agg(jsonb_build_object(
+                 'day', v_day, 'rate_bp', (x ->> 'rate_bp')::int, 'gross_minor', (x ->> 'gross_minor')::bigint,
+                 'net_minor', (x ->> 'net_minor')::bigint, 'vat_minor', (x ->> 'vat_minor')::bigint))
+               FROM jsonb_array_elements(v_t -> 'vat') x), '[]'::jsonb);
+    END IF;
+  END LOOP;
+
+  SELECT count(*)::int INTO v_pay_total FROM public.payments p
+   WHERE p.venue_id = v_venue AND p.status = 'recorded' AND p.created_at >= v_from AND p.created_at < v_to;
+  SELECT COALESCE(jsonb_agg(r.j ORDER BY r.at), '[]'::jsonb) INTO v_pay FROM (
+    SELECT p.created_at AS at, jsonb_build_object(
+             'at', p.created_at, 'day', public.business_day(p.created_at), 'kind', p.kind, 'method', p.method,
+             'amount_minor', p.amount_minor, 'tip_minor', p.tip_minor,
+             'channel', CASE WHEN EXISTS (SELECT 1 FROM public.pickup_orders po WHERE po.check_id = p.check_id) THEN 'pickup'
+                             WHEN EXISTS (SELECT 1 FROM public.external_orders eo WHERE eo.check_id = p.check_id) THEN 'delivery' ELSE 'table' END,
+             'table_number', (SELECT t.table_number FROM public.table_sessions ts JOIN public.tables t ON t.id = ts.table_id WHERE ts.id = p.check_id),
+             'orders', (SELECT string_agg(o.order_code, ', ' ORDER BY o.created_at) FROM public.orders o
+                         WHERE o.table_session_id = p.check_id AND o.status <> 'cancelled'),
+             'by', COALESCE((SELECT w.display_name FROM public.waiters w WHERE w.id = p.waiter_id), public.reports_person(p.recorded_by, v_venue)),
+             'fiscal_receipt_number', p.fiscal_receipt_number, 'reason', p.reason) AS j
+      FROM public.payments p
+     WHERE p.venue_id = v_venue AND p.status = 'recorded' AND p.created_at >= v_from AND p.created_at < v_to
+     ORDER BY p.created_at
+     LIMIT 20000
+  ) r;
+
+  RETURN jsonb_build_object(
+    'notice', 'Not a fiscal document. Totals from tirumi for the restaurant''s own control and its accountant; the fiscal daily report comes only from the fiscal device.',
+    'venue_name', (SELECT name FROM public.venues WHERE id = v_venue),
+    'currency', public.till_currency(v_venue),
+    'jurisdiction', COALESCE((SELECT fiscal_jurisdiction FROM public.restaurant_settings WHERE venue_id = v_venue), 'ba-fbih'),
+    'from', _from, 'to', _to, 'generated_at', now(),
+    'daily', v_daily, 'vat', v_vat,
+    'payments', v_pay, 'payments_total', v_pay_total, 'payments_truncated', v_pay_total > 20000,
+    'items', public.reports_sales(_from, _to) -> 'items',
+    'sales_totals', public.reports_sales(_from, _to) -> 'totals',
+    'exceptions', public.reports_exceptions(_from, _to));
+END;
+$$;
+
 -- ------------------------------------------------------------- 11. the legacy payment label
 
 -- till_sync_orders (20261207000200) wrote 'pos_terminal' on orders.payment_method for every method that was not

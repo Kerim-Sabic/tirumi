@@ -490,6 +490,31 @@ describe('reports', () => {
   });
 });
 
+describe('the other reports see a delivery order as delivery', () => {
+  const day = `UPDATE public.external_orders SET created_at = '2026-12-04 12:00 Europe/Sarajevo'; UPDATE public.orders SET created_at = '2026-12-04 12:00 Europe/Sarajevo'`;
+
+  it('the table-turn report does not count a delivery check as a table check', async () => {
+    await ingest(payload('t-1', { lines: [L(BURGER, 2, 1850)] }));
+    await db.exec(`UPDATE public.table_sessions SET opened_at = '2026-12-04 12:00 Europe/Sarajevo' WHERE table_id IN (SELECT id FROM public.tables WHERE is_takeaway); ${day}`);
+    await header(VENUE);
+    const r = await as<{ summary: { checks: number } }>(db, MANAGER, `SELECT public.reports_tables('2026-12-04', '2026-12-04') AS r`);
+    expect(r.error).toBeNull();
+    expect(r.data!.summary.checks).toBe(0);
+  });
+
+  it('a payment staff take on a delivery check is channel delivery in the accountant list', async () => {
+    const v = await ingest(payload('t-2', { lines: [L(BURGER, 1, 1850)] }));
+    await header(VENUE);
+    const paid = await as(db, MANAGER, `SELECT public.record_payment($1, 'cash', 1850, 0, NULL, NULL, NULL, $2) AS r`, [v.check_id, key()]);
+    expect(paid.error).toBeNull();
+    await db.exec(`SELECT set_config('tirumi.financial_ctx', 'on', false); UPDATE public.payments SET created_at = '2026-12-04 12:00 Europe/Sarajevo'; SELECT set_config('tirumi.financial_ctx', '', false); ${day}`);
+    const r = await as<{ payments: { channel: string; table_number: number }[] }>(db, MANAGER, `SELECT public.reports_accountant('2026-12-04', '2026-12-04') AS r`);
+    expect(r.error).toBeNull();
+    expect(r.data!.payments).toHaveLength(1);
+    expect(r.data!.payments[0]).toMatchObject({ channel: 'delivery' });
+  });
+});
+
 describe('the switch', () => {
   it('is a known feature, off by default, switched by admin_set_feature', async () => {
     const f = (await db.query<{ feature: string; default_on: boolean }>(`SELECT feature, default_on FROM public.feature_switches() WHERE feature = 'delivery'`)).rows[0];
