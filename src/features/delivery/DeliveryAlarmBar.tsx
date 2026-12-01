@@ -16,7 +16,7 @@ import { playWaiterCallAlert, useReminderChime, vibrate } from '@/lib/kitchen-so
 import { useStaffSound } from '@/lib/staff-sound';
 import { cn } from '@/lib/utils';
 import { useDeliveryBoard } from './api';
-import { alarmSentence } from './DeliveryCounter';
+import { alarmSentence } from './alarm-text';
 import { alarms, COUNTER_PATH } from './model';
 import { useDeliveryText } from './strings';
 

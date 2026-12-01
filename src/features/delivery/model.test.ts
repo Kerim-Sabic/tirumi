@@ -121,7 +121,7 @@ describe('the words', () => {
   it('has no status that says a delivery order is paid, collected or receipted', () => {
     expect(Object.keys(DELIVERY_STRINGS).filter((k) => /paid|collected|receipt|fiscal/.test(k))).toEqual([]);
     for (const [key, entry] of Object.entries(DELIVERY_STRINGS)) {
-      expect(entry.en, key).not.toMatch(/^(Paid|Collected)/);
+      expect(entry.en, key).not.toMatch(/^(Paid|Collected)\b/);
     }
     expect(dt('en', 'owed_note')).toBe('Not collected: nothing is paid here.');
     expect(dt('en', 'rep_owed')).toBe('Owed by platforms (not collected)');

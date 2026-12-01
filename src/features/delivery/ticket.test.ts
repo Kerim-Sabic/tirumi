@@ -61,7 +61,7 @@ describe('a delivery order', () => {
 
   it('the browser ticket (ticket-export) carries the delivery line to the same layout', () => {
     const t = toTicketOrder({
-      id: 'o-1', order_code: '052', created_at: '2026-12-04T11:10:00Z', total: 37, notes: null, table_number: 0, guest_name: 'Frank L', section_name: null,
+      id: 'o-1', status: 'pending', order_code: '052', created_at: '2026-12-04T11:10:00Z', total: 37, notes: null, table_number: 0, guest_name: 'Frank L', section_name: null,
       delivery: { channel: 'glovo', code: '77', name: 'Ana', time: '13:05' },
       items: [{ quantity: 1, notes: null, menu_item_name: 'Burger' }],
     });
