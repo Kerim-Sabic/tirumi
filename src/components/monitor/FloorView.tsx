@@ -4,8 +4,11 @@ import { BellRing, Grid3x3 } from 'lucide-react';
 import { staffMove } from '@/components/staff/staff-motion';
 import FloorTile, { type FloorTileData } from './FloorTile';
 import { compareNeedsFirst, floorSummary } from './floor-state';
+import PlanView from '@/features/floor/PlanView';
+import { monitorInfo } from '@/features/floor/adapters';
+import type { PlanSection } from '@/features/floor/model';
 
-export type FloorOrder = 'table' | 'urgency';
+export type FloorOrder = 'table' | 'urgency' | 'plan';
 
 /** Wide enough for "TABLE 12" and "WANTS BILL 12m"; more columns on a TV, two on a phone. */
 const GRID = 'grid gap-2.5 sm:gap-3 2xl:gap-4 grid-cols-[repeat(auto-fill,minmax(148px,1fr))] md:grid-cols-[repeat(auto-fill,minmax(176px,1fr))] 2xl:grid-cols-[repeat(auto-fill,minmax(216px,1fr))]';
@@ -17,10 +20,11 @@ const GRID = 'grid gap-2.5 sm:gap-3 2xl:gap-4 grid-cols-[repeat(auto-fill,minmax
  * "By table" (the default) keeps every table where it was, under its section,
  * in number order: a waiter learns where table 7 is on the wall and finds it
  * there all night. "Needs you first" is one list, loudest first; it moves, so
- * it is a choice and not the default.
+ * it is a choice and not the default. "Plan" is the room as the manager drew it
+ * (src/features/floor): the same tables where they stand.
  */
 const FloorView = ({
-  tiles, order, onOrderChange, showWaiter, now, onOpen, title, emptyText,
+  tiles, order, onOrderChange, showWaiter, now, onOpen, title, emptyText, plan,
 }: {
   /** In table-number order. */
   tiles: FloorTileData[];
@@ -32,12 +36,20 @@ const FloorView = ({
   /** A heading above the floor, where it shares the page (the rail). */
   title?: string;
   emptyText: string;
+  /** The room as drawn (src/features/floor); with it, "Plan" is one of the choices. */
+  plan?: PlanSection[];
 }) => {
   const reduced = useReducedMotion();
   const summary = useMemo(() => floorSummary(tiles.map((t) => t.status)), [tiles]);
+  const planInfo = useMemo(() => monitorInfo(tiles, now, showWaiter), [tiles, now, showWaiter]);
+  const canPlan = !!plan && plan.some((s) => s.tables.some((t) => planInfo.has(t.id)));
+  const choices = canPlan
+    ? ([['table', 'By table'], ['urgency', 'Needs you first'], ['plan', 'Plan']] as const)
+    : ([['table', 'By table'], ['urgency', 'Needs you first']] as const);
+  const shown: FloorOrder = order === 'plan' && !canPlan ? 'table' : order;
 
   const groups = useMemo(() => {
-    if (order === 'urgency') {
+    if (shown === 'urgency') {
       const sorted = [...tiles].sort((a, b) => compareNeedsFirst({ status: a.status, number: a.number }, { status: b.status, number: b.number }));
       return [{ key: 'all', name: null as string | null, color: null as string | null, tiles: sorted }];
     }
@@ -53,7 +65,7 @@ const FloorView = ({
     // One section, or none: no headings, just the tables.
     if (list.length === 1) return [{ ...list[0], name: null }];
     return list.map((g) => (g.name ? g : { ...g, name: 'Other tables' }));
-  }, [order, tiles]);
+  }, [shown, tiles]);
 
   if (tiles.length === 0) {
     return (
@@ -86,13 +98,13 @@ const FloorView = ({
           </p>
         </div>
         <div role="group" aria-label="Order the tables" className="inline-flex shrink-0 rounded-full border border-border bg-card p-1">
-          {([['table', 'By table'], ['urgency', 'Needs you first']] as const).map(([value, text]) => (
+          {choices.map(([value, text]) => (
             <button
               key={value}
               type="button"
-              aria-pressed={order === value}
+              aria-pressed={shown === value}
               onClick={() => onOrderChange(value)}
-              className={`min-h-[40px] rounded-full px-4 text-sm font-sans font-semibold transition-colors ${order === value ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'}`}
+              className={`min-h-[40px] rounded-full px-4 text-sm font-sans font-semibold transition-colors ${shown === value ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'}`}
             >
               {text}
             </button>
@@ -100,6 +112,9 @@ const FloorView = ({
         </div>
       </div>
 
+      {shown === 'plan' && plan ? (
+        <PlanView sections={plan} info={planInfo} onOpen={onOpen} mode="stack" maxCell={44} legend />
+      ) : (
       <LayoutGroup id="floor-grid">
         <div className="space-y-4">
           {groups.map((g) => {
@@ -118,14 +133,14 @@ const FloorView = ({
                     // Tiles slide only when "Needs you first" reorders them; by table they stay put.
                     <motion.div
                       key={t.id}
-                      layout={order === 'urgency' && !reduced ? 'position' : false}
+                      layout={shown === 'urgency' && !reduced ? 'position' : false}
                       transition={{ layout: staffMove }}
                       className="min-w-0 flex"
                     >
                       <FloorTile
                         tile={showWaiter ? t : { ...t, waiterName: null }}
                         now={now}
-                        showSection={order === 'urgency'}
+                        showSection={shown === 'urgency'}
                         onOpen={() => onOpen(t.id)}
                       />
                     </motion.div>
@@ -136,6 +151,7 @@ const FloorView = ({
           })}
         </div>
       </LayoutGroup>
+      )}
     </section>
   );
 };

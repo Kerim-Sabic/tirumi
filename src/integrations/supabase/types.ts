@@ -2099,6 +2099,63 @@ export type Database = {
           },
         ]
       }
+      floor_plan_items: {
+        Row: {
+          created_at: string
+          h: number
+          id: string
+          kind: string
+          label: string | null
+          section_id: string
+          sort_order: number
+          venue_id: string
+          w: number
+          x: number
+          y: number
+        }
+        Insert: {
+          created_at?: string
+          h: number
+          id?: string
+          kind: string
+          label?: string | null
+          section_id: string
+          sort_order?: number
+          venue_id?: string
+          w: number
+          x: number
+          y: number
+        }
+        Update: {
+          created_at?: string
+          h?: number
+          id?: string
+          kind?: string
+          label?: string | null
+          section_id?: string
+          sort_order?: number
+          venue_id?: string
+          w?: number
+          x?: number
+          y?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "floor_plan_items_section_id_fkey"
+            columns: ["section_id"]
+            isOneToOne: false
+            referencedRelation: "sections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "floor_plan_items_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       goods_receipt_lines: {
         Row: {
           gross_minor: number
@@ -5945,6 +6002,8 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          plan_cols: number
+          plan_rows: number
           sort_order: number
           venue_id: string
         }
@@ -5953,6 +6012,8 @@ export type Database = {
           created_at?: string
           id?: string
           name: string
+          plan_cols?: number
+          plan_rows?: number
           sort_order?: number
           venue_id?: string
         }
@@ -5961,6 +6022,8 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+          plan_cols?: number
+          plan_rows?: number
           sort_order?: number
           venue_id?: string
         }
@@ -7311,7 +7374,13 @@ export type Database = {
           created_at: string
           id: string
           is_takeaway: boolean
+          plan_h: number | null
+          plan_shape: string | null
+          plan_w: number | null
+          plan_x: number | null
+          plan_y: number | null
           qr_token: string
+          seats: number | null
           section_id: string | null
           status: Database["public"]["Enums"]["table_status"]
           table_number: number
@@ -7321,7 +7390,13 @@ export type Database = {
           created_at?: string
           id?: string
           is_takeaway?: boolean
+          plan_h?: number | null
+          plan_shape?: string | null
+          plan_w?: number | null
+          plan_x?: number | null
+          plan_y?: number | null
           qr_token?: string
+          seats?: number | null
           section_id?: string | null
           status?: Database["public"]["Enums"]["table_status"]
           table_number: number
@@ -7331,7 +7406,13 @@ export type Database = {
           created_at?: string
           id?: string
           is_takeaway?: boolean
+          plan_h?: number | null
+          plan_shape?: string | null
+          plan_w?: number | null
+          plan_x?: number | null
+          plan_y?: number | null
           qr_token?: string
+          seats?: number | null
           section_id?: string | null
           status?: Database["public"]["Enums"]["table_status"]
           table_number?: number
@@ -8039,6 +8120,10 @@ export type Database = {
       }
       admin_save_daypart: {
         Args: { _daypart: Json; _idempotency_key: string }
+        Returns: Json
+      }
+      admin_save_floor_plan: {
+        Args: { _idempotency_key: string; _plan: Json; _section_id: string }
         Returns: Json
       }
       admin_save_goods_receipt: {
@@ -9441,6 +9526,8 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      floor_admin_venue: { Args: never; Returns: string }
+      floor_plan_of: { Args: { _section: string }; Returns: Json }
       food_cost_coverage: { Args: never; Returns: Json }
       from_minor: { Args: { _minor: number }; Returns: number }
       funnel_summary: { Args: { _from?: string; _to?: string }; Returns: Json }
@@ -10909,7 +10996,13 @@ export type Database = {
           created_at: string
           id: string
           is_takeaway: boolean
+          plan_h: number | null
+          plan_shape: string | null
+          plan_w: number | null
+          plan_x: number | null
+          plan_y: number | null
           qr_token: string
+          seats: number | null
           section_id: string | null
           status: Database["public"]["Enums"]["table_status"]
           table_number: number

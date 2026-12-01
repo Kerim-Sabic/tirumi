@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { diningTables } from '@/lib/dining-tables';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { ArrowRight, Clock, LayoutGrid, Layers, Plus, PowerOff, QrCode, RefreshCw, Trash2 } from 'lucide-react';
+import { ArrowRight, Clock, LayoutGrid, Layers, Map as MapIcon, Plus, PowerOff, QrCode, RefreshCw, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { QRCodeSVG } from 'qrcode.react';
 import { AdminPageHeader } from '@/components/admin/AdminPage';
@@ -27,6 +27,7 @@ import type { Database } from '@/integrations/supabase/types';
 import { HOME_VENUE } from '@/lib/home-venue';
 import { qrOrigin, venueByDbId } from '@/lib/venues';
 import { useStaffTables } from '@/lib/realtime';
+import PlanEditor from '@/features/floor/PlanEditor';
 
 type Section = Pick<Database['public']['Tables']['sections']['Row'], 'id' | 'name' | 'color'>;
 type TableRow = Database['public']['Tables']['tables']['Row'] & {
@@ -42,6 +43,14 @@ const TAP = 'h-11 lg:h-10';
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 const AdminTables = () => {
+  // The list, or the floor plan editor (src/features/floor): ?view=plan.
+  const [viewParams, setViewParams] = useSearchParams();
+  const view: 'list' | 'plan' = viewParams.get('view') === 'plan' ? 'plan' : 'list';
+  const showView = (next: 'list' | 'plan') => setViewParams((prev) => {
+    const params = new URLSearchParams(prev);
+    if (next === 'plan') params.set('view', 'plan'); else params.delete('view');
+    return params;
+  }, { replace: true });
   const [tables, setTables] = useState<TableRow[]>([]);
   const [sections, setSections] = useState<Section[]>([]);
   const [loading, setLoading] = useState(true);
@@ -170,14 +179,14 @@ const AdminTables = () => {
     <div className="mx-auto w-full max-w-5xl">
       <AdminPageHeader
         title="Tables"
-        description="Every table in the restaurant: its number, its section, and whether guests are sitting at it now."
-        actions={openTables && openTables.tables.length > 0 ? (
+        description={view === 'plan' ? undefined : 'Every table in the restaurant: its number, its section, and whether guests are sitting at it now.'}
+        actions={view === 'list' && openTables && openTables.tables.length > 0 ? (
           <Button variant="outline" className={cn(TAP, 'gap-1.5')} onClick={() => setClosingAll(true)}>
             Close all tables ({openTables.tables.length} open)
           </Button>
         ) : undefined}
       >
-        {ready && tables.length > 0 && (
+        {view === 'list' && ready && tables.length > 0 && (
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-sans text-muted-foreground">
             <span><span className="font-semibold tabular-nums text-foreground">{tables.length}</span> {tables.length === 1 ? 'table' : 'tables'}</span>
             <span><span className="font-semibold tabular-nums text-foreground">{seatedCount}</span> seated</span>
@@ -190,7 +199,24 @@ const AdminTables = () => {
       </AdminPageHeader>
       <CloseAllTablesDialog open={closingAll} onOpenChange={setClosingAll} state={endOfDay(openTables, null)} />
 
-      {loading ? (
+      <div role="group" aria-label="View" className="mb-5 inline-flex rounded-full border border-border bg-card p-1" data-testid="tables-view">
+        {([['list', 'List', LayoutGrid], ['plan', 'Floor plan', MapIcon]] as const).map(([id, text, Icon]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={view === id}
+            data-testid={`tables-view-${id}`}
+            onClick={() => showView(id)}
+            className={cn('inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-sm font-sans font-semibold transition-colors lg:min-h-[40px]', view === id ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground')}
+          >
+            <Icon className="h-4 w-4" aria-hidden /> {text}
+          </button>
+        ))}
+      </div>
+
+      {view === 'plan' ? (
+        <PlanEditor />
+      ) : loading ? (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_300px]" aria-hidden>
           <AdminCard className="space-y-1 p-5 sm:p-6">
             {Array.from({ length: 7 }).map((_, i) => (

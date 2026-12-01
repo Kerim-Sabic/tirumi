@@ -5,7 +5,7 @@ import { diningTables } from '@/lib/dining-tables';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { CalendarDays, Check, ChevronRight, Layers, Loader2, MapPin, Plus, UserPlus, Users } from 'lucide-react';
+import { CalendarDays, Check, ChevronRight, LayoutGrid, Layers, Loader2, Map as MapIcon, MapPin, Plus, UserPlus, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { AdminPageHeader, AdminToolbar } from '@/components/admin/AdminPage';
 import { AdminCard, AdminCardContent, AdminCardHeader, EmptyState, Stagger } from '@/components/admin/AdminCard';
@@ -14,6 +14,9 @@ import { cn } from '@/lib/utils';
 import { addSectionWaiter, removeSectionAssignment, todayISO, type SectionAssignment } from '@/lib/assignments';
 import { useStaffTables } from '@/lib/realtime';
 import { isKitchenUsername } from '@/lib/staff-accounts';
+import { useFloorPlan } from '@/features/floor/api';
+import PlanView from '@/features/floor/PlanView';
+import { initialsOf as planInitials, type PlanTileInfo } from '@/features/floor/state';
 
 interface Section { id: string; name: string; color: string; sort_order: number; }
 interface Waiter { id: string; display_name: string; }
@@ -55,17 +58,22 @@ const AdminFloorTonight = () => {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [picking, setPicking] = useState<Section | null>(null);
+  // The sections as cards, or the room as drawn (src/features/floor) with who covers each table.
+  const [view, setView] = useState<'sections' | 'plan'>('sections');
+  const [seatedIds, setSeatedIds] = useState<ReadonlySet<string>>(new Set());
+  const floor = useFloorPlan();
   /** Taps still on their way to the server, as `section:waiter`. */
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
 
   const isToday = date === todayISO();
 
   const fetchAll = useCallback(async () => {
-    const [s, w, a, t] = await Promise.all([
+    const [s, w, a, t, q] = await Promise.all([
       supabase.from('sections').select('*').order('sort_order'),
       supabase.from('waiters').select('id, display_name, username').eq('is_active', true).order('display_name'),
       supabase.from('section_assignments').select('*').eq('shift_date', date),
       diningTables('id, section_id'),
+      supabase.from('table_sessions').select('table_id').eq('is_active', true),
     ]);
     // A failed load must not render as "you have no sections". That empty
     // state invites a manager to recreate sections that already exist, and the
@@ -81,6 +89,8 @@ const AdminFloorTonight = () => {
     setWaiters(((w.data as (Waiter & { username: string | null })[]) || []).filter((x) => !isKitchenUsername(x.username)));
     setAssignments((a.data as SectionAssignment[]) || []);
     setTables(t.data || []);
+    // Which tables have guests now, for the plan; a failure here only leaves them all looking free.
+    setSeatedIds(new Set(((q.data as { table_id: string }[] | null) ?? []).map((x) => x.table_id)));
     setLoading(false);
   }, [date]);
 
@@ -141,6 +151,16 @@ const AdminFloorTonight = () => {
   const withTables = sections.filter((s) => (tableCount.get(s.id) || 0) > 0);
   const onFloor = waiters.filter((w) => (sectionsOf.get(w.id) ?? []).length > 0);
   const offFloor = waiters.filter((w) => (sectionsOf.get(w.id) ?? []).length === 0);
+  const planInfo = useMemo(() => {
+    const info = new Map<string, PlanTileInfo>();
+    for (const sec of floor.sections) {
+      const who = sec.id ? covering(sec.id).map((w) => planInitials(w.display_name)).filter(Boolean).slice(0, 2).join(' ') : '';
+      for (const t of sec.tables) info.set(t.id, { kind: seatedIds.has(t.id) ? 'seated' : 'free', initials: who || null, interactive: !!sec.id });
+    }
+    return info;
+    // `covering` reads the assignments and waiters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [floor.sections, seatedIds, assignments, waiters]);
   const dateWords = new Date(date + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 
   const facts = !loading && !loadError && sections.length > 0 && (
@@ -217,6 +237,27 @@ const AdminFloorTonight = () => {
         </AdminCard>
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="min-w-0 space-y-3">
+          {floor.sections.length > 0 && (
+            <div role="group" aria-label="Show the sections as" className="inline-flex rounded-full border border-border bg-card p-1" data-testid="tonight-view">
+              {([['sections', 'Sections', LayoutGrid], ['plan', 'Floor plan', MapIcon]] as const).map(([id, text, Icon]) => (
+                <button key={id} type="button" aria-pressed={view === id} data-testid={`tonight-view-${id}`} onClick={() => setView(id)}
+                  className={cn('inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-sm font-sans font-semibold transition-colors lg:min-h-[40px]', view === id ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground')}>
+                  <Icon className="h-4 w-4" aria-hidden /> {text}
+                </button>
+              ))}
+            </div>
+          )}
+          {view === 'plan' && floor.sections.length > 0 ? (
+            <PlanView
+              sections={floor.sections}
+              info={planInfo}
+              onOpen={(tableId) => { const sec = floor.sections.find((x) => x.tables.some((t) => t.id === tableId)); const real = sections.find((x) => x.id === sec?.id); if (real) setPicking(real); }}
+              mode="stack"
+              maxCell={36}
+              legendKinds={['free', 'seated']}
+            />
+          ) : (
           <Stagger className="grid gap-4 sm:grid-cols-2" aria-label="Sections">
             {sections.map((s) => {
               const sectionWaiters = covering(s.id);
@@ -287,6 +328,8 @@ const AdminFloorTonight = () => {
               );
             })}
           </Stagger>
+          )}
+          </div>
 
           <AdminCard className="lg:sticky lg:top-[calc(var(--admin-top,0px)+1.5rem)]">
             <AdminCardHeader

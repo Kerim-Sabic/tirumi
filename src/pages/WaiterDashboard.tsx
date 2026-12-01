@@ -1,5 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PickupWaiterLink from '@/features/pickup/PickupWaiterLink';
+import { useFloorPlan } from '@/features/floor/api';
+import PlanView from '@/features/floor/PlanView';
+import { ageOf, planKind, type PlanTileInfo } from '@/features/floor/state';
+import { LATE_AFTER_MS } from '@/components/monitor/floor-state';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { supabase } from '@/integrations/supabase/client';
@@ -23,6 +28,8 @@ import {
   CreditCard,
   Footprints,
   Hand,
+  LayoutGrid,
+  List,
   LogOut,
   Monitor,
   Plus,
@@ -543,6 +550,31 @@ const WaiterDashboard = () => {
   }, 0);
   const totalOwed = tables.reduce((sum, t) => sum + owedFor(t.id).amount, 0);
 
+  // "My tables" as the list, or as the room (src/features/floor): my tables in their state, the others faint for orientation.
+  const floor = useFloorPlan();
+  const [tablesView, setTablesView] = useState<'list' | 'plan'>('list');
+  const [planSessionId, setPlanSessionId] = useState<string | null>(null);
+  const planInfo = useMemo(() => {
+    const info = new Map<string, PlanTileInfo>();
+    const at = Date.now();
+    for (const session of tables) {
+      const mine = bySession[session.id] ?? [];
+      const call = waiterCalls.find((c) => c.table_session_id === session.id);
+      const bill = billRequests.find((b) => b.table_session_id === session.id);
+      const cookingNow = mine.filter((o) => isInKitchen(o.status) && !isHeld(o) && !['ready', 'served'].includes(o.status));
+      const oldestCooking = cookingNow.map((o) => new Date(kitchenStart(o)).getTime()).sort((a, b) => a - b)[0];
+      const owed = owedFor(session.id).amount;
+      const kind = planKind({
+        seated: true, calling: !!call, bill: !!bill, ready: mine.some((o) => o.status === 'ready'),
+        late: oldestCooking !== undefined && at - oldestCooking >= LATE_AFTER_MS, cooking: cookingNow.length, owed,
+      });
+      const since = kind === 'calling' && call ? new Date(call.created_at).getTime() : kind === 'bill' && bill ? new Date(bill.created_at).getTime() : new Date(session.opened_at).getTime();
+      info.set(session.table_id, { kind, age: ageOf(since, at), owes: owed > 0 ? km(owed) : null, interactive: true });
+    }
+    return info;
+  }, [tables, bySession, waiterCalls, billRequests, owedFor]);
+  const planSession = tables.find((s) => s.id === planSessionId) ?? null;
+
   /*
    * A call that came in while the waiter was scrolled down — settling a table
    * in "My tables" — landed above the screen, under a header that counted
@@ -1054,6 +1086,28 @@ const WaiterDashboard = () => {
             </button>
           </CollapsibleTrigger>
           <CollapsibleContent className="mt-3">
+            {floor.sections.length > 0 && (
+              <div role="group" aria-label="Show my tables as" className="mb-3 inline-flex rounded-full border border-border bg-card p-1" data-testid="waiter-tables-view">
+                {([['list', 'List', List], ['plan', 'Plan', LayoutGrid]] as const).map(([id, text, Icon]) => (
+                  <button key={id} type="button" aria-pressed={tablesView === id} data-testid={`waiter-tables-view-${id}`} onClick={() => setTablesView(id)}
+                    className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-sm font-sans font-semibold transition-colors ${tablesView === id ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'}`}>
+                    <Icon className="h-4 w-4" aria-hidden /> {text}
+                  </button>
+                ))}
+              </div>
+            )}
+            {tablesView === 'plan' && floor.sections.length > 0 ? (
+              <PlanView
+                sections={floor.sections}
+                info={planInfo}
+                onOpen={(tableId) => { const s = tables.find((x) => x.table_id === tableId); if (s) setPlanSessionId(s.id); }}
+                showOthers
+                mode="tabs"
+                minCell={22}
+                maxCell={34}
+                legendKinds={['seated', 'ordered', 'ready', 'calling', 'bill', 'owes', 'late']}
+              />
+            ) : (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {tables.map((session) => (
                 <TableCard
@@ -1066,6 +1120,7 @@ const WaiterDashboard = () => {
                 </TableCard>
               ))}
             </div>
+            )}
           </CollapsibleContent>
         </Collapsible>
         )}
@@ -1088,6 +1143,25 @@ const WaiterDashboard = () => {
         </div>
       )}
       <TablePicker open={picking} onOpenChange={setPicking} myWaiterId={waiter?.id ?? null} />
+
+      {/* A table tapped on the plan: the same card as in the list, with the same actions. */}
+      <Sheet open={planSession !== null} onOpenChange={(open) => { if (!open) setPlanSessionId(null); }}>
+        <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-2xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))]" data-testid="plan-table-sheet">
+          <SheetHeader className="sr-only">
+            <SheetTitle>Table {planSession?.tables?.table_number ?? ''}</SheetTitle>
+            <SheetDescription>What this table has ordered and what you can do for it.</SheetDescription>
+          </SheetHeader>
+          {planSession && (
+            <TableCard
+              session={planSession}
+              activeOrders={(bySession[planSession.id] ?? []).filter((o) => isInKitchen(o.status) && !isHeld(o) && o.status !== 'served').length}
+              onClose={() => { setPlanSessionId(null); setFreeing(planSession); }}
+            >
+              {settleRow(planSession.id, planSession.tables?.table_number ?? '?')}
+            </TableCard>
+          )}
+        </SheetContent>
+      </Sheet>
 
       <FreeTableDialog
         open={freeing !== null}
