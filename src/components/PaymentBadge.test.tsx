@@ -21,6 +21,18 @@ describe('PaymentBadge', () => {
     expect(screen.getByText('Paid · terminal')).toBeInTheDocument();
   });
 
+  it('says a transfer, a voucher or a sale on account as what it was, not as an online card', () => {
+    const t = render(<PaymentBadge method="bank_transfer" status="paid" />);
+    expect(screen.getByText('Paid · transfer')).toBeInTheDocument();
+    expect(screen.queryByText('Paid online')).not.toBeInTheDocument();
+    t.unmount();
+    const v = render(<PaymentBadge method="voucher" status="paid" />);
+    expect(screen.getByText('Paid · voucher')).toBeInTheDocument();
+    v.unmount();
+    render(<PaymentBadge method="on_account" status="paid" />);
+    expect(screen.getByText('Paid · on account')).toBeInTheDocument();
+  });
+
   it('never says "paid" while an online payment is only pending', () => {
     render(<PaymentBadge method="card_online" status="pending" />);
     expect(screen.getByText('Online payment pending')).toBeInTheDocument();

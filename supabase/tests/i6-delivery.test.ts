@@ -514,3 +514,18 @@ describe('the switch', () => {
     expect(await state()).toMatchObject({ in_use: true, usage: { open_now: 1, attention: 1, orders_30_days: 1 } });
   });
 });
+
+describe('the legacy payment label (till_sync_orders)', () => {
+  const methods: [string, number][] = [['bank_transfer', 1850], ['voucher', 1850], ['on_account', 1850], ['cash', 1850], ['pos_terminal', 1850]];
+  for (const [method, amount] of methods) {
+    it(`a ${method} payment is labelled ${method} on the order, never turned into a card-terminal sale`, async () => {
+      const placed = await as<{ order_id: string }>(db, WAITER, `SELECT public.staff_place_order($1, $2::jsonb, $3) AS r`,
+        [SESSION, JSON.stringify([{ menu_item_id: BURGER, quantity: 1 }]), key()]);
+      expect(placed.error).toBeNull();
+      const paid = await as(db, MANAGER, `SELECT public.record_payment($1, $2, $3, 0, NULL, NULL, NULL, $4) AS r`, [SESSION, method, amount, key()]);
+      expect(paid.error).toBeNull();
+      const o = (await db.query<{ payment_status: string; payment_method: string }>(`SELECT payment_status, payment_method FROM public.orders WHERE table_session_id = $1`, [SESSION])).rows[0];
+      expect(o).toEqual({ payment_status: 'paid', payment_method: method });
+    });
+  }
+});

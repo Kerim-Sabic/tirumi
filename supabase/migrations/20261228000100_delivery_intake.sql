@@ -1298,6 +1298,63 @@ BEGIN
 END;
 $$;
 
+-- ------------------------------------------------------------- 11. the legacy payment label
+
+-- till_sync_orders (20261207000200) wrote 'pos_terminal' on orders.payment_method for every method that was not
+-- cash, pos_terminal or card_online: a transfer, a voucher or a sale on account showed in the old reports and badges
+-- as a card-terminal sale. The label now names the method it was; PaymentBadge shows the three new ones.
+ALTER TABLE public.orders DROP CONSTRAINT orders_payment_method_check;
+ALTER TABLE public.orders ADD CONSTRAINT orders_payment_method_check CHECK (
+  payment_method IS NULL OR payment_method = ANY (ARRAY['card_online', 'cash', 'pos_terminal', 'card', 'bank_transfer', 'voucher', 'on_account']));
+
+CREATE OR REPLACE FUNCTION public.till_sync_orders(_check_id uuid, _payment_id uuid DEFAULT NULL, _method text DEFAULT NULL)
+RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_due bigint;
+  o record;
+  v_covered boolean;
+  v_changed integer := 0;
+  -- The legacy label is the real method. A method the old label cannot express (an unknown one) leaves the
+  -- order's own label as it was; it is never turned into 'pos_terminal' (a card-terminal sale it was not).
+  v_method text := CASE WHEN _method IN ('cash', 'pos_terminal', 'card_online', 'bank_transfer', 'voucher', 'on_account')
+                        THEN _method ELSE NULL END;
+BEGIN
+  PERFORM set_config('tirumi.financial_ctx', 'on', true);
+  SELECT t.due_minor INTO v_due FROM public.till_check_totals(_check_id) t;
+
+  FOR o IN
+    SELECT ord.* FROM public.orders ord
+     WHERE ord.table_session_id = _check_id
+       AND ord.status NOT IN ('awaiting_payment', 'payment_failed', 'cancelled')
+       AND ord.released_to_kitchen_at IS NOT NULL
+       AND (ord.payment_status = 'unpaid' OR (ord.payment_status = 'paid' AND ord.settled_by_payment IS NOT NULL))
+  LOOP
+    -- Covered: the whole check is settled, or payments cover every line of this order
+    -- (an order with no lines is covered only by settling the check).
+    v_covered := v_due <= 0 OR (
+      EXISTS (SELECT 1 FROM public.till_lines(_check_id) l WHERE l.order_id = o.id AND l.net_qty > 0)
+      AND NOT EXISTS (SELECT 1 FROM public.till_lines(_check_id) l
+                       WHERE l.order_id = o.id AND l.net_qty > 0 AND l.allocated_qty < l.net_qty));
+    IF o.payment_status = 'unpaid' AND v_covered AND _payment_id IS NOT NULL THEN
+      UPDATE public.orders
+         SET payment_status = 'paid', payment_method = COALESCE(v_method, payment_method, 'cash'),
+             paid_at = now(), paid_by = auth.uid(), settled_by_payment = _payment_id
+       WHERE id = o.id;
+      v_changed := v_changed + 1;
+    ELSIF o.payment_status = 'paid' AND NOT v_covered THEN
+      UPDATE public.orders
+         SET payment_status = 'unpaid', paid_at = NULL, paid_by = NULL, settled_by_payment = NULL
+       WHERE id = o.id;
+      v_changed := v_changed + 1;
+    END IF;
+  END LOOP;
+  RETURN v_changed;
+END;
+$$;
+
 -- ------------------------------------------------------------- 10. grants
 
 REVOKE ALL ON FUNCTION public.external_version_newer(text, text) FROM PUBLIC, anon, authenticated;
