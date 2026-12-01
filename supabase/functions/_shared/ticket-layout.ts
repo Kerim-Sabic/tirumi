@@ -34,7 +34,8 @@ export type TicketAlign = 'left' | 'center' | 'right';
 /** What a line is, so a preview or the HTML page can style it. */
 export type TicketLineKind =
   | 'header' | 'station' | 'reprint' | 'table' | 'code' | 'who' | 'rule' | 'item' | 'part-of'
-  | 'component' | 'modifier' | 'removal' | 'note' | 'allergen' | 'gap' | 'order-note' | 'money' | 'payment' | 'footer';
+  | 'component' | 'modifier' | 'removal' | 'note' | 'allergen' | 'gap' | 'order-note' | 'money' | 'payment' | 'footer'
+  | 'course';
 
 export interface TicketLine {
   text: string;
@@ -84,6 +85,8 @@ export interface TicketComponent {
 }
 
 export interface TicketItem {
+  /** order_items.id: which paper carries which line when courses are on (ticket-course.ts). */
+  id?: string | null;
   quantity: number;
   menu_item_name: string;
   notes?: string | null;
@@ -113,6 +116,8 @@ export interface TicketOrder {
   tip_amount?: number | null;
   /** A take-away order (src/features/pickup): printed instead of the table. */
   pickup?: { name: string | null; time: string; asap: boolean } | null;
+  /** Courses (ticket-course.ts): the course(s) this paper is for, and what of the order still waits. */
+  course?: { names: string[]; held: string[] } | null;
   items: TicketItem[];
 }
 
@@ -399,6 +404,16 @@ export function buildTicket(order: TicketOrder, options: TicketOptions = {}): Ti
     order.guest_name ? `Guest: ${order.guest_name}` : null,
   ].filter(Boolean).join(' | ');
   if (who) for (const l of wrapText(who, cols)) push({ text: center(l, cols), kind: 'who' });
+
+  // Courses: which course this paper is ("MAINS"), so a fired course reads as one, and what still waits.
+  if (order.course && order.course.names.length > 0) {
+    for (const l of wrapText(order.course.names.join(' + ').toUpperCase(), cols - 2)) {
+      push({ text: band(l, cols, 'center'), bold: true, invert: true, kind: 'course' });
+    }
+    if (order.course.held.length > 0) {
+      for (const l of wrapText(`Waiting: ${order.course.held.join(', ')} (do not start)`, cols)) push({ text: center(l, cols), kind: 'course' });
+    }
+  }
   rule('=');
 
   // 4 + 5. What to make.

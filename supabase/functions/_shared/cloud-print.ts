@@ -28,6 +28,7 @@ import {
   type TicketOrder,
 } from './ticket-layout.ts';
 import { buildBatchTicket } from './print-batch.ts';
+import { applyTicketCourse, readCourseBlock } from './ticket-course.ts';
 
 export interface CloudPrinter {
   id: string;
@@ -67,6 +68,11 @@ export interface CloudPrintBackend {
    * part prints without an allergen band.
    */
   partAllergens?(itemIds: string[]): Promise<Record<string, string[] | null>>;
+  /**
+   * The claimed ticket's payload (order_ticket_events.payload): with courses on, it says which lines this paper
+   * carries (ticket-course.ts). Optional — without it every line of the station prints, as before courses.
+   */
+  ticketPayload?(ticketId: string): Promise<unknown>;
 }
 
 export type Protocol = 'star_cloudprnt' | 'epson_sdp';
@@ -164,11 +170,23 @@ async function loadTicketOrder(backend: CloudPrintBackend, orderId: string): Pro
  * failed together), so the engine retries it and, in the end, raises the alert, instead of a missing order being
  * confirmed as printed.
  */
+/**
+ * The ticket's order as its paper prints it: with courses on, only the lines this ticket carries, headed with the
+ * course. Null when the ticket could not be read: printing every line instead could start a course that waits.
+ */
+async function loadClaimedOrder(backend: CloudPrintBackend, orderId: string, ticketId: string): Promise<TicketOrder | null> {
+  const order = await loadTicketOrder(backend, orderId);
+  if (!order || !backend.ticketPayload) return order;
+  let payload: unknown;
+  try { payload = await backend.ticketPayload(ticketId); } catch { return null; }
+  return applyTicketCourse(order, readCourseBlock(payload));
+}
+
 async function renderClaimed(backend: CloudPrintBackend, token: string, claimed: ClaimedTicket, now: Date): Promise<Rendered | null> {
   const station = stationOfTicket(claimed.ticket_type);
   const members = claimed.batch && claimed.batch.length > 1 ? claimed.batch : null;
   if (!members) {
-    const order = await loadTicketOrder(backend, claimed.order_id);
+    const order = await loadClaimedOrder(backend, claimed.order_id, claimed.ticket_id);
     if (!order) {
       await backend.report(token, claimed.ticket_id, false, 'The order could not be loaded');
       return null;
@@ -176,7 +194,7 @@ async function renderClaimed(backend: CloudPrintBackend, token: string, claimed:
     return render(backend, token, order, { paperWidth: claimed.paper_width, station, reprintOf: claimed.original_printed_at, now });
   }
 
-  const loaded = await Promise.all(members.map(async (m) => ({ order: await loadTicketOrder(backend, m.order_id), reprintOf: m.original_printed_at })));
+  const loaded = await Promise.all(members.map(async (m) => ({ order: await loadClaimedOrder(backend, m.order_id, m.ticket_id), reprintOf: m.original_printed_at })));
   const orders = loaded.flatMap((l) => (l.order ? [{ order: l.order, reprintOf: l.reprintOf }] : []));
   if (orders.length !== loaded.length) {
     await backend.report(token, claimed.ticket_id, false, 'An order of this batch could not be loaded');

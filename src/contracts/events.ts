@@ -19,6 +19,8 @@ export const EVENT_TYPES = [
   'guest.joined',
   // Print safety (20261224000100): a ticket did not print, was printed again by a person, or printed after it had failed.
   'print.failed', 'print.reprinted', 'print.recovered',
+  // Courses (20261229000100): a held course of a table was sent to the kitchen.
+  'course.fired',
 ] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
 
@@ -50,6 +52,8 @@ export interface EventPayloads {
   'print.failed': { ticket_id: string; station: 'kitchen' | 'bar'; kind: 'printer_error' | 'no_printer' | 'no_ack'; printer: string | null; table_number: number | null; order_code: string | null };
   'print.reprinted': { ticket_id: string; station: 'kitchen' | 'bar'; previous_status: string };
   'print.recovered': { ticket_id: string; station: 'kitchen' | 'bar'; fallback: boolean };
+  /** A waiter, the till or the venue's timer fired a table's course. No guest data. */
+  'course.fired': { check_id: string; course: number; name: string; how: 'waiter' | 'till' | 'auto_ready' | 'auto_minutes'; order_ids: string[]; lines: number };
 }
 
 /** What a connector receives. */

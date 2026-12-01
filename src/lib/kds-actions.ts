@@ -9,7 +9,8 @@ import { kitchenStart } from '@/components/staff/order-status';
  * of reach. Pure, so what each key does is tested.
  */
 
-interface BumpItem { id: string; status: string; station: string }
+/** course_held: a later course waiting to be fired (src/features/courses): never bumped. */
+interface BumpItem { id: string; status: string; station: string; course_held?: boolean | null }
 interface BumpOrder { id: string; status: string; created_at: string; released_to_kitchen_at?: string | null; items: BumpItem[] }
 
 export type Station = 'all' | 'kitchen' | 'bar';
@@ -29,8 +30,9 @@ export type BumpAction =
  * start, ready and serve.
  */
 export function nextBump(order: BumpOrder, station: Station): BumpAction | null {
-  const mine = station === 'all' ? order.items : order.items.filter((i) => i.station === station);
-  if (station !== 'all' && mine.length === 0) return null;
+  const all = station === 'all' ? order.items : order.items.filter((i) => i.station === station);
+  if (station !== 'all' && all.length === 0) return null;
+  const mine = all.filter((i) => !i.course_held);
   const pending = mine.filter((i) => i.status === 'pending');
   if (pending.length > 0) return { kind: 'start', itemIds: pending.map((i) => i.id), label: `Start all (${pending.length})` };
   const notReady = mine.filter((i) => i.status === 'pending' || i.status === 'preparing');

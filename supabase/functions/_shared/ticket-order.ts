@@ -38,6 +38,7 @@ export function ticketOrderFromRow(data: unknown, waiterName: string | null): Ti
   const items = (Array.isArray(order.order_items) ? order.order_items : []).map(rec).map((item) => {
     const menu = rec(item.menu_items);
     return {
+      id: typeof item.id === 'string' ? item.id : null,
       quantity: Number(item.quantity ?? 1),
       menu_item_name: String(menu.name ?? 'Item'),
       notes: typeof item.notes === 'string' ? item.notes : null,

@@ -31,6 +31,8 @@ import {
   searchItems, seatLabel, sections, sendErrorMessage, setNote, toOrderInput, undoLast, type AddOptions, type PadItem, type PadLine,
 } from './model';
 import { useOrderMenu } from './useOrderMenu';
+import { CourseChip } from '@/features/courses/pad';
+import { sendRound, setLineCourse } from '@/features/courses/pad-model';
 
 interface Draft {
   lines: PadLine[];
@@ -142,7 +144,7 @@ const OrderPad = () => {
     if (!draft.key) setDraft((d) => ({ ...d, key }));
     setSending(true);
     try {
-      const order = await placeStaffOrder(checkId, toOrderInput(lines), key);
+      const order = await sendRound(checkId, lines, toOrderInput(lines), key, placeStaffOrder);
       sessionStorage.removeItem(draftKey(checkId));
       setDraft({ lines: [], key: null });
       void qc.invalidateQueries({ queryKey: WAITER_KEYS.check(checkId) });
@@ -376,6 +378,7 @@ const OrderPad = () => {
                     </button>
                     <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{money(l.unit_minor * l.quantity)}</span>
                   </div>
+                  <CourseChip line={l} onChange={(c) => change((ls) => setLineCourse(ls, l.id, c))} />
                   {noteFor === l.id && (
                     <input
                       autoFocus

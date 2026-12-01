@@ -216,6 +216,7 @@ export type Database = {
       }
       categories: {
         Row: {
+          course: number | null
           created_at: string
           deleted_at: string | null
           deleted_by: string | null
@@ -228,6 +229,7 @@ export type Database = {
           venue_id: string
         }
         Insert: {
+          course?: number | null
           created_at?: string
           deleted_at?: string | null
           deleted_by?: string | null
@@ -240,6 +242,7 @@ export type Database = {
           venue_id?: string
         }
         Update: {
+          course?: number | null
           created_at?: string
           deleted_at?: string | null
           deleted_by?: string | null
@@ -533,6 +536,90 @@ export type Database = {
             foreignKeyName: "connectors_venue_id_fkey"
             columns: ["venue_id"]
             isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_fires: {
+        Row: {
+          check_id: string
+          course: number
+          fired_at: string
+          fired_by: string | null
+          how: string
+          venue_id: string
+        }
+        Insert: {
+          check_id: string
+          course: number
+          fired_at?: string
+          fired_by?: string | null
+          how: string
+          venue_id?: string
+        }
+        Update: {
+          check_id?: string
+          course?: number
+          fired_at?: string
+          fired_by?: string | null
+          how?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_fires_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: false
+            referencedRelation: "session_outcomes"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "course_fires_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: false
+            referencedRelation: "table_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_fires_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_settings: {
+        Row: {
+          auto_fire: string
+          auto_fire_minutes: number
+          default_course: number
+          updated_at: string
+          updated_by: string | null
+          venue_id: string
+        }
+        Insert: {
+          auto_fire?: string
+          auto_fire_minutes?: number
+          default_course?: number
+          updated_at?: string
+          updated_by?: string | null
+          venue_id?: string
+        }
+        Update: {
+          auto_fire?: string
+          auto_fire_minutes?: number
+          default_course?: number
+          updated_at?: string
+          updated_by?: string | null
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_settings_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: true
             referencedRelation: "venues"
             referencedColumns: ["id"]
           },
@@ -3469,6 +3556,7 @@ export type Database = {
           available_before_delete: boolean | null
           available_from: string | null
           available_to: string | null
+          course: number | null
           created_at: string
           deleted_at: string | null
           deleted_by: string | null
@@ -3514,6 +3602,7 @@ export type Database = {
           available_before_delete?: boolean | null
           available_from?: string | null
           available_to?: string | null
+          course?: number | null
           created_at?: string
           deleted_at?: string | null
           deleted_by?: string | null
@@ -3559,6 +3648,7 @@ export type Database = {
           available_before_delete?: boolean | null
           available_from?: string | null
           available_to?: string | null
+          course?: number | null
           created_at?: string
           deleted_at?: string | null
           deleted_by?: string | null
@@ -3853,6 +3943,10 @@ export type Database = {
           bumped_by: string | null
           client_line_id: string | null
           components: Json | null
+          course: number | null
+          course_fired_at: string | null
+          course_held: boolean | null
+          course_printed_at: string | null
           created_at: string
           guest_label: string | null
           id: string
@@ -3881,6 +3975,10 @@ export type Database = {
           bumped_by?: string | null
           client_line_id?: string | null
           components?: Json | null
+          course?: number | null
+          course_fired_at?: string | null
+          course_held?: boolean | null
+          course_printed_at?: string | null
           created_at?: string
           guest_label?: string | null
           id?: string
@@ -3909,6 +4007,10 @@ export type Database = {
           bumped_by?: string | null
           client_line_id?: string | null
           components?: Json | null
+          course?: number | null
+          course_fired_at?: string | null
+          course_held?: boolean | null
+          course_printed_at?: string | null
           created_at?: string
           guest_label?: string | null
           id?: string
@@ -7383,6 +7485,44 @@ export type Database = {
           },
         ]
       }
+      venue_courses: {
+        Row: {
+          course: number
+          fire_at_once: boolean
+          name: string
+          name_ar: string | null
+          name_bs: string | null
+          updated_at: string
+          venue_id: string
+        }
+        Insert: {
+          course: number
+          fire_at_once?: boolean
+          name: string
+          name_ar?: string | null
+          name_bs?: string | null
+          updated_at?: string
+          venue_id?: string
+        }
+        Update: {
+          course?: number
+          fire_at_once?: boolean
+          name?: string
+          name_ar?: string | null
+          name_bs?: string | null
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "venue_courses_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       venue_features: {
         Row: {
           config: Json
@@ -7953,6 +8093,7 @@ export type Database = {
         Returns: Json
       }
       admin_food_cost_report: { Args: { _days?: number }; Returns: Json }
+      admin_get_courses: { Args: never; Returns: Json }
       admin_get_features: { Args: never; Returns: Json }
       admin_get_onboarding: { Args: never; Returns: Json }
       admin_get_pickup: { Args: never; Returns: Json }
@@ -8033,6 +8174,16 @@ export type Database = {
         Args: { _count_id: string; _idempotency_key: string; _lines: Json }
         Returns: Json
       }
+      admin_save_courses: {
+        Args: {
+          _auto_fire: string
+          _auto_fire_minutes: number
+          _courses: Json
+          _default_course: number
+          _idempotency_key: string
+        }
+        Returns: Json
+      }
       admin_save_daily_menu: {
         Args: { _idempotency_key: string; _menu: Json }
         Returns: Json
@@ -8075,6 +8226,10 @@ export type Database = {
       }
       admin_save_supplier: {
         Args: { _idempotency_key: string; _supplier: Json }
+        Returns: Json
+      }
+      admin_set_course: {
+        Args: { _course: number; _id: string; _target: string }
         Returns: Json
       }
       admin_set_feature: {
@@ -8555,6 +8710,68 @@ export type Database = {
         Returns: string
       }
       connector_token_hash: { Args: { _token: string }; Returns: string }
+      course_at_once: {
+        Args: { _course: number; _venue: string }
+        Returns: boolean
+      }
+      course_auto_check: { Args: { _check_id: string }; Returns: Json }
+      course_auto_fire_due: { Args: { _venue?: string }; Returns: number }
+      course_fire: {
+        Args: {
+          _check_id: string
+          _course: number
+          _how: string
+          _key?: string
+        }
+        Returns: Json
+      }
+      course_for_item: {
+        Args: { _menu_item_id: string; _station: string; _venue: string }
+        Returns: number
+      }
+      course_line_live: {
+        Args: { _quantity: number; _voided: number }
+        Returns: boolean
+      }
+      course_name: {
+        Args: { _course: number; _venue: string }
+        Returns: string
+      }
+      course_next_held: { Args: { _check_id: string }; Returns: number }
+      course_print_kitchen: { Args: { _order_id: string }; Returns: string }
+      course_settings_of: {
+        Args: { _venue: string }
+        Returns: {
+          auto_fire: string
+          auto_fire_minutes: number
+          default_course: number
+          updated_at: string
+          updated_by: string | null
+          venue_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "course_settings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      course_settle_order: { Args: { _order_id: string }; Returns: undefined }
+      course_ticket_block: {
+        Args: { _lines: string[]; _order_id: string }
+        Returns: Json
+      }
+      course_unprinted_lines: { Args: { _order_id: string }; Returns: string[] }
+      courses_of: {
+        Args: { _venue: string }
+        Returns: {
+          course: number
+          fire_at_once: boolean
+          name: string
+          name_ar: string
+          name_bs: string
+        }[]
+      }
       covers_summary: { Args: { _day?: string }; Returns: Json }
       crm_apply: {
         Args: {
@@ -9513,6 +9730,10 @@ export type Database = {
         Returns: Json
       }
       guest_check_venue_token: { Args: { _token: string }; Returns: Json }
+      guest_course_status: {
+        Args: { _session_id: string; _session_token: string }
+        Returns: Json
+      }
       guest_forget_me: { Args: { _client_id: string }; Returns: Json }
       guest_get_combos: { Args: never; Returns: Json }
       guest_get_join_request: {
@@ -10089,6 +10310,7 @@ export type Database = {
           available_before_delete: boolean | null
           available_from: string | null
           available_to: string | null
+          course: number | null
           created_at: string
           deleted_at: string | null
           deleted_by: string | null
@@ -10934,6 +11156,7 @@ export type Database = {
       rotate_table_qr_token: { Args: { _table_id: string }; Returns: string }
       rotate_venue_qr_token: { Args: never; Returns: string }
       run_daily_maintenance: { Args: never; Returns: Json }
+      run_scheduled_courses: { Args: never; Returns: number }
       run_scheduled_crm: { Args: never; Returns: Json }
       run_scheduled_learning_refresh: { Args: never; Returns: Json }
       run_scheduled_legal_retention: { Args: never; Returns: Json }
@@ -11085,10 +11308,22 @@ export type Database = {
         Returns: Json
       }
       staff_cart_view: { Args: { _check_id: string }; Returns: Json }
+      staff_check_courses: { Args: { _check_id: string }; Returns: Json }
       staff_close_all_tables: { Args: never; Returns: Json }
       staff_close_session: { Args: { _session_id: string }; Returns: Json }
+      staff_courses: { Args: never; Returns: Json }
+      staff_courses_tick: { Args: never; Returns: number }
       staff_decide_reservation: {
         Args: { _decision: string; _id: string; _reply?: string }
+        Returns: Json
+      }
+      staff_fire_course: {
+        Args: {
+          _check_id: string
+          _course?: number
+          _idempotency_key: string
+          _source?: string
+        }
         Returns: Json
       }
       staff_mark_session_seen: { Args: { _session_id: string }; Returns: Json }
@@ -11119,6 +11354,15 @@ export type Database = {
         Returns: Json
       }
       staff_place_order: {
+        Args: {
+          _check_id: string
+          _guest_label?: string
+          _idempotency_key: string
+          _items: Json
+        }
+        Returns: Json
+      }
+      staff_place_order_courses: {
         Args: {
           _check_id: string
           _guest_label?: string

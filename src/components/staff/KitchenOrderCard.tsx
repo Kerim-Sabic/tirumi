@@ -17,6 +17,7 @@ import { TONE, orderTone, type StaffTone } from '@/components/staff/status-tone'
 import { ARRIVE_FROM, ARRIVED, staffEnter, staffExit, staffMove } from '@/components/staff/staff-motion';
 import { ArrivalGlow } from '@/components/staff/StaffMotion';
 import { PickupKitchenLabel } from '@/features/pickup/kitchen';
+import { HeldCourseLines } from '@/features/courses/kitchen';
 import type { KitchenPickup } from '@/features/pickup/kitchen-pickups';
 import type { Database } from '@/integrations/supabase/types';
 
@@ -44,6 +45,10 @@ export interface KitchenItem {
   }[] | null;
   /** The options the guest chose (order_items.modifiers); absent on older rows. */
   modifiers?: OrderModifier[] | null;
+  /** Courses (src/features/courses): the line's course, its name, and whether it waits to be fired. */
+  course?: number | null;
+  course_name?: string | null;
+  course_held?: boolean | null;
 }
 
 export interface KitchenOrder {
@@ -347,10 +352,13 @@ const KitchenOrderCard = React.forwardRef<HTMLDivElement, Props>(({
    * A bar screen showing the steak is not merely noise — it invites the barman
    * to bump food he cannot see.
    */
-  const items = useMemo(
+  const stationItems = useMemo(
     () => (station === 'all' ? order.items : order.items.filter((i) => i.station === station)),
     [order.items, station],
   );
+  /** A later course waiting to be fired is shown under "Wait", never bumped (src/features/courses). */
+  const items = useMemo(() => stationItems.filter((i) => !i.course_held), [stationItems]);
+  const heldItems = useMemo(() => stationItems.filter((i) => i.course_held), [stationItems]);
   /** Combo parts made here under a combo line made elsewhere: shown, never bumped. */
   const parts = useMemo(() => stationParts(order.items, station), [order.items, station]);
   const involved = useMemo(() => stationsInvolved(order.items), [order.items]);
@@ -371,7 +379,7 @@ const KitchenOrderCard = React.forwardRef<HTMLDivElement, Props>(({
    * Whether this screen moves the order itself. A bar screen showing an order
    * only for a combo's drink does not: ready and served stay with the kitchen.
    */
-  const ownsOrder = station === 'all' || items.length > 0;
+  const ownsOrder = station === 'all' || stationItems.length > 0;
 
   /** Which stamp, if any, the order-level undo is timed against. */
   const revertFrom: { to: OrderStatus; since: string | null } | null =
@@ -587,7 +595,9 @@ const KitchenOrderCard = React.forwardRef<HTMLDivElement, Props>(({
 
         {parts.map((part) => <PartLine key={part.key} part={part} />)}
 
-        {items.length === 0 && parts.length === 0 && (
+        {heldItems.length > 0 && <HeldCourseLines items={heldItems} />}
+
+        {stationItems.length === 0 && parts.length === 0 && (
           <p className="px-2 py-3 text-sm text-muted-foreground font-sans">Nothing for this station.</p>
         )}
       </div>

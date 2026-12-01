@@ -62,6 +62,7 @@ import {
 } from '@/lib/staff-api';
 import type { Database } from '@/integrations/supabase/types';
 import { useKitchenPickups } from '@/features/pickup/kitchen-pickups';
+import { applyTicketCourse, ticketCourseFor, useCourseNames, useCourseTimer } from '@/features/courses/kitchen-data';
 
 interface PrintConfig {
   print_enabled: boolean;
@@ -437,6 +438,9 @@ const KitchenDisplay = () => {
   const [staffNames, setStaffNames] = useState<Record<string, string>>({});
   /** waiters.id → display name, for the waiter line on a ticket. */
   const waiterNamesRef = useRef<Record<string, string>>({});
+  // Courses (src/features/courses): names for held lines, and the venue's timed firing.
+  const courseNamesRef = useCourseNames();
+  useCourseTimer();
 
   /** Orders already on the board, so a chime means "this is new", not "this refetched". */
   const knownOrderIds = useRef<Set<string> | null>(null);
@@ -545,11 +549,21 @@ const KitchenDisplay = () => {
         }
         if (!won) return { ok: true, verified: false };
 
+        // Courses: only the lines this ticket carries, read after the claim (src/features/courses/kitchen.tsx).
+        let paper = order;
+        try {
+          paper = applyTicketCourse(order, await ticketCourseFor(order.id, type));
+        } catch (error) {
+          const reason = error instanceof Error ? error.message : 'Could not read the ticket';
+          await reportTicketPrint(order.id, false, reason, type).catch(() => {});
+          return { ok: false, reason };
+        }
+
         const outcome = isBluetoothConnected()
-          ? await printBytesBluetooth(buildKitchenTicketBytes(order, settings))
+          ? await printBytesBluetooth(buildKitchenTicketBytes(paper, settings))
           : isDirectConnected()
-            ? await printBytesDirect(buildKitchenTicketBytes(order, settings))
-            : await printKitchenTicket(order, settings);
+            ? await printBytesDirect(buildKitchenTicketBytes(paper, settings))
+            : await printKitchenTicket(paper, settings);
 
         await reportTicketPrint(order.id, outcome.ok, outcome.ok ? undefined : outcome.reason, type,
           outcome.ok ? outcome.verified : undefined).catch(() => {});
@@ -763,8 +777,11 @@ const KitchenDisplay = () => {
       components: Array.isArray((oi as { components?: unknown }).components)
         ? ((oi as unknown as { components?: KitchenItem['components'] }).components ?? null) : null,
       modifiers: parseModifiers(oi.modifiers),
+      course: (oi as { course?: number | null }).course ?? null,
+      course_held: (oi as { course_held?: boolean | null }).course_held ?? null,
+      course_name: courseNamesRef.current.get((oi as { course?: number | null }).course ?? -1) ?? null,
     })),
-  }), []);
+  }), [courseNamesRef]);
 
   /**
    * Give every combo part its own allergens.

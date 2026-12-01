@@ -74,6 +74,11 @@ export const FEATURE_COPY: Record<string, Copy> = {
     group: 'ordering',
     does: 'Guests order from a take-away link or QR code, pick a time to collect, and pay at the counter when they collect it. The kitchen sees PICKUP with their name and time. Set the hours under Service → Take-away.',
   },
+  courses: {
+    name: 'Courses: hold and fire',
+    group: 'ordering',
+    does: 'Each dish belongs to a course. The kitchen gets the first course at once and sees later ones as waiting until a waiter taps Fire, or by your timing setting. Set the courses under Menu → Courses.',
+  },
   dayparts: {
     name: 'Menu times',
     group: 'menu',
