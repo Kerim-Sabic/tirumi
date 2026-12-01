@@ -194,7 +194,7 @@ export const forgetWaitlistToken = (): void => {
 // ------------------------------------------------------------- wording and clocks
 
 /** A name from the guest, as the page shows it: plain text, trimmed, 30 characters at most. */
-export const cleanName = (raw: string): string => raw.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30);
+export const cleanName = (raw: string): string => raw.replace(/\p{Cc}+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 30);
 
 export const PARTY_CHOICES = (max: number): number[] => Array.from({ length: Math.max(1, Math.min(max, 30)) }, (_, i) => i + 1);
 
