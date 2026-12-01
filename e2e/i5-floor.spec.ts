@@ -16,7 +16,6 @@ const noSideways = async (page: Page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 
 const table = (page: Page, n: number) => page.locator(`[data-plan-edit="table"][data-plan-table="${n}"]`);
-const cellPx = async (page: Page) => Number(await page.getByTestId('plan-canvas').getAttribute('data-cell'));
 
 /** Opens the editor and lets it settle: a key pressed in the first instant would go nowhere. */
 async function openPlan(page: Page, url = '/admin/tables?view=plan') {
@@ -27,9 +26,11 @@ async function openPlan(page: Page, url = '/admin/tables?view=plan') {
 
 /** Drags an element by whole cells: with the mouse, or on a phone with the pointer events a finger makes. */
 async function drag(page: Page, n: number, dx: number, dy: number, touch = false) {
-  const cell = await cellPx(page);
   await table(page, n).scrollIntoViewIfNeeded();
+  // The size of a square is read from the element as drawn right now (its width over its squares), not from an
+  // earlier measure: the canvas fits itself to the screen, and on a busy machine that happens a moment late.
   const box = (await table(page, n).boundingBox())!;
+  const cell = box.width / Number(await table(page, n).getAttribute('data-w'));
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
   if (touch) {

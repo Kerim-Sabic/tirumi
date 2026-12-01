@@ -5,8 +5,8 @@
  */
 import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import PlanView from './PlanView';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import PlanView, { TableFace } from './PlanView';
 import EditorCanvas, { type TrayDrag } from './EditorCanvas';
 import { buildPlan, draftOf, moveTo, type Draft, type RawTable, type Selection } from './model';
 import { PLAN_ORDER, PLAN_WORD, ageOf, initialsOf, planKind, tableLabel, type PlanTileInfo } from './state';
@@ -74,6 +74,28 @@ describe('the read view', () => {
     expect(onOpen).toHaveBeenCalledWith('a');
     expect(within(plan).getByRole('button', { name: /Table 2\. Free/ }).getAttribute('data-state')).toBe('free');
     expect(within(plan).getByRole('button', { name: /Table 3\. Calling/ }).getAttribute('data-state')).toBe('calling');
+  });
+
+  it('puts under the state what fits a table, and leaves out what does not, never cutting it', () => {
+    const one = (shape: 'round' | 'square') => buildPlan([{ id: 's1', name: 'Terrace', color: null, sort_order: 1 }], [placed('z', 3, 1, 1, { plan_shape: shape })], [])[0].tables[0];
+    const owes: PlanTileInfo = { kind: 'owes', age: '81.50 KM', initials: 'MP' };
+    // A round table 66 px across has room for the amount, not for the amount and the waiter.
+    const round = render(<TableFace table={one('round')} cell={22} info={owes} />);
+    expect(round.container.textContent).toContain('81.50 KM');
+    expect(round.container.textContent).not.toContain('MP');
+    expect(round.container.textContent).not.toContain('…');
+    round.unmount();
+    // The same size as a square has room for a short age and the initials.
+    const square = render(<TableFace table={one('square')} cell={22} info={{ kind: 'seated', age: '40m', initials: 'MP' }} />);
+    expect(square.container.textContent).toContain('40m · MP');
+    square.unmount();
+    // A round table two squares across says its state in a shorter word rather than a cut one.
+    const small = buildPlan([{ id: 's1', name: 'Terrace', color: null, sort_order: 1 }], [placed('z', 3, 1, 1, { plan_shape: 'round', plan_w: 2, plan_h: 2 })], [])[0].tables[0];
+    const tiny = render(<TableFace table={small} cell={22} info={{ kind: 'ordered' }} />);
+    expect(tiny.container.textContent).toMatch(/Order$/);
+    tiny.unmount();
+    const roomy = render(<TableFace table={one('round')} cell={30} info={{ kind: 'ordered' }} />);
+    expect(roomy.container.textContent).toMatch(/Ordered$/);
   });
 
   it('draws the shapes of the room, and puts a table with no place in a row below the others', () => {
@@ -187,6 +209,21 @@ describe('the editor canvas', () => {
     expect(changed).toHaveBeenCalledTimes(1);
     const moved = changed.mock.calls[0][0].tables.find((x: { id: string }) => x.id === 'a');
     expect(moved).toMatchObject({ x: 4, y: 3 });
+  });
+
+  it('a finger that lifts before the screen has redrawn drops the table where its last move put it', () => {
+    const changed = vi.fn();
+    render(<Harness onChange={changed} onRefused={() => undefined} />);
+    const t = tableBtn(1);
+    // Down, two moves and up with no frame drawn between them, as a quick swipe on a slow phone gives.
+    act(() => {
+      t.dispatchEvent(new FakePointerEvent('pointerdown', { pointerId: 1, clientX: 100, clientY: 100, button: 0, bubbles: true }));
+      t.dispatchEvent(new FakePointerEvent('pointermove', { pointerId: 1, clientX: 100 + CELL, clientY: 100 + CELL / 2, bubbles: true }));
+      t.dispatchEvent(new FakePointerEvent('pointermove', { pointerId: 1, clientX: 100 + 2 * CELL, clientY: 100 + CELL, bubbles: true }));
+      t.dispatchEvent(new FakePointerEvent('pointerup', { pointerId: 1, bubbles: true }));
+    });
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(changed.mock.calls[0][0].tables.find((x: { id: string }) => x.id === 'a')).toMatchObject({ x: 3, y: 2 });
   });
 
   it('a drop onto another table, or a wall, leaves the table where it was and says why', () => {

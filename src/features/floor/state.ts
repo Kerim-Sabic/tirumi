@@ -22,6 +22,11 @@ export const PLAN_SHORT: Record<PlanKind, string> = {
   calling: 'Calling', bill: 'Bill', ready: 'Food up', late: 'Late', ordered: 'Ordered', owes: 'Owes', seated: 'Seated', free: 'Free',
 };
 
+/** On the smallest tables, where even the short word does not fit. */
+export const PLAN_TINY: Record<PlanKind, string> = {
+  calling: 'Call', bill: 'Bill', ready: 'Food', late: 'Late', ordered: 'Order', owes: 'Owes', seated: 'Seat', free: 'Free',
+};
+
 /** The kinds that need someone now. */
 export const PLAN_LOUD: readonly PlanKind[] = ['calling', 'bill', 'ready', 'late'];
 

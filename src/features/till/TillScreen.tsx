@@ -32,7 +32,7 @@ export default function TillScreen({ venueName }: { venueName: string }) {
     queryKey: TILL_KEYS.check(selected ?? ''), queryFn: () => checkView(selected!), enabled: !!selected, refetchInterval: 10_000,
   });
   const refresh = useCallback(() => { void qc.invalidateQueries({ queryKey: ['till'] }); }, [qc]);
-  const list = checks.data ?? [];
+  const list = useMemo(() => checks.data ?? [], [checks.data]);
 
   // The open tables as a list, or as the room (src/features/floor): the same tap opens the same check.
   const floor = useFloorPlan();

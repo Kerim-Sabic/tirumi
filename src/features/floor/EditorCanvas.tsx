@@ -67,6 +67,9 @@ export default function EditorCanvas({
   const [drag, setDrag] = React.useState<Drag | null>(null);
   const dragRef = React.useRef<Drag | null>(null);
   dragRef.current = drag;
+  // The drag is kept in the ref at once as well as in state: a finger that lifts a frame after its last move must
+  // drop the table where that move put it, not where the last drawn frame had it.
+  const follow = (next: Drag | null) => { dragRef.current = next; setDrag(next); };
 
   // The cell under a point on the screen, for dropping a table from the tray.
   React.useImperativeHandle(canvasRef as React.Ref<unknown>, () => ({
@@ -88,7 +91,7 @@ export default function EditorCanvas({
     if (!r) return;
     onSelect(sel);
     try { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); } catch { /* not an active pointer: the drag still follows the element's own events */ }
-    setDrag({ sel, px: e.clientX, py: e.clientY, ox: r.x, oy: r.y, moved: false, x: r.x, y: r.y, ok: true });
+    follow({ sel, px: e.clientX, py: e.clientY, ox: r.x, oy: r.y, moved: false, x: r.x, y: r.y, ok: true });
   };
   const move = (e: React.PointerEvent) => {
     const d = dragRef.current;
@@ -103,11 +106,11 @@ export default function EditorCanvas({
     const y = clamp(d.oy + Math.round(dy / cell), 0, Math.max(draft.rows - r.h, 0));
     let ok = true;
     if (d.sel.type === 'table') ok = blockedBy({ ...(r as PlanTable), x, y }, placedOf(draft), draft.items) === null;
-    setDrag({ ...d, moved: true, x, y, ok });
+    follow({ ...d, moved: true, x, y, ok });
   };
   const up = () => {
     const d = dragRef.current;
-    setDrag(null);
+    follow(null);
     if (!d || !d.moved) return;
     if (d.x === d.ox && d.y === d.oy) return;
     const result = moveTo(draft, d.sel, d.x, d.y);
@@ -184,7 +187,7 @@ export default function EditorCanvas({
                 onPointerDown={(e) => down(e, sel)}
                 onPointerMove={move}
                 onPointerUp={up}
-                onPointerCancel={() => setDrag(null)}
+                onPointerCancel={() => follow(null)}
                 onClick={() => onSelect(sel)}
                 onKeyDown={(e) => keydown(e, sel)}
               />
@@ -220,7 +223,7 @@ export default function EditorCanvas({
               onPointerDown={(e) => down(e, sel)}
               onPointerMove={move}
               onPointerUp={up}
-              onPointerCancel={() => setDrag(null)}
+              onPointerCancel={() => follow(null)}
               onClick={() => onSelect(sel)}
               onKeyDown={(e) => keydown(e, sel)}
             >

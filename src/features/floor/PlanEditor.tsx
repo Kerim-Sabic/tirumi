@@ -281,7 +281,9 @@ function SectionEditor({ section, history, setHistory, onSaved }: {
         <span className="mx-1 hidden h-6 w-px bg-border sm:block" aria-hidden />
         {ADD.map((a) => (
           <Button key={a.kind} type="button" variant="outline" className={cn(TAP, 'gap-1.5 px-3 sm:px-4')} data-testid={`plan-add-${a.kind}`} aria-label={`Add a ${KIND_LABEL[a.kind].toLowerCase()}`} onClick={() => { const r = addItem(draft, a.kind); apply(r); if (r.id) setSelection({ type: 'item', id: r.id }); }}>
-            {a.icon} <span className="hidden sm:inline">{KIND_LABEL[a.kind]}</span>
+            {a.icon}
+            <span className="sm:hidden">{a.kind === 'bar' ? 'Bar' : KIND_LABEL[a.kind]}</span>
+            <span className="hidden sm:inline">{KIND_LABEL[a.kind]}</span>
           </Button>
         ))}
         <span className="ms-auto flex items-center gap-2">

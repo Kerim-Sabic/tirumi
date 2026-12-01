@@ -11,7 +11,7 @@ import { Grid3x3 } from 'lucide-react';
 import { toneGlow } from '@/components/staff/status-tone';
 import { cn } from '@/lib/utils';
 import type { ItemKind, PlanItem, PlanSection, PlanTable } from './model';
-import { PLAN_LEGEND, PLAN_LOOK, PLAN_SHORT, PLAN_WORD, isLoud, tableLabel, type PlanKind, type PlanTileInfo } from './state';
+import { PLAN_LEGEND, PLAN_LOOK, PLAN_SHORT, PLAN_TINY, PLAN_WORD, isLoud, tableLabel, type PlanKind, type PlanTileInfo } from './state';
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(Math.max(n, lo), hi);
 
@@ -43,17 +43,22 @@ const ITEM_LOOK: Record<ItemKind, string> = {
 };
 
 /** A wall, a bar counter, a door or a pillar. */
-export const ItemShape = ({ item, cell, className, style, children }: { item: PlanItem; cell: number; className?: string; style?: React.CSSProperties; children?: React.ReactNode }) => (
-  <div
-    aria-hidden={children ? undefined : true}
-    data-plan-item={item.kind}
-    className={cn('absolute flex items-center justify-center overflow-hidden text-[11px] font-sans font-semibold uppercase tracking-wide', ITEM_LOOK[item.kind], className)}
-    style={{ left: item.x * cell, top: item.y * cell, width: item.w * cell, height: item.h * cell, ...style }}
-  >
-    {item.kind === 'wall' ? null : <span className="truncate px-1">{item.label ?? (item.kind === 'door' ? 'Door' : '')}</span>}
-    {children}
-  </div>
-);
+export const ItemShape = ({ item, cell, className, style, children }: { item: PlanItem; cell: number; className?: string; style?: React.CSSProperties; children?: React.ReactNode }) => {
+  const label = item.kind === 'wall' ? '' : item.label ?? (item.kind === 'door' ? 'Door' : '');
+  // A tall, narrow shape (a gate one square wide) reads its name downwards rather than cut to a letter.
+  const downwards = label !== '' && item.h > item.w && item.w * cell < label.length * 7.5 + 8;
+  return (
+    <div
+      aria-hidden={children ? undefined : true}
+      data-plan-item={item.kind}
+      className={cn('absolute flex items-center justify-center overflow-hidden text-[11px] font-sans font-semibold uppercase tracking-wide', ITEM_LOOK[item.kind], className)}
+      style={{ left: item.x * cell, top: item.y * cell, width: item.w * cell, height: item.h * cell, ...style }}
+    >
+      {item.kind === 'wall' ? null : <span className={cn('truncate', downwards ? 'py-1' : 'px-1')} style={downwards ? { writingMode: 'vertical-rl' } : undefined}>{label}</span>}
+      {children}
+    </div>
+  );
+};
 
 /** What is drawn on a table. Smaller tables show less: the number always, the state in words down to a 3-cell table at 20 px. */
 export function TableFace({ table, cell, info, dim }: { table: PlanTable; cell: number; info: PlanTileInfo | null; dim?: boolean }) {
@@ -63,8 +68,20 @@ export function TableFace({ table, cell, info, dim }: { table: PlanTable; cell: 
   const wordPx = clamp(s * 0.17, 9, 12);
   const metaPx = clamp(s * 0.15, 9, 11);
   const kind: PlanKind = info?.kind ?? 'free';
-  const word = info?.word ?? (s >= 52 ? PLAN_WORD[kind] : PLAN_SHORT[kind]);
-  const meta = [info?.age, info?.initials].filter(Boolean).join(' · ');
+  // Words are fitted to the room a table has, never cut: a round table has less than its width, a long one has what the
+  // number leaves. The state is said in the longest of its three forms that fits; the line under it (how long or how
+  // much, and who) is whichever of its parts fit, or left out.
+  const across = wide ? table.w * cell - numPx * 1.4 - 12 : table.w * cell - 8;
+  const wordRoom = table.shape === 'round' ? s * 0.82 : across;
+  const room = table.shape === 'round' ? s * 0.74 : across;
+  // The longest form of the word that fits at a size of 9 px or more, set no larger than the room allows (capitals at their widest).
+  const sizeFor = (w: string) => Math.min(wordPx, wordRoom / (w.length * 0.74));
+  const word = [info?.word ?? PLAN_WORD[kind], PLAN_SHORT[kind], PLAN_TINY[kind]].find((w) => sizeFor(w) >= 9) ?? PLAN_TINY[kind];
+  const wordSize = Math.max(sizeFor(word), 7);
+  const fits = (text: string) => text.length * metaPx * 0.6 <= room;
+  const meta = [[info?.age, info?.initials], [info?.age], [info?.initials]]
+    .map((parts) => parts.filter(Boolean).join(' · '))
+    .find((text) => text !== '' && fits(text)) ?? '';
   const showWord = !dim && !!info && s >= 40;
   const showMeta = !dim && !!meta && s >= 56;
   return (
@@ -72,7 +89,7 @@ export function TableFace({ table, cell, info, dim }: { table: PlanTable; cell: 
       <span className={cn('font-serif font-bold tabular-nums', dim && 'opacity-50')} style={{ fontSize: numPx }}>{table.number}</span>
       {(showWord || showMeta) && (
         <span className={cn('flex min-w-0 flex-col items-center gap-0.5 overflow-hidden', wide ? 'items-start' : 'w-full')}>
-          {showWord && <span className="max-w-full truncate text-center font-sans font-bold uppercase tracking-[0.03em]" style={{ fontSize: wordPx }}>{word}</span>}
+          {showWord && <span className="max-w-full truncate text-center font-sans font-bold uppercase tracking-[0.03em]" style={{ fontSize: wordSize }}>{word}</span>}
           {showMeta && <span className="max-w-full truncate text-center font-sans font-semibold tabular-nums opacity-90" style={{ fontSize: metaPx }}>{meta}</span>}
         </span>
       )}
