@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import WaitingMark from '@/features/offline/WaitingMark';
 import { motion, useReducedMotion, type Variants } from 'framer-motion';
 import {
   Ban, Check, ChefHat, CupSoda, FileJson, FileText, MoreHorizontal, Printer, RotateCcw, TriangleAlert, Utensils,
@@ -283,6 +284,8 @@ interface Props {
   slot?: number;
   /** Changes when the board points at this ticket ("Show"): it glows again. */
   spotlight?: number;
+  /** What this tablet did to the ticket during an internet drop, not confirmed yet ("Ready · waiting"). */
+  waiting?: string | null;
   onBumpItem: (itemId: string, status: OrderItemStatus) => Promise<void>;
   onBumpMany: (itemIds: string[], status: OrderItemStatus) => Promise<void>;
   onAdvanceOrder: (orderId: string, status: OrderStatus) => Promise<void>;
@@ -298,7 +301,7 @@ interface Props {
  * it fades or flies, instead of after.
  */
 const KitchenOrderCard = React.forwardRef<HTMLDivElement, Props>(({
-  order, station, undoSeconds, showStatus, failedPrint, printStates = [], isNew = false, selected = false, slot, spotlight,
+  order, station, undoSeconds, showStatus, failedPrint, printStates = [], isNew = false, selected = false, slot, spotlight, waiting = null,
   onBumpItem, onBumpMany, onAdvanceOrder, onRevertOrder, onCancel, onPrint, onExport,
 }, ref) => {
   const now = useNow();
@@ -440,6 +443,7 @@ const KitchenOrderCard = React.forwardRef<HTMLDivElement, Props>(({
             {isNew && (
               <span className={`text-[11px] font-sans font-bold uppercase tracking-[0.08em] px-2 py-0.5 rounded-full ${TONE.new.solid}`}>New</span>
             )}
+            {waiting && <WaitingMark label={waiting} />}
             {showStatus && statusTone && (
               <span className={`inline-flex items-center gap-1.5 text-xs font-sans font-semibold px-2 py-0.5 rounded-full ${TONE[statusTone].chip}`}>
                 <span className={`w-1.5 h-1.5 rounded-full ${TONE[statusTone].dot}`} aria-hidden />

@@ -10,8 +10,10 @@
  *    Only a dropped connection is retried automatically, and every retry sends
  *    the same key. Changes to one dish reach the server one after another, so
  *    the sheet's guess and the server's state never get out of step.
+ *  - Through an internet drop (docs/offline.md) a change is handed to the device's offline queue
+ *    with the same key and shown as "Waiting" until the server has it; it survives a reload.
  */
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { newIdempotencyKey, type IdempotencyKey } from '@/contracts/idempotency';
@@ -21,6 +23,8 @@ import type { SoldOutUntil } from './model';
 import {
   errorText, isRetryableError, makeClock, settleDish, type Clock, type DishChange, type DishContext, type DishInput, type ServerStock,
 } from './sold-out-model';
+import { offlineRuntime, queueAction } from '@/features/offline/runtime';
+import type { Intent } from '@/features/offline/model';
 
 /** What the sheet needs for every dish, and what the menu says about the restaurant right now. */
 export interface SoldOutBoard {
@@ -138,6 +142,21 @@ export interface TrackedChange {
   status: 'pending' | 'failed';
   error: string | null;
   attempt: number;
+  /** Waiting in the device's offline queue for the connection (same key). */
+  queued?: boolean;
+}
+
+const QUEUE_KINDS: readonly Intent['kind'][] = ['menu.availability', 'menu.stock'];
+
+/** A change kept in the offline queue, as the sheet tracks it (after a reload, from the queue alone). */
+function trackedFromIntent(i: Intent): TrackedChange {
+  const a = i.args as { menuItemId: string; until?: SoldOutUntil; delta?: number };
+  const failed = i.status === 'conflict' || i.status === 'failed';
+  return {
+    id: i.id as IdempotencyKey, menuItemId: a.menuItemId,
+    change: i.kind === 'menu.stock' ? { type: 'stock', delta: a.delta ?? 0 } : { type: 'until', until: a.until ?? 'on' },
+    status: failed ? 'failed' : 'pending', error: failed ? (i.conflict?.message ?? i.lastError ?? 'Not saved') : null, attempt: 0, queued: true,
+  };
 }
 
 export interface SoldOutActions {
@@ -172,6 +191,8 @@ export function useSoldOutActions(): SoldOutActions {
   const queues = useRef(new Map<string, Promise<void>>());
 
   const actions = useMemo(() => {
+    const dishName = (menuItemId: string) =>
+      queryClient.getQueryData<SoldOutBoard>(SOLD_OUT_BOARD_KEY)?.dishes.find((d) => d.id === menuItemId)?.name ?? 'a dish';
     const commit = (next: TrackedChange[]) => {
       items.current = next;
       setTracked(next);
@@ -180,7 +201,23 @@ export function useSoldOutActions(): SoldOutActions {
       commit(items.current.map((t) => (t.id === id ? { ...t, ...change } : t)));
     };
 
+    /** Hand the change to the device's offline queue with its key: it waits out the drop and a reload. */
+    async function keep(item: TrackedChange): Promise<void> {
+      try {
+        await queueAction({
+          id: item.id, kind: item.change.type === 'stock' ? 'menu.stock' : 'menu.availability',
+          args: item.change.type === 'stock' ? { menuItemId: item.menuItemId, delta: item.change.delta } : { menuItemId: item.menuItemId, until: item.change.until },
+          label: `${item.change.type === 'stock' ? `Count ${item.change.delta > 0 ? '+' : ''}${item.change.delta}` : item.change.until === 'on' ? 'Back on' : 'Sold out'} · ${dishName(item.menuItemId)}`,
+          scope: { menuItemId: item.menuItemId },
+        });
+        patch(item.id, { queued: true, status: 'pending', error: null });
+      } catch (error) {
+        patch(item.id, { status: 'failed', error: errorText(error) });
+      }
+    }
+
     async function perform(item: TrackedChange): Promise<void> {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return keep(item);
       try {
         const server: { until: string | null } | ServerStock = item.change.type === 'stock'
           ? await adjustStock(item.menuItemId, item.change.delta, item.id)
@@ -196,6 +233,7 @@ export function useSoldOutActions(): SoldOutActions {
           await wait(RETRY_DELAYS_MS[item.attempt]);
           return perform({ ...item, attempt: item.attempt + 1 });
         }
+        if (isRetryableError(error)) return keep(item);
         patch(item.id, { status: 'failed', error: errorText(error) });
       }
     }
@@ -219,14 +257,48 @@ export function useSoldOutActions(): SoldOutActions {
       retry: (id: string) => {
         const item = items.current.find((t) => t.id === id);
         if (!item) return;
+        if (item.queued) { void offlineRuntime().queue.retry(id); return; }
         // The same key: if the first attempt did reach the server, this replays its answer.
         const again: TrackedChange = { ...item, status: 'pending', error: null, attempt: 0 };
         commit(items.current.map((t) => (t.id === id ? again : t)));
         enqueue(again);
       },
-      dismiss: (id: string) => commit(items.current.filter((t) => t.id !== id)),
+      dismiss: (id: string) => {
+        const item = items.current.find((t) => t.id === id);
+        if (item?.queued) void offlineRuntime().queue.dismiss(id);
+        commit(items.current.filter((t) => t.id !== id));
+      },
+      /** Follow the offline queue: a kept change that was sent leaves; a refused one shows why; after a reload they come back. */
+      syncQueue: (intents: Intent[]) => {
+        const kept = intents.filter((i) => QUEUE_KINDS.includes(i.kind));
+        const byId = new Map(kept.map((i) => [i.id, i]));
+        let changed = false;
+        const next: TrackedChange[] = [];
+        for (const t of items.current) {
+          if (!t.queued) { next.push(t); continue; }
+          const i = byId.get(t.id);
+          if (!i || i.status === 'done') { changed = true; continue; }
+          const now = trackedFromIntent(i);
+          if (now.status !== t.status || now.error !== t.error) changed = true;
+          next.push({ ...t, status: now.status, error: now.error });
+        }
+        for (const i of kept) {
+          if (i.status !== 'done' && !next.some((t) => t.id === i.id)) { next.push(trackedFromIntent(i)); changed = true; }
+        }
+        if (!changed) return false;
+        commit(next);
+        return true;
+      },
     };
   }, [queryClient]);
+
+  // The offline queue sends kept changes by itself: follow it, and show the board the server has.
+  useEffect(() => {
+    const queue = offlineRuntime().queue;
+    const follow = () => { if (actions.syncQueue(queue.getState().items)) void queryClient.invalidateQueries({ queryKey: SOLD_OUT_BOARD_KEY }); };
+    follow();
+    return queue.subscribe(follow);
+  }, [actions, queryClient]);
 
   return { tracked, ...actions };
 }

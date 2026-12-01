@@ -98,6 +98,9 @@ export function startAppUpdates(): void {
   // and is gone: open the new version instead, once.
   window.addEventListener('vite:preloadError', (event) => {
     if (leaving) { event.preventDefault(); return; }
+    // No network: the part is missing because of the drop, not because a new version replaced it,
+    // and a reload now would only show the browser's "no internet" page (docs/offline.md).
+    if (navigator.onLine === false) return;
     if (reloadedForMissingPart()) return;
     event.preventDefault();
     window.location.reload();

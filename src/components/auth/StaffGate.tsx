@@ -22,9 +22,26 @@ const StaffGate = ({ children, allowed = DEFAULT_ALLOWED_ROLES, redirectTo = '/a
     let cancelled = false;
     let retry: number | undefined;
 
+    /**
+     * During an internet drop (docs/offline.md): this device let the same account in, with one
+     * of these roles, less than 12 hours ago. The screen works from its kept copy and its queue.
+     */
+    // Loaded with the first staff screen, never with a guest's menu.
+    const offlineKit = () => import('@/features/offline/runtime');
+    const offlinePass = async (userId: string | null) => {
+      const pass = await (await offlineKit()).staffPass();
+      return !!pass && (userId === null || pass.userId === userId) && pass.roles.some((r) => allowed.includes(r as AppRole));
+    };
+
     const checkAccess = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
       if (!session) {
+        // Signed in before the drop, the sign-in could not be refreshed without the internet.
+        const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+        if ((offline || (sessionError && (await offlineKit()).isRetryable(sessionError))) && await offlinePass(null)) {
+          if (!cancelled) setIsAllowed(true);
+          return;
+        }
         if (!cancelled) setIsAllowed(false);
         navigate(redirectTo, { replace: true });
         return;
@@ -46,6 +63,10 @@ const StaffGate = ({ children, allowed = DEFAULT_ALLOWED_ROLES, redirectTo = '/a
        * so, and ask again.
        */
       if (!hasAllowedRole && roleChecks.some(({ error }) => !!error)) {
+        if (await offlinePass(session.user.id)) {
+          if (!cancelled) { setUnreachable(false); setIsAllowed(true); }
+          return;
+        }
         if (!cancelled) {
           setUnreachable(true);
           retry = window.setTimeout(() => { void checkAccess(); }, 5000);
@@ -59,6 +80,8 @@ const StaffGate = ({ children, allowed = DEFAULT_ALLOWED_ROLES, redirectTo = '/a
         return;
       }
 
+      const roles = allowed.filter((_, i) => roleChecks[i].data === true);
+      void offlineKit().then((kit) => kit.rememberStaffPass(session.user.id, roles)).catch(() => undefined);
       if (!cancelled) setIsAllowed(true);
     };
 

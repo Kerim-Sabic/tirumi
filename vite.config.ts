@@ -142,7 +142,9 @@ export default defineConfig(({ mode }) => (demoPackCheck(mode), {
         importScripts: ["sw-rescue.js", "sw-push.js"],
         navigateFallback: "index.html",
         // A pack's download pages are files of their own (/waiter-app/, /kitchen-app/, /manager-app/, /apps/): left to the network, not answered with the app.
-        navigateFallbackDenylist: [/^\/admin/, /^\/kitchen/, /^\/waiter/, /^\/manager-app/, /^\/apps(\/|$)/],
+        // The staff screens (/waiter…, /kitchen, /till) are answered with the app: a reload during an internet drop opens them from
+        // the cache, with this device's kept copy and queue (docs/offline.md). The admin has its own first page (manager-shell.html).
+        navigateFallbackDenylist: [/^\/admin/, /^\/(waiter|kitchen|manager)-app(\/|$)/, /^\/apps(\/|$)/],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.startsWith("/menu/") && url.pathname.endsWith(".webp"),
