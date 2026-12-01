@@ -18,6 +18,8 @@ import { ARRIVE_FROM, ARRIVED, staffEnter, staffExit, staffMove } from '@/compon
 import { ArrivalGlow } from '@/components/staff/StaffMotion';
 import { PickupKitchenLabel } from '@/features/pickup/kitchen';
 import type { KitchenPickup } from '@/features/pickup/kitchen-pickups';
+import { DeliveryKitchenLabel } from '@/features/delivery/kitchen';
+import type { KitchenDelivery } from '@/features/delivery/model';
 import type { Database } from '@/integrations/supabase/types';
 
 export type OrderStatus = Database['public']['Enums']['order_status'];
@@ -78,6 +80,8 @@ export interface KitchenOrder {
   waiter_name?: string | null;
   /** A take-away order: the guest's name and pickup time (src/features/pickup/kitchen.tsx). */
   pickup?: KitchenPickup | null;
+  /** A delivery order (Wolt, Glovo, Korpa, phone): its channel, code, name and time (src/features/delivery/kitchen.tsx). */
+  delivery?: KitchenDelivery | null;
   items: KitchenItem[];
 }
 
@@ -432,7 +436,7 @@ const KitchenOrderCard = React.forwardRef<HTMLDivElement, Props>(({
             )}
             {/* Read from across a kitchen, not from arm's length: the table
                 number is the one thing a runner must get right first time. */}
-            {order.pickup ? <PickupKitchenLabel pickup={order.pickup} /> : <span className="font-serif text-2xl md:text-[32px] md:leading-9 font-bold tracking-tight text-foreground">Table {order.table_number}</span>}
+            {order.delivery ? <DeliveryKitchenLabel delivery={order.delivery} /> : order.pickup ? <PickupKitchenLabel pickup={order.pickup} /> : <span className="font-serif text-2xl md:text-[32px] md:leading-9 font-bold tracking-tight text-foreground">Table {order.table_number}</span>}
             {isNew && (
               <span className={`text-[11px] font-sans font-bold uppercase tracking-[0.08em] px-2 py-0.5 rounded-full ${TONE.new.solid}`}>New</span>
             )}

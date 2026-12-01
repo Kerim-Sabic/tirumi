@@ -4,6 +4,7 @@ import { useFloorPlan } from '@/features/floor/api';
 import PlanView from '@/features/floor/PlanView';
 import { ageOf, planKind, type PlanTileInfo } from '@/features/floor/state';
 import { LATE_AFTER_MS } from '@/components/monitor/floor-state';
+import DeliveryWaiterLink from '@/features/delivery/DeliveryWaiterLink';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
@@ -792,6 +793,7 @@ const WaiterDashboard = () => {
           </div>
           <div className="flex items-center gap-1 shrink-0">
             <PickupWaiterLink />
+            <DeliveryWaiterLink />
             {/* The Android waiter app is this screen and nothing else (src/lib/waiter-app.ts). */}
             {!inWaiterApp() && (
               <Button variant="ghost" asChild className="tap-sm min-h-[44px] min-w-[44px] px-2">

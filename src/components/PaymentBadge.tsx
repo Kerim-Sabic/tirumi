@@ -47,6 +47,16 @@ const PaymentBadge = ({ method, status, className }: PaymentBadgeProps) => {
     if (method === 'pos_terminal') {
       return badge('bg-primary/10 text-primary', <Smartphone className="w-3 h-3" aria-hidden />, 'Paid · terminal');
     }
+    // Methods the till records that are neither cash nor a card: said as what they were, never as "online".
+    if (method === 'bank_transfer') {
+      return badge('bg-primary/10 text-primary', <Banknote className="w-3 h-3" aria-hidden />, 'Paid · transfer');
+    }
+    if (method === 'voucher') {
+      return badge('bg-primary/10 text-primary', <Banknote className="w-3 h-3" aria-hidden />, 'Paid · voucher');
+    }
+    if (method === 'on_account') {
+      return badge('bg-primary/10 text-primary', <Banknote className="w-3 h-3" aria-hidden />, 'Paid · on account');
+    }
     return badge('bg-primary/10 text-primary', <CreditCard className="w-3 h-3" aria-hidden />, 'Paid online');
   }
 

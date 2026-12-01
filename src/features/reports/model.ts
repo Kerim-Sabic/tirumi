@@ -33,7 +33,7 @@ export interface Sales { from: string; to: string; currency: string; items: Sale
 export type ExceptionKind = 'refund' | 'line_void' | 'order_cancel' | 'payment_void' | 'discount';
 export interface ExceptionRow {
   at: string; day: string; kind: ExceptionKind; amount_minor: number; quantity: number | null; reason: string | null;
-  by: string | null; approved_by: string | null; channel: 'table' | 'pickup' | null; table_number: number | null; order_code: string | null;
+  by: string | null; approved_by: string | null; channel: 'table' | 'pickup' | 'delivery' | null; table_number: number | null; order_code: string | null;
   item: string | null; method: string | null; adjustment: string | null; value: number | null; voided: boolean;
 }
 export interface Exceptions {
@@ -64,9 +64,23 @@ export interface TablesReport {
 
 export interface Channels {
   from: string; to: string; currency: string;
-  channels: { channel: 'table' | 'pickup'; orders: number; net_minor: number; items: number; avg_order_minor: number; share_pct: number }[];
-  by_day: { day: string; table_minor: number; pickup_minor: number; table_orders: number; pickup_orders: number }[];
+  channels: { channel: 'table' | 'pickup' | 'delivery'; orders: number; net_minor: number; items: number; avg_order_minor: number; share_pct: number }[];
+  by_day: { day: string; table_minor: number; pickup_minor: number; table_orders: number; pickup_orders: number; delivery_minor?: number; delivery_orders?: number }[];
   pickup: { asap: number; ahead: number; placed_for_later_day: number; cancelled: number; cancelled_minor: number };
+}
+
+/**
+ * Delivery orders by channel (reports_delivery): what the platforms owe the restaurant for the products, not money
+ * collected. No platform payment or payout is recorded in this version, and this is not a fiscal document.
+ */
+export interface DeliveryChannelRow {
+  channel: 'wolt' | 'glovo' | 'korpa' | 'zapp' | 'phone' | 'other';
+  orders: number; items_minor: number; merchant_discount_minor: number; owed_minor: number;
+  cancelled: number; cancelled_minor: number; needs_attention: number;
+}
+export interface DeliveryReport {
+  from: string; to: string; currency: string; channels: DeliveryChannelRow[];
+  owed_minor: number; settled_tracked: boolean; notice: string;
 }
 
 export interface AccountantDaily {
@@ -74,7 +88,7 @@ export interface AccountantDaily {
   payments: Record<string, number>; refunds_minor: number; tips_minor: number; cash_tips_minor: number; voids_minor: number; voids_count: number;
 }
 export interface AccountantPayment {
-  at: string; day: string; kind: 'sale' | 'refund'; method: string; amount_minor: number; tip_minor: number; channel: 'table' | 'pickup';
+  at: string; day: string; kind: 'sale' | 'refund'; method: string; amount_minor: number; tip_minor: number; channel: 'table' | 'pickup' | 'delivery';
   table_number: number | null; orders: string | null; by: string | null; fiscal_receipt_number: string | null; reason: string | null;
 }
 export interface AccountantPack {
@@ -242,8 +256,9 @@ export const ADJUSTMENT_LABEL: Record<string, string> = {
   discount_percent: 'Percent off', discount_amount: 'Amount off', comp: 'On the house', loyalty_reward: 'Loyalty reward', code: 'Code',
 };
 
-/** "Table 7", "Pickup #047" or an empty dash. */
+/** "Table 7", "Pickup #047", "Delivery #047" or an empty dash. */
 export function placeLabel(r: Pick<ExceptionRow, 'channel' | 'table_number' | 'order_code'>): string {
+  if (r.channel === 'delivery') return r.order_code ? `Delivery #${r.order_code.split(',')[0].trim()}` : 'Delivery';
   if (r.channel === 'pickup') return r.order_code ? `Pickup #${r.order_code.split(',')[0].trim()}` : 'Pickup';
   return r.table_number !== null && r.table_number !== undefined ? `Table ${r.table_number}` : '–';
 }
