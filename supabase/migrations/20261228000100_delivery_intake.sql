@@ -526,7 +526,7 @@ CREATE FUNCTION public.external_order_view(_id uuid) RETURNS jsonb
   SELECT jsonb_build_object(
     'id', e.id, 'channel', e.channel, 'external_order_id', e.external_order_id, 'display_code', e.display_code,
     'state', e.state, 'attention_reason', e.attention_reason, 'attention_detail', e.attention_detail,
-    'attention_since', e.attention_since, 'order_type', e.order_type,
+    'attention_since', e.attention_since, 'acknowledged_at', e.acknowledged_at, 'order_type', e.order_type,
     'pickup_eta', e.pickup_eta, 'fire_at', e.fire_at,
     'order_id', e.order_id, 'check_id', e.check_id,
     'order_code', o.order_code, 'order_status', o.status,

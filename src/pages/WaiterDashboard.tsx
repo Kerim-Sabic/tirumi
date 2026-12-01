@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PickupWaiterLink from '@/features/pickup/PickupWaiterLink';
+import DeliveryWaiterLink from '@/features/delivery/DeliveryWaiterLink';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { supabase } from '@/integrations/supabase/client';
@@ -760,6 +761,7 @@ const WaiterDashboard = () => {
           </div>
           <div className="flex items-center gap-1 shrink-0">
             <PickupWaiterLink />
+            <DeliveryWaiterLink />
             {/* The Android waiter app is this screen and nothing else (src/lib/waiter-app.ts). */}
             {!inWaiterApp() && (
               <Button variant="ghost" asChild className="tap-sm min-h-[44px] min-w-[44px] px-2">

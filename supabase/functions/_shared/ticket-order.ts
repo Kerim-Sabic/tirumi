@@ -21,6 +21,7 @@ export const TICKET_ORDER_SELECT =
   'id, order_code, created_at, released_to_kitchen_at, guest_name, notes, payment_method, payment_status, total, tip_amount, '
   + 'table_sessions(assigned_waiter_id, tables(table_number, is_takeaway, sections(name))), '
   + 'pickup_orders(guest_name, pickup_at, asap), '
+  + 'external_orders(channel, display_code, guest_name, pickup_eta), '
   + 'order_items(*, menu_items(name, allergens))';
 
 /** A table number of 0 or below is the take-away table's. */
@@ -50,7 +51,15 @@ export function ticketOrderFromRow(data: unknown, waiterName: string | null): Ti
   });
 
   const row = firstRow(order.pickup_orders);
-  const isPickup = typeof row.pickup_at === 'string' || table.is_takeaway === true || isTakeawayTable(table.table_number);
+  // A delivery order (Wolt, Glovo, Korpa, phone): its channel, code, name and time, never PICKUP or "TABLE 0".
+  const ext = firstRow(order.external_orders);
+  const delivery: TicketOrder['delivery'] = typeof ext.channel !== 'string' ? null : {
+    channel: ext.channel,
+    code: typeof ext.display_code === 'string' && ext.display_code.trim() ? ext.display_code.trim() : null,
+    name: typeof ext.guest_name === 'string' && ext.guest_name.trim() ? ext.guest_name.trim() : null,
+    time: typeof ext.pickup_eta === 'string' ? ticketClock(ext.pickup_eta) : '',
+  };
+  const isPickup = !delivery && (typeof row.pickup_at === 'string' || table.is_takeaway === true || isTakeawayTable(table.table_number));
   const pickup: TicketOrder['pickup'] = !isPickup ? null : {
     name: typeof row.guest_name === 'string' && row.guest_name.trim() ? row.guest_name.trim() : null,
     time: typeof row.pickup_at === 'string' ? ticketClock(row.pickup_at) : '',
@@ -72,6 +81,7 @@ export function ticketOrderFromRow(data: unknown, waiterName: string | null): Ti
     total: order.total == null ? null : Number(order.total),
     tip_amount: order.tip_amount == null ? null : Number(order.tip_amount),
     pickup,
+    delivery,
     items,
   };
 }
