@@ -146,7 +146,7 @@ interface FreshOrder { id: string; table: number; code: string | null; at: numbe
 
 /** The last bump, so one tap (or Backspace on a bump bar) can take it back. */
 type LastBump =
-  | { kind: 'start' | 'ready'; orderId: string; table: number; itemIds: string[]; at: number; queuedId?: string }
+  | { kind: 'start' | 'ready'; orderId: string; table: number; itemIds: string[]; at: number; queuedId?: string; was?: OrderStatus }
   | { kind: 'served'; orderId: string; table: number; at: number; queuedId?: string };
 
 /** How long a new order stays flagged if nobody starts it. */
@@ -1108,13 +1108,15 @@ const KitchenDisplay = () => {
    * and a cook who sees no change taps again. The refetch that follows puts
    * the database's answer back either way, so a refused bump does not stick.
    */
-  const patchItems = useCallback((ids: string[], status: OrderItemStatus) => {
+  const patchItems = useCallback((ids: string[], status: OrderItemStatus, column?: OrderStatus | 'derive') => {
     const wanted = new Set(ids);
     setOrders((prev) => prev.map((o) => {
       if (!o.items.some((i) => wanted.has(i.id))) return o;
       const items = o.items.map((i) => (wanted.has(i.id) ? { ...i, status } : i));
-      // The ticket moves column with its lines, as the database will move it (never back here).
-      return { ...o, items, status: orderStatusFrom(o.status, items) as OrderStatus };
+      // Online, the refetch moves the ticket's column. A bump kept on this tablet through an internet
+      // drop moves it here, forward only as the database will ('derive'); its undo puts it back.
+      const next = column === 'derive' ? orderStatusFrom(o.status, items) as OrderStatus : column ?? o.status;
+      return { ...o, items, status: next };
     }));
   }, []);
 
@@ -1142,6 +1144,7 @@ const KitchenDisplay = () => {
     let queued: string | null = null;
     try {
       queued = await bumpOrQueue([itemId], status, () => bumpOrderItem(itemId, status));
+      if (queued) patchItems([itemId], status, 'derive');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not update that line');
     }
@@ -1152,7 +1155,7 @@ const KitchenDisplay = () => {
     // Remember it, so Undo (or Backspace on a bump bar) can take it back.
     if (status === 'preparing' || status === 'ready') {
       const owner = ordersRef.current.find((o) => o.items.some((i) => itemIds.includes(i.id)));
-      if (owner) setLastBump({ kind: status === 'preparing' ? 'start' : 'ready', orderId: owner.id, table: owner.table_number, itemIds, at: Date.now() });
+      if (owner) setLastBump({ kind: status === 'preparing' ? 'start' : 'ready', orderId: owner.id, table: owner.table_number, itemIds, at: Date.now(), was: owner.status as OrderStatus });
     }
     patchItems(itemIds, status);
     let queued: string | null = null;
@@ -1161,8 +1164,11 @@ const KitchenDisplay = () => {
         const result = await bumpOrderItems(itemIds, status);
         if (result.failed > 0) toast.warning(`${result.updated} updated, ${result.failed} could not be`);
       });
-      // Undo of a bump still waiting on this tablet takes it out of the queue.
-      if (queued) setLastBump((b) => (b && b.kind !== 'served' && b.itemIds === itemIds ? { ...b, queuedId: queued! } : b));
+      if (queued) {
+        patchItems(itemIds, status, 'derive');
+        // Undo of a bump still waiting on this tablet takes it out of the queue.
+        setLastBump((b) => (b && b.kind !== 'served' && b.itemIds === itemIds ? { ...b, queuedId: queued! } : b));
+      }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not update those lines');
     }
@@ -1228,7 +1234,7 @@ const KitchenDisplay = () => {
     setLastBump(null);
     // Still waiting on this tablet: taken out of the queue, nothing reaches the server.
     if (b.queuedId && await offlineRuntime().queue.dismiss(b.queuedId)) {
-      if (b.kind !== 'served') patchItems(b.itemIds, b.kind === 'start' ? 'pending' : 'preparing');
+      if (b.kind !== 'served') patchItems(b.itemIds, b.kind === 'start' ? 'pending' : 'preparing', b.was);
       toast.success(`Table ${b.table}: undone`);
       return;
     }
