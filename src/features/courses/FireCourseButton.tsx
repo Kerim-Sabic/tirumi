@@ -11,7 +11,7 @@ import { Flame, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { newIdempotencyKey } from '@/contracts/idempotency';
-import { COURSE_KEYS, fetchCheckCourses, fireCourse } from './api';
+import { COURSE_KEYS, fetchCheckCourses, fireCourse, useStaffCourses } from './api';
 import { errorText, fireLabel } from './model';
 
 export default function FireCourseButton({ checkId, source = 'waiter', className = '' }: {
@@ -20,9 +20,11 @@ export default function FireCourseButton({ checkId, source = 'waiter', className
   className?: string;
 }) {
   const qc = useQueryClient();
+  // One cached read of the switch for every table card; a table's own view only while courses are on.
+  const courses = useStaffCourses();
   const view = useQuery({
     queryKey: COURSE_KEYS.check(checkId), queryFn: () => fetchCheckCourses(checkId),
-    enabled: !!checkId, refetchInterval: 10_000, staleTime: 5_000, retry: 1,
+    enabled: !!checkId && !!courses.data?.enabled, refetchInterval: 15_000, staleTime: 5_000, retry: 1,
   });
   const [busy, setBusy] = useState(false);
   const pending = useRef<{ key: string; course: number } | null>(null);
@@ -55,11 +57,11 @@ export default function FireCourseButton({ checkId, source = 'waiter', className
       disabled={busy}
       data-fire-course={next.course}
       aria-label={`${fireLabel(next.name)} for this table${waiting ? `: ${waiting} waiting` : ''}`}
-      className={`min-h-[44px] w-full rounded-xl bg-[hsl(24_90%_45%)] text-base font-semibold text-white hover:bg-[hsl(24_90%_40%)] ${className}`}
+      className={`min-h-[44px] w-full rounded-xl text-base font-semibold ${className}`}
     >
       {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden /> : <Flame className="mr-1.5 h-4 w-4" aria-hidden />}
       {fireLabel(next.name)}
-      {waiting > 0 && <span className="ml-1.5 rounded-full bg-white/20 px-1.5 text-sm tabular-nums">{waiting}</span>}
+      {waiting > 0 && <span className="ml-1.5 rounded-full bg-primary-foreground/20 px-1.5 text-sm tabular-nums">{waiting}</span>}
     </Button>
   );
 }

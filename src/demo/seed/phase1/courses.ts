@@ -1,16 +1,18 @@
 /**
- * Demo seed for courses, hold and fire (i7/courses): Casa Demo serves in courses, and table 10 shows it.
+ * Demo seed for courses, hold and fire (i7/courses): Casa Demo serves in courses, and table 6 shows it.
  *
  *   - Feature 'courses' on, the default list (Drinks sent at once, Starters, Mains, Desserts), nothing fired by
  *     itself (a waiter taps "Fire mains"). The categories take their courses: Starters & Salads → Starters,
  *     Mains → Mains, Desserts → Desserts, coffee and cold drinks → Drinks; Brunch takes the default (Mains).
  *     Set once, when the switch is first written, so an admin's later change is theirs.
- *   - Table 10: two mushroom soups (cooking), a truffle risotto and a Casa burger (Mains, held: "Wait" on the
- *     kitchen screen, "Fire mains" on the waiter's phone and the till) and two lemonades (sent at once).
+ *   - Table 11 (seated by the live floor, or opened here): a coursed round from the waiter, two mushroom soups
+ *     and two lemonades (started), a truffle risotto and a Casa burger (Mains, held: "Wait" on the kitchen
+ *     screen, "Fire mains" on the waiter's phone and the till, and on the guest's tab).
  *
- * Seeded last (after the other workstreams), so no other demo table changes: their lines were placed with the
- * switch off and have no course. Called on the first seed and on every keepAlive: while table 10 has an open
- * check, it does nothing.
+ * Every other demo table is taken by the live floor or a test, so the coursed round goes on a table the live
+ * floor already seats. Seeded last (after the other workstreams): every other line was placed with the switch off
+ * and has no course. Called on the first seed and on every keepAlive: once the table's check has a course sent or
+ * fired, it does nothing, so a demo where someone fired the mains is left as it is.
  */
 import { DemoBackend } from '../../backend/router';
 import type { Identity, SqlDb } from '../../backend/types';
@@ -18,7 +20,7 @@ import { ACCOUNTS, RESTAURANT } from '../../brand';
 import { CATEGORIES, ITEM } from '../menu';
 
 /** The table with a held course. */
-export const DEMO_COURSES_TABLE = 10;
+export const DEMO_COURSES_TABLE = 11;
 
 const VENUE = RESTAURANT.dbId;
 const WAITER: Identity = { role: 'authenticated', sub: ACCOUNTS.waiter.id, email: ACCOUNTS.waiter.email };
@@ -45,11 +47,16 @@ export async function seedCourses(db: SqlDb, now: Date): Promise<void> {
     }
   }
 
-  const table = await db.query<{ id: string; open: boolean }>(
-    `SELECT t.id, EXISTS (SELECT 1 FROM public.table_sessions s WHERE s.table_id = t.id AND s.is_active) AS open
-       FROM public.tables t WHERE t.venue_id = $1::text::uuid AND t.table_number = $2::int`,
+  const table = await db.query<{ id: string; check_id: string | null; coursed: boolean }>(
+    `SELECT t.id, s.id AS check_id,
+            EXISTS (SELECT 1 FROM public.course_fires f WHERE f.check_id = s.id) AS coursed
+       FROM public.tables t
+       LEFT JOIN public.table_sessions s ON s.table_id = t.id AND s.is_active
+      WHERE t.venue_id = $1::text::uuid AND t.table_number = $2::int
+      ORDER BY s.opened_at DESC NULLS LAST LIMIT 1`,
     [VENUE, DEMO_COURSES_TABLE]);
-  if (!table.rows[0] || table.rows[0].open) return;
+  const row = table.rows[0];
+  if (!row || row.coursed) return;
 
   const backend = new DemoBackend(db);
   const stamp = now.getTime();
@@ -60,11 +67,11 @@ export async function seedCourses(db: SqlDb, now: Date): Promise<void> {
   };
 
   try {
-    const check = await must<{ check_id: string }>('staff_open_check', {
-      _table_id: table.rows[0].id, _covers: 2, _idempotency_key: `demo-courses-open-${stamp}`,
-    }, WAITER);
+    const checkId = row.check_id ?? (await must<{ check_id: string }>('staff_open_check', {
+      _table_id: row.id, _covers: 2, _idempotency_key: `demo-courses-open-${stamp}`,
+    }, WAITER)).check_id;
     const order = await must<{ order_id: string }>('staff_place_order', {
-      _check_id: check.check_id, _idempotency_key: `demo-courses-round-${stamp}`, _guest_label: null,
+      _check_id: checkId, _idempotency_key: `demo-courses-round-${stamp}`, _guest_label: null,
       _items: [
         { menu_item_id: ITEM.mushroomSoup, quantity: 2 },
         { menu_item_id: ITEM.truffleRisotto, quantity: 1 },

@@ -160,9 +160,15 @@ CREATE POLICY "Staff read course settings" ON public.course_settings FOR SELECT 
   USING (venue_id = (SELECT public.current_venue()) AND (SELECT public.can_staff(public.current_venue())));
 CREATE POLICY "Staff read course fires" ON public.course_fires FOR SELECT TO authenticated
   USING (venue_id = (SELECT public.current_venue()) AND (SELECT public.can_staff(public.current_venue())));
-REVOKE ALL ON TABLE public.venue_courses, public.course_settings, public.course_fires FROM PUBLIC, anon, authenticated;
-GRANT SELECT ON TABLE public.venue_courses, public.course_settings, public.course_fires TO authenticated;
-GRANT ALL ON TABLE public.venue_courses, public.course_settings, public.course_fires TO service_role;
+REVOKE ALL ON TABLE public.venue_courses FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.course_settings FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.course_fires FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.venue_courses TO authenticated;
+GRANT SELECT ON TABLE public.course_settings TO authenticated;
+GRANT SELECT ON TABLE public.course_fires TO authenticated;
+GRANT ALL ON TABLE public.venue_courses TO service_role;
+GRANT ALL ON TABLE public.course_settings TO service_role;
+GRANT ALL ON TABLE public.course_fires TO service_role;
 
 -- ============================================================ reading the list
 

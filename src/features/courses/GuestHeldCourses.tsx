@@ -13,7 +13,8 @@ export default function GuestHeldCourses({ sessionId, sessionToken, lang }: Slot
     queryKey: COURSE_KEYS.guest(sessionId),
     queryFn: () => fetchGuestCourses(sessionId, sessionToken),
     enabled: !!sessionId && !!sessionToken,
-    refetchInterval: 15_000,
+    // Off at this restaurant: asked once, never again.
+    refetchInterval: (q) => (q.state.data?.enabled ? 15_000 : false),
     staleTime: 5_000,
     retry: 1,
   });

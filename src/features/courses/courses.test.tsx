@@ -144,7 +144,9 @@ describe('the waiter\'s pad', () => {
 
 describe('Fire mains', () => {
   const view = { check_id: 'c1', enabled: true, next: { course: 3, name: 'Mains' }, courses: [{ course: 3, name: 'Mains', held: 2, sent: 0, fire_at_once: false, fired_at: null, how: null }] };
+  const on = { enabled: true, auto_fire: 'off', auto_fire_minutes: 15, default_course: 3, courses: [], items: {} };
   it('fires the next course with one key per tap, the same key again after a failure', async () => {
+    answer(on);
     answer(view);
     wrap(<FireCourseButton checkId="c1" source="till" />);
     const button = await screen.findByRole('button', { name: /Fire mains for this table: 2 waiting/ });
@@ -161,11 +163,19 @@ describe('Fire mains', () => {
     expect(calls[1][1]._idempotency_key).toBe(first._idempotency_key);
   });
 
-  it('shows nothing when courses are off or nothing waits', async () => {
+  it('shows nothing when nothing waits, and asks nothing more when courses are off', async () => {
+    answer(on);
     answer({ ...view, next: null });
     const { container } = wrap(<FireCourseButton checkId="c1" />);
-    await waitFor(() => expect(rpc).toHaveBeenCalled());
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith('staff_check_courses', { _check_id: 'c1' }));
     expect(container.textContent).toBe('');
+    cleanup();
+    rpc.mockReset();
+    answer({ ...on, enabled: false });
+    wrap(<FireCourseButton checkId="c2" />);
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith('staff_courses', {}));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(rpc.mock.calls.map((c) => c[0])).toEqual(['staff_courses']);
   });
 });
 

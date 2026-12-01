@@ -1,7 +1,7 @@
 /**
  * @vitest-environment node
  *
- * The demo seed of courses: Casa Demo serves in courses, and table 10 has its soups cooking and its mains held.
+ * The demo seed of courses: Casa Demo serves in courses, and table 11 has its soups cooking and its mains held.
  * Built on the demo's own schema and restaurant, without the weeks of history.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -36,7 +36,7 @@ beforeAll(async () => {
 afterAll(async () => { await db?.close(); });
 
 describe('Casa Demo: courses', () => {
-  it('has courses on, and table 10 with its soups cooking and its mains held', async () => {
+  it('has courses on, and table 11 with its soups cooking and its mains held', async () => {
     const got = await lines();
     expect(got.map((l) => [l.name, l.course, l.held, l.status])).toEqual([
       ['Mint Lemonade', 1, false, 'preparing'],
