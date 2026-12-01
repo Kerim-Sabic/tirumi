@@ -22,9 +22,10 @@ import FireCourseButton from './FireCourseButton';
 import GuestHeldCourses from './GuestHeldCourses';
 import { HeldCourseLines } from './kitchen';
 import { draftProblem, fireLabel, moveDraft, removeDraft, type CourseDraft } from './model';
-import { sendRound, setLineCourse, withCourses } from './pad-model';
+import { sendRound, setLineCourse, withCourses, type CoursedLine } from './pad-model';
 import { COURSE_STRINGS, bsAfter, heldSentence } from './strings';
 
+const KITCHEN = { paperWidth: 80, header: '', footer: '', showPrices: false, station: 'kitchen' as const };
 const answer = (data: unknown) => rpc.mockResolvedValueOnce({ data, error: null });
 const refuse = (message: string) => rpc.mockResolvedValueOnce({ data: null, error: { message } });
 
@@ -109,7 +110,7 @@ describe('the ticket', () => {
   it('prints only the lines the claimed ticket carries, headed with the course; no block, as before', () => {
     const block = readCourseBlock({ course: { lines: ['l2'], names: ['Mains'], held: [{ name: 'Desserts', lines: 1 }] } });
     const paper = applyTicketCourse(order, block);
-    const text = buildKitchenTicketText(paper, { station: 'kitchen' });
+    const text = buildKitchenTicketText(paper, KITCHEN);
     expect(text).toContain('MAINS');
     expect(text).toContain('2 x Steak');
     expect(text).not.toContain('Soup');
@@ -118,12 +119,12 @@ describe('the ticket', () => {
     expect(readCourseBlock(null)).toBeNull();
     // Without the block the paper is the same as before courses existed.
     const before = ticketToText(buildTicket({ ...order, items: order.items.map(({ id: _id, ...rest }) => rest) }, { station: 'kitchen' }));
-    expect(buildKitchenTicketText(order, { station: 'kitchen' })).toBe(before);
+    expect(buildKitchenTicketText(order, KITCHEN)).toBe(before);
   });
 });
 
 describe('the waiter\'s pad', () => {
-  const lines = [{ id: 'a', menu_item_id: 'soup', name: 'Soup' }, { id: 'b', menu_item_id: 'steak', name: 'Steak' }];
+  const lines: CoursedLine[] = [{ id: 'a', menu_item_id: 'soup', name: 'Soup' }, { id: 'b', menu_item_id: 'steak', name: 'Steak' }];
   it('keeps the waiter\'s course on a line and sends through the wrapper only when one is set', async () => {
     const changed = setLineCourse(lines, 'b', 2);
     expect(changed[1].course).toBe(2);

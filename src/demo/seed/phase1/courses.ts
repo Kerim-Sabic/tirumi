@@ -86,3 +86,17 @@ export async function seedCourses(db: SqlDb, now: Date): Promise<void> {
     console.warn('[demo] could not seed the coursed table', error);
   }
 }
+
+/**
+ * Fire every held course of a table, as its waiter would have while the meal went on: the live floor seats tables
+ * that are already cooking, served or paid, and their later courses went to the kitchen long ago. A table that has
+ * just ordered keeps its holds. Nothing when courses are off or the migration is missing.
+ */
+export async function fireHeldCourses(backend: DemoBackend, checkId: string): Promise<void> {
+  for (let i = 0; i < 6; i += 1) {
+    const { data, error } = await backend.rpc<{ fired: boolean }>('staff_fire_course', {
+      _check_id: checkId, _idempotency_key: `demo-fire-${checkId}-${i}-${Date.now()}`, _course: null, _source: 'waiter',
+    }, WAITER, HEADERS);
+    if (error || !data?.fired) return;
+  }
+}
