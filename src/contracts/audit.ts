@@ -32,7 +32,7 @@ export type StaffPermission = (typeof DEFAULT_STAFF_PERMISSIONS)[number] | (type
 export const FEATURES = [
   'modifiers', 'waiter_ordering', 'shared_cart', 'crm', 'crm.whatsapp', 'crm.viber', 'crm.email',
   'loyalty', 'discount_codes', 'dayparts', 'stock_86', 'till', 'card_tips', 'connector.pos_api',
-  'fiscal.hr', 'fiscal.rs_esir', 'fiscal.ba_srp_ofs', 'fiscal.ba_fbih_tring', 'pickup', 'courses',
+  'fiscal.hr', 'fiscal.rs_esir', 'fiscal.ba_srp_ofs', 'fiscal.ba_fbih_tring', 'pickup', 'delivery', 'courses',
 ] as const;
 export type Feature = (typeof FEATURES)[number];
 export const isLockedFeature = (f: Feature): boolean => f === 'card_tips' || f.startsWith('fiscal.');

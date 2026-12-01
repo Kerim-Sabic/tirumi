@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import WaitingMark from '@/features/offline/WaitingMark';
 import { motion, useReducedMotion, type Variants } from 'framer-motion';
 import {
   Ban, Check, ChefHat, CupSoda, FileJson, FileText, MoreHorizontal, Printer, RotateCcw, TriangleAlert, Utensils,
@@ -19,6 +20,8 @@ import { ArrivalGlow } from '@/components/staff/StaffMotion';
 import { PickupKitchenLabel } from '@/features/pickup/kitchen';
 import { HeldCourseLines } from '@/features/courses/kitchen';
 import type { KitchenPickup } from '@/features/pickup/kitchen-pickups';
+import { DeliveryKitchenLabel } from '@/features/delivery/kitchen';
+import type { KitchenDelivery } from '@/features/delivery/model';
 import type { Database } from '@/integrations/supabase/types';
 
 export type OrderStatus = Database['public']['Enums']['order_status'];
@@ -83,6 +86,8 @@ export interface KitchenOrder {
   waiter_name?: string | null;
   /** A take-away order: the guest's name and pickup time (src/features/pickup/kitchen.tsx). */
   pickup?: KitchenPickup | null;
+  /** A delivery order (Wolt, Glovo, Korpa, phone): its channel, code, name and time (src/features/delivery/kitchen.tsx). */
+  delivery?: KitchenDelivery | null;
   items: KitchenItem[];
 }
 
@@ -284,6 +289,8 @@ interface Props {
   slot?: number;
   /** Changes when the board points at this ticket ("Show"): it glows again. */
   spotlight?: number;
+  /** What this tablet did to the ticket during an internet drop, not confirmed yet ("Ready · waiting"). */
+  waiting?: string | null;
   onBumpItem: (itemId: string, status: OrderItemStatus) => Promise<void>;
   onBumpMany: (itemIds: string[], status: OrderItemStatus) => Promise<void>;
   onAdvanceOrder: (orderId: string, status: OrderStatus) => Promise<void>;
@@ -299,7 +306,7 @@ interface Props {
  * it fades or flies, instead of after.
  */
 const KitchenOrderCard = React.forwardRef<HTMLDivElement, Props>(({
-  order, station, undoSeconds, showStatus, failedPrint, printStates = [], isNew = false, selected = false, slot, spotlight,
+  order, station, undoSeconds, showStatus, failedPrint, printStates = [], isNew = false, selected = false, slot, spotlight, waiting = null,
   onBumpItem, onBumpMany, onAdvanceOrder, onRevertOrder, onCancel, onPrint, onExport,
 }, ref) => {
   const now = useNow();
@@ -440,10 +447,11 @@ const KitchenOrderCard = React.forwardRef<HTMLDivElement, Props>(({
             )}
             {/* Read from across a kitchen, not from arm's length: the table
                 number is the one thing a runner must get right first time. */}
-            {order.pickup ? <PickupKitchenLabel pickup={order.pickup} /> : <span className="font-serif text-2xl md:text-[32px] md:leading-9 font-bold tracking-tight text-foreground">Table {order.table_number}</span>}
+            {order.delivery ? <DeliveryKitchenLabel delivery={order.delivery} /> : order.pickup ? <PickupKitchenLabel pickup={order.pickup} /> : <span className="font-serif text-2xl md:text-[32px] md:leading-9 font-bold tracking-tight text-foreground">Table {order.table_number}</span>}
             {isNew && (
               <span className={`text-[11px] font-sans font-bold uppercase tracking-[0.08em] px-2 py-0.5 rounded-full ${TONE.new.solid}`}>New</span>
             )}
+            {waiting && <WaitingMark label={waiting} />}
             {showStatus && statusTone && (
               <span className={`inline-flex items-center gap-1.5 text-xs font-sans font-semibold px-2 py-0.5 rounded-full ${TONE[statusTone].chip}`}>
                 <span className={`w-1.5 h-1.5 rounded-full ${TONE[statusTone].dot}`} aria-hidden />

@@ -14,8 +14,9 @@ import type { PaymentMethod } from '@/contracts/payment';
 import { cn } from '@/lib/utils';
 import { recordPayment, reason, type TillCheck, type TillSettings } from './api';
 import { km, parseAmount, METHOD_LABEL } from './format';
-import { allocationsFor, change, guests, nextEqualShare, quickTenders, remainingQty, selectGuest, type Selection } from './split';
+import { allocationsFor, change, guests, nextEqualShare, quickTenders, remainingQty, selectGuest, type Selection, type TillLine } from './split';
 import { tillLines } from './lines';
+import { OFFLINE_PAYMENT, projectedDue, runOrQueue, useWaitingFor, waitingLineUse } from '@/features/offline';
 
 export type PayMode = 'all' | 'items' | 'guests' | 'equal' | 'amount';
 const MODES: { id: PayMode; label: string }[] = [
@@ -48,11 +49,19 @@ const Stepper = ({ value, max, onChange, label }: { value: number; max: number; 
   </div>
 );
 
-export default function PaySheet({ check, settings, onPaid, initialMode = 'all' }: {
+export default function PaySheet({ check, settings, onPaid, initialMode = 'all', lines: seenLines }: {
   check: TillCheck; settings: TillSettings; onPaid: (dueAfter: number) => void; initialMode?: PayMode;
+  /** The check's lines as this device sees them, its waiting voids and payments counted in (docs/offline.md). */
+  lines?: TillLine[];
 }) {
-  const lines = useMemo(() => tillLines(check), [check]);
-  const due = check.due_minor;
+  // On the waiter phone the sheet is given the check alone: it counts this phone's waiting payments itself.
+  const waiting = useWaitingFor(seenLines ? null : { checkId: check.check_id });
+  const use = useMemo(() => waitingLineUse(check.check_id, waiting), [check.check_id, waiting]);
+  const ownLines = useMemo(() => tillLines(check).map((l) => ({
+    ...l, voided_quantity: l.voided_quantity + (use.voided.get(l.id) ?? 0), paid_quantity: l.paid_quantity + (use.paid.get(l.id) ?? 0),
+  })), [check, use]);
+  const lines = seenLines ?? ownLines;
+  const due = seenLines ? check.due_minor : projectedDue(check.due_minor, check.check_id, waiting);
   const [mode, setMode] = useState<PayMode>(initialMode);
   const [selection, setSelection] = useState<Selection>({});
   const [guest, setGuest] = useState<string | null>(null);
@@ -64,6 +73,8 @@ export default function PaySheet({ check, settings, onPaid, initialMode = 'all' 
   const [tipText, setTipText] = useState('');
   const [fiscal, setFiscal] = useState('');
   const online = useOnline();
+  // Offline only cash can be kept for later: a card is real once the terminal approved it (docs/offline.md).
+  useEffect(() => { if (!online && method !== 'cash') setMethod('cash'); }, [online, method]);
   const [busy, setBusy] = useState(false);
   // One intent, one key: a retry after a timeout sends the same key and records nothing twice.
   const [key, setKey] = useState(newIdempotencyKey);
@@ -92,22 +103,36 @@ export default function PaySheet({ check, settings, onPaid, initialMode = 'all' 
   const total = amount + tip;
   const tendered = parseAmount(tenderedText);
   const changeBack = method === 'cash' && tendered !== null ? change(tendered, total) : null;
-  const ready = online && amount > 0 && !busy && (!fiscalNeeded || fiscal.trim().length > 0) && (changeBack === null || changeBack >= 0);
+  const ready = (online || method === 'cash') && amount > 0 && !busy && (!fiscalNeeded || fiscal.trim().length > 0) && (changeBack === null || changeBack >= 0);
+  /** Receipts come from an adapter once the payment reaches the server (F), or from the venue's own device (FBiH, Brčko). */
+  const adapterReceipt = settings.jurisdiction === 'hr' || settings.jurisdiction === 'rs' || settings.jurisdiction === 'ba-srp';
+  const deviceReceipt = settings.jurisdiction === 'ba-fbih' || settings.jurisdiction === 'ba-brcko';
 
   async function submit() {
     if (!ready) return;
     setBusy(true);
     try {
-      const r = await recordPayment({
-        checkId: check.check_id, method, amountMinor: total, tipMinor: tip,
-        allocations: mode === 'items' || mode === 'guests' ? pick.allocations : null,
-        fiscalReceiptNumber: fiscalNeeded ? fiscal.trim() : null, key,
-      });
-      toast.success(`${km(total)} ${METHOD_LABEL[method].toLowerCase()} recorded${changeBack ? ` · change ${km(changeBack)}` : ''}`);
+      const allocations = mode === 'items' || mode === 'guests' ? pick.allocations : null;
+      const fiscalReceiptNumber = fiscalNeeded ? fiscal.trim() : null;
+      const pay = () => recordPayment({ checkId: check.check_id, method, amountMinor: total, tipMinor: tip, allocations, fiscalReceiptNumber, key });
+      // Cash is kept on this device through an internet drop, with this key (docs/offline.md); the rest needs the connection.
+      const done = method === 'cash'
+        ? await runOrQueue(
+          {
+            id: key, kind: 'payment.record', label: `Table ${check.table_number} · ${km(total)} cash`,
+            args: { checkId: check.check_id, method: 'cash', amountMinor: total, tipMinor: tip, allocations, fiscalReceiptNumber },
+            scope: { checkId: check.check_id, tableNumber: check.table_number, itemIds: (allocations ?? []).map((a) => a.order_item_id) },
+          },
+          pay,
+        )
+        : { queued: false as const, result: await pay() };
+      const change = changeBack ? ` · change ${km(changeBack)}` : '';
+      if (done.queued) toast.info(`${km(total)} cash saved on this till${change}. It is recorded when the connection is back.`, { duration: 6000 });
+      else toast.success(`${km(total)} ${METHOD_LABEL[method].toLowerCase()} recorded${change}`);
       setKey(newIdempotencyKey());
       setSelection({}); setGuest(null); setAmountText(''); setTenderedText(''); setTipText(''); setFiscal('');
       if (mode === 'equal' && people > 1) setPeople((p) => p - 1);
-      onPaid(r.due_minor);
+      onPaid(done.queued ? Math.max(0, due - (total - tip)) : (done as { result: { due_minor: number } }).result.due_minor);
     } catch (e) {
       toast.error(reason(e));
     } finally {
@@ -179,14 +204,23 @@ export default function PaySheet({ check, settings, onPaid, initialMode = 'all' 
           <Button type="button" variant={method === 'cash' ? 'default' : 'outline'} className="h-16 flex-col gap-1 rounded-2xl text-sm sm:h-14 sm:flex-row sm:gap-2 sm:text-base" onClick={() => setMethod('cash')}>
             <Banknote className="h-5 w-5" /> Cash
           </Button>
-          <Button type="button" variant={isCard ? 'default' : 'outline'} className="h-16 flex-col gap-1 rounded-2xl text-sm sm:h-14 sm:flex-row sm:gap-2 sm:text-base" onClick={() => setMethod('pos_terminal')}>
+          <Button type="button" variant={isCard ? 'default' : 'outline'} disabled={!online} className="h-16 flex-col gap-1 rounded-2xl text-sm sm:h-14 sm:flex-row sm:gap-2 sm:text-base" onClick={() => setMethod('pos_terminal')}>
             <CreditCard className="h-5 w-5" /> Card
           </Button>
-          <Button type="button" variant={!['cash', 'pos_terminal'].includes(method) ? 'default' : 'outline'} className="h-16 min-w-0 flex-col gap-1 rounded-2xl text-sm sm:h-14 sm:flex-row sm:gap-2 sm:text-base" onClick={() => setMoreMethods((v) => !v)}>
+          <Button type="button" variant={!['cash', 'pos_terminal'].includes(method) ? 'default' : 'outline'} disabled={!online} className="h-16 min-w-0 flex-col gap-1 rounded-2xl text-sm sm:h-14 sm:flex-row sm:gap-2 sm:text-base" onClick={() => setMoreMethods((v) => !v)}>
             <Wallet className="h-5 w-5" /> {['cash', 'pos_terminal'].includes(method) ? 'Other' : METHOD_LABEL[method]}
           </Button>
         </div>
-        {moreMethods && (
+        {/* Beside the choice, so a till screen that cuts the sheet off still says what happens to the receipt. */}
+        {!online && (
+          <p className="mt-2 text-sm text-muted-foreground" data-pay-offline>
+            {OFFLINE_PAYMENT.cashOnly}{' '}
+            <span className="font-medium text-foreground" data-pay-fiscal-offline>
+              {adapterReceipt ? OFFLINE_PAYMENT.fiscalAfterSync : deviceReceipt ? OFFLINE_PAYMENT.fiscalDevice : OFFLINE_PAYMENT.saved}
+            </span>
+          </p>
+        )}
+        {moreMethods && online && (
           <div className="mt-2 flex flex-wrap gap-2">
             {(['bank_transfer', 'voucher', 'on_account'] as PaymentMethod[]).map((m) => (
               <Pill key={m} active={method === m} onClick={() => { setMethod(m); setMoreMethods(false); }}>{METHOD_LABEL[m]}</Pill>
@@ -227,7 +261,7 @@ export default function PaySheet({ check, settings, onPaid, initialMode = 'all' 
       </div>
 
       <Button type="button" className="h-14 w-full rounded-2xl text-base font-semibold" disabled={!ready} onClick={submit}>
-        {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : !online ? 'Offline: cannot record yet' : amount > 0 ? `Record ${km(total)} · ${METHOD_LABEL[method]}` : 'Choose what is paid'}
+        {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : amount <= 0 ? 'Choose what is paid' : !online ? OFFLINE_PAYMENT.button(km(total)) : `Record ${km(total)} · ${METHOD_LABEL[method]}`}
       </Button>
       {fiscalNeeded && (
         <p className="text-center text-xs text-muted-foreground">Ring the sale up on the fiscal device first: tirumi does not issue fiscal receipts.</p>

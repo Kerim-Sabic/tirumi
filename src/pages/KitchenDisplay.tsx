@@ -62,6 +62,13 @@ import {
 } from '@/lib/staff-api';
 import type { Database } from '@/integrations/supabase/types';
 import { useKitchenPickups } from '@/features/pickup/kitchen-pickups';
+import { useKitchenDeliveries } from '@/features/delivery/api';
+import { newIdempotencyKey } from '@/contracts/idempotency';
+import { OfflineBand, isRetryable, offlineRuntime, runOrQueue, useOfflineQueue, useOfflineReads, useOnSent } from '@/features/offline';
+import { orderStatusFrom, overlayBoard, servedWaiting, waitingByOrder } from '@/features/offline/kitchen';
+
+/** What this tablet keeps of the board for an internet drop (docs/offline.md). */
+const BOARD_SNAPSHOT = 'kitchen:board';
 import { applyTicketCourse, ticketCourseFor, useCourseNames, useCourseTimer } from '@/features/courses/kitchen-data';
 
 interface PrintConfig {
@@ -141,8 +148,8 @@ interface FreshOrder { id: string; table: number; code: string | null; at: numbe
 
 /** The last bump, so one tap (or Backspace on a bump bar) can take it back. */
 type LastBump =
-  | { kind: 'start' | 'ready'; orderId: string; table: number; itemIds: string[]; at: number }
-  | { kind: 'served'; orderId: string; table: number; at: number };
+  | { kind: 'start' | 'ready'; orderId: string; table: number; itemIds: string[]; at: number; queuedId?: string; was?: OrderStatus }
+  | { kind: 'served'; orderId: string; table: number; at: number; queuedId?: string };
 
 /** How long a new order stays flagged if nobody starts it. */
 const FRESH_MS = 3 * 60 * 1000;
@@ -315,6 +322,8 @@ const KitchenDisplay = () => {
   const [orders, setOrders] = useState<KitchenOrder[]>([]);
   // Take-away orders: PICKUP, the guest's name and time on the card and the ticket (src/features/pickup).
   const pickupOf = useKitchenPickups(orders);
+  // Delivery orders (Wolt, Glovo, Korpa, phone) sit on the same table: WOLT #4F2A and the name, never "Table 0" (src/features/delivery).
+  const deliveryOf = useKitchenDeliveries(orders);
   /** Latest board, for callbacks that must not be re-created on every refetch. */
   const ordersRef = useRef<KitchenOrder[]>([]);
   useEffect(() => { ordersRef.current = orders; }, [orders]);
@@ -387,6 +396,11 @@ const KitchenDisplay = () => {
   // not subscribed.
   const connection = useStaffRealtime();
   const [loadError, setLoadError] = useState(false);
+  const offlineQueue = useOfflineQueue();
+  // The sold-out board's answers are kept for an internet drop whether or not the band is showing.
+  useOfflineReads();
+  /** Tickets this tablet changed during an internet drop, not confirmed yet. */
+  const waitingTickets = useMemo(() => waitingByOrder(orders, offlineQueue.items), [orders, offlineQueue.items]);
   /**
    * Freshly released orders, fetched independently of the visible tab.
    *
@@ -526,7 +540,7 @@ const KitchenDisplay = () => {
     type: TicketType,
     reprintOf: string | null = null,
   ) => {
-    const order = { ...tableOrder, pickup: pickupOf(tableOrder.id) ?? null };
+    const order = { ...tableOrder, pickup: pickupOf(tableOrder.id) ?? null, delivery: deliveryOf(tableOrder.id) ?? null };
     const settings = {
       ...toPrintSettings(printConfig),
       // No settings row yet: head it with this restaurant's name, never another's.
@@ -577,7 +591,7 @@ const KitchenDisplay = () => {
         if (!outcome.ok) toast.error(`Table ${order.table_number}: ${outcome.reason}`);
       },
     });
-  }, [printConfig, venueName, pickupOf]);
+  }, [printConfig, venueName, pickupOf, deliveryOf]);
 
   /**
    * Auto-print what the database has queued for this device's stations.
@@ -600,12 +614,12 @@ const KitchenDisplay = () => {
     for (const job of printJobs) {
       if (printedRef.current.has(job.key)) continue;
       // A take-away ticket waits the moment it takes to read its name and time, so it never prints as "Table 0".
-      if (job.order.table_number <= 0 && pickupOf(job.order.id) === undefined) continue;
+      if (job.order.table_number <= 0 && (pickupOf(job.order.id) === undefined || deliveryOf(job.order.id) === undefined)) continue;
       if (!mine.has(job.type) || cloud.has(job.type)) continue;
       printedRef.current.add(job.key);
       printTicket(job.order, job.type, job.reprintOf);
     }
-  }, [printJobs, isPrinter, printConfig, btName, printTicket, ticketTypes, cloudPrinters, pickupOf]);
+  }, [printJobs, isPrinter, printConfig, btName, printTicket, ticketTypes, cloudPrinters, pickupOf, deliveryOf]);
 
   /** Network printer health, every half minute. A dead printer must show before the next ticket. */
   useEffect(() => {
@@ -920,12 +934,30 @@ const KitchenDisplay = () => {
     if (error) {
       console.error('Error fetching orders:', error);
       setLoadError(true);
+      if (isRetryable(error)) offlineRuntime().queue.markUnreachable();
+      // Opened (or reloaded) during an internet drop: the board as it was at the last sync.
+      if (!historyView && ordersRef.current.length === 0 && isRetryable(error)) {
+        await offlineRuntime().ready;
+        const kept = await offlineRuntime().reads.get<KitchenOrder[]>(BOARD_SNAPSHOT);
+        if (kept && isLatest() && ordersRef.current.length === 0) {
+          knownOrderIds.current = new Set(kept.data.map((o) => o.id));
+          setOrders(overlayBoard(kept.data, offlineRuntime().queue.getState().items));
+          setLoadedHistory(false);
+          setLastLoadedAt(kept.at);
+        }
+      }
       return;
     }
     setLoadError(false);
 
-    const mapped = await withPartAllergensLoaded(((ordersData || []) as KitchenOrderRow[]).map(mapOrderRow));
+    const fetched = await withPartAllergensLoaded(((ordersData || []) as KitchenOrderRow[]).map(mapOrderRow));
     if (!isLatest()) return;
+    // What this tablet tapped during an internet drop and has not sent yet stays on the board.
+    const mapped = overlayBoard(fetched, offlineRuntime().queue.getState().items);
+    if (!historyView) {
+      offlineRuntime().queue.markSynced();
+      void offlineRuntime().ready.then(() => offlineRuntime().reads.put(BOARD_SNAPSHOT, fetched));
+    }
 
     /*
      * The new-order chime, decided from data rather than from an INSERT event.
@@ -1051,6 +1083,8 @@ const KitchenDisplay = () => {
   useStaffRefresh(useCallback(() => {
     refetchOrders(); refetchCalls(); refetchBills();
   }, [refetchOrders, refetchCalls, refetchBills]));
+  // What this tablet kept through an internet drop has reached the server: show the board it made.
+  useOnSent(useCallback(() => { refetchOrders(); refetchCalls(); refetchBills(); }, [refetchOrders, refetchCalls, refetchBills]));
 
   /**
    * Call and bill alerts, fired straight off the event so they are never held
@@ -1094,45 +1128,96 @@ const KitchenDisplay = () => {
    * and a cook who sees no change taps again. The refetch that follows puts
    * the database's answer back either way, so a refused bump does not stick.
    */
-  const patchItems = useCallback((ids: string[], status: OrderItemStatus) => {
+  const patchItems = useCallback((ids: string[], status: OrderItemStatus, column?: OrderStatus | 'derive') => {
     const wanted = new Set(ids);
-    setOrders((prev) => prev.map((o) => (o.items.some((i) => wanted.has(i.id))
-      ? { ...o, items: o.items.map((i) => (wanted.has(i.id) ? { ...i, status } : i)) }
-      : o)));
+    setOrders((prev) => prev.map((o) => {
+      if (!o.items.some((i) => wanted.has(i.id))) return o;
+      const items = o.items.map((i) => (wanted.has(i.id) ? { ...i, status } : i));
+      // Online, the refetch moves the ticket's column. A bump kept on this tablet through an internet
+      // drop moves it here, forward only as the database will ('derive'); its undo puts it back.
+      const next = column === 'derive' ? orderStatusFrom(o.status, items) as OrderStatus : column ?? o.status;
+      return { ...o, items, status: next };
+    }));
   }, []);
+
+  /**
+   * A forward move kept through an internet drop with its key, sent once (docs/offline.md).
+   * Returns the queued intent's id, or null when it went straight to the server.
+   */
+  const bumpOrQueue = useCallback(async (itemIds: string[], status: OrderItemStatus, direct: () => Promise<unknown>): Promise<string | null> => {
+    if (status !== 'preparing' && status !== 'ready' && status !== 'served') { await direct(); return null; }
+    const owner = ordersRef.current.find((o) => o.items.some((i) => itemIds.includes(i.id)));
+    const word = status === 'preparing' ? 'start' : status === 'ready' ? 'ready' : 'served';
+    const done = await runOrQueue(
+      {
+        id: newIdempotencyKey(), kind: 'kds.bump', args: { itemIds, status },
+        label: `Table ${owner?.table_number ?? '?'} · ${word} ${itemIds.length === 1 ? '1 line' : `${itemIds.length} lines`}`,
+        scope: { itemIds, orderId: owner?.id ?? null, tableNumber: owner?.table_number ?? null },
+      },
+      direct,
+      // Kept on this tablet: the ticket changes column now, as the database will (forward only),
+      // in the same moment its "waiting" mark appears. Online, the refetch moves it.
+      { onQueue: () => patchItems(itemIds, status, 'derive') },
+    );
+    return done.queued ? done.intent.id : null;
+  }, [patchItems]);
 
   const bumpItem = useCallback(async (itemId: string, status: OrderItemStatus) => {
     patchItems([itemId], status);
+    let queued: string | null = null;
     try {
-      await bumpOrderItem(itemId, status);
+      queued = await bumpOrQueue([itemId], status, () => bumpOrderItem(itemId, status));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not update that line');
     }
-    await fetchOrders();
-  }, [fetchOrders, patchItems]);
+    if (!queued) await fetchOrders();
+  }, [fetchOrders, patchItems, bumpOrQueue]);
 
   const bumpMany = useCallback(async (itemIds: string[], status: OrderItemStatus) => {
     // Remember it, so Undo (or Backspace on a bump bar) can take it back.
     if (status === 'preparing' || status === 'ready') {
       const owner = ordersRef.current.find((o) => o.items.some((i) => itemIds.includes(i.id)));
-      if (owner) setLastBump({ kind: status === 'preparing' ? 'start' : 'ready', orderId: owner.id, table: owner.table_number, itemIds, at: Date.now() });
+      if (owner) setLastBump({ kind: status === 'preparing' ? 'start' : 'ready', orderId: owner.id, table: owner.table_number, itemIds, at: Date.now(), was: owner.status as OrderStatus });
     }
     patchItems(itemIds, status);
+    let queued: string | null = null;
     try {
-      const result = await bumpOrderItems(itemIds, status);
-      if (result.failed > 0) toast.warning(`${result.updated} updated, ${result.failed} could not be`);
+      queued = await bumpOrQueue(itemIds, status, async () => {
+        const result = await bumpOrderItems(itemIds, status);
+        if (result.failed > 0) toast.warning(`${result.updated} updated, ${result.failed} could not be`);
+      });
+      // Undo of a bump still waiting on this tablet takes it out of the queue.
+      if (queued) setLastBump((b) => (b && b.kind !== 'served' && b.itemIds === itemIds ? { ...b, queuedId: queued! } : b));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not update those lines');
     }
-    await fetchOrders();
-  }, [fetchOrders, patchItems]);
+    if (!queued) await fetchOrders();
+  }, [fetchOrders, patchItems, bumpOrQueue]);
 
   const advanceOrder = useCallback(async (orderId: string, status: OrderStatus) => {
     const order = ordersRef.current.find((o) => o.id === orderId);
     try {
-      // Goes through the state machine: an illegal move is rejected by the
-      // database rather than silently corrupting the board.
-      await rpcUpdateOrderStatus(orderId, status);
+      if (status === 'preparing' || status === 'ready' || status === 'served') {
+        // Already said on this tablet and waiting for the connection: a second press adds nothing.
+        if (status === 'served' && servedWaiting(orderId, offlineRuntime().queue.getState().items)) return;
+        const done = await runOrQueue(
+          {
+            id: newIdempotencyKey(), kind: 'order.status', args: { orderId, status },
+            label: `Table ${order?.table_number ?? '?'} · ${status === 'served' ? 'served' : status === 'ready' ? 'all ready' : 'started'}`,
+            scope: { orderId, tableNumber: order?.table_number ?? null },
+          },
+          () => rpcUpdateOrderStatus(orderId, status),
+        );
+        if (done.queued) {
+          toast.info(`Table ${order?.table_number ?? ''}: saved on this tablet, sent when the connection is back`.replace('  ', ' '));
+          if (status === 'served' && order) setLastBump({ kind: 'served', orderId, table: order.table_number, at: Date.now(), queuedId: done.intent.id });
+          return;
+        }
+      } else {
+        // Goes through the state machine: an illegal move is rejected by the
+        // database rather than silently corrupting the board.
+        await rpcUpdateOrderStatus(orderId, status);
+      }
       if (status === 'served' && order) {
         // The card leaves the board at once. An accidental "served" used to
         // mean digging through History before the undo window ran out.
@@ -1166,6 +1251,12 @@ const KitchenDisplay = () => {
     const b = lastBump;
     if (!b || Date.now() - b.at > undoSeconds * 1000) { toast.info('Nothing to undo'); return; }
     setLastBump(null);
+    // Still waiting on this tablet: taken out of the queue, nothing reaches the server.
+    if (b.queuedId && await offlineRuntime().queue.dismiss(b.queuedId)) {
+      if (b.kind !== 'served') patchItems(b.itemIds, b.kind === 'start' ? 'pending' : 'preparing', b.was);
+      toast.success(`Table ${b.table}: undone`);
+      return;
+    }
     if (b.kind === 'served') { await revertOrder(b.orderId, 'ready'); return; }
     const back: OrderItemStatus = b.kind === 'start' ? 'pending' : 'preparing';
     patchItems(b.itemIds, back);
@@ -1387,7 +1478,7 @@ const KitchenDisplay = () => {
   const renderCard = (order: KitchenOrder, showStatus: boolean) => (
     <KitchenOrderCard
       key={order.id}
-      order={order.table_number <= 0 ? { ...order, pickup: pickupOf(order.id) ?? null } : order}
+      order={order.table_number <= 0 ? { ...order, pickup: pickupOf(order.id) ?? null, delivery: deliveryOf(order.id) ?? null } : order}
       station={station}
       undoSeconds={undoSeconds}
       showStatus={showStatus}
@@ -1397,6 +1488,7 @@ const KitchenDisplay = () => {
       spotlight={!showStatus && spotlight?.id === order.id ? spotlight.at : undefined}
       selected={!showStatus && selectedId === order.id}
       slot={showStatus ? undefined : sequence.findIndex((o) => o.id === order.id) + 1 || undefined}
+      waiting={showStatus ? null : waitingTickets.get(order.id) ?? null}
       onBumpItem={bumpItem}
       onBumpMany={bumpMany}
       onAdvanceOrder={advanceOrder}
@@ -1698,7 +1790,11 @@ const KitchenDisplay = () => {
       {/* The connection, said in a sentence when it matters. Orders are safe
           on the server either way — what this promises is how old the board
           on the screen is. */}
-      {(loadError || !online) && (
+      {/* Offline, or taps waiting on this tablet (docs/offline.md): how many, and how old the board is. */}
+      {(!online || !offlineQueue.reachable || offlineQueue.items.length > 0) && (
+        <OfflineBand device="tablet" variant="solid" className="mx-4 sm:mx-6 mt-3" />
+      )}
+      {loadError && online && offlineQueue.reachable && offlineQueue.items.length === 0 && (
         <div role="alert" className="mx-4 sm:mx-6 mt-3 rounded-xl bg-destructive text-destructive-foreground px-4 py-3 flex items-center gap-3">
           <WifiOff className="w-5 h-5 shrink-0" />
           <p className="text-sm font-sans font-semibold">

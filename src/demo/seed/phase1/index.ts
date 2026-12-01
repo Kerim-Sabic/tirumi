@@ -11,10 +11,12 @@ import { seedCrm } from './crm';
 import { seedConnectors } from './connectors';
 import { seedInventory } from './inventory';
 import { seedPickup } from './pickup';
+import { seedFloor } from './floor';
+import { seedDelivery } from './delivery';
 import { seedCourses } from './courses';
 
 export async function seedPhase1(db: SqlDb, now: Date): Promise<void> {
-  for (const seed of [seedModifiers, seedMenuTime, seedTill, seedWaiter, seedCrm, seedConnectors, seedInventory, seedPickup, seedCourses]) {
+  for (const seed of [seedModifiers, seedMenuTime, seedTill, seedWaiter, seedCrm, seedConnectors, seedInventory, seedPickup, seedFloor, seedDelivery, seedCourses]) {
     await seed(db, now);
   }
 }

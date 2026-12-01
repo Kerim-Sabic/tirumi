@@ -21,6 +21,9 @@ import { formatClock } from '@/lib/timing';
 import type { ModifierSnapshot } from '@/contracts/order';
 import { placeStaffOrder, staffCartView, waiterCheck, WAITER_KEYS, type CartViewLine } from './api';
 import { money, sendErrorMessage, shownOptions } from './model';
+import { OfflineBand, WaitingMark, runOrQueue, useOfflineQueue, useWaitingFor } from '@/features/offline';
+import { useOnline } from '@/hooks/useOnline';
+import type { RoundDisplayLine } from './offline';
 
 const optionWords = (mods: ModifierSnapshot[] | null | undefined, notes?: string | null) =>
   [...shownOptions(mods).map((m) => `${m.quantity > 1 ? `${m.quantity} × ` : ''}${m.name}`), ...(notes ? [notes] : [])].join(' · ');
@@ -47,7 +50,23 @@ const TableCheckPage = () => {
     setSendKey({ rev, key });
     setSending(true);
     try {
-      const order = await placeStaffOrder(checkId, lines.map((l) => l.line), key);
+      const items = lines.map((l) => l.line);
+      const display: RoundDisplayLine[] = lines.map((l) => ({ name: l.name ?? 'Menu item', quantity: l.quantity, total_minor: l.line_total_minor ?? 0 }));
+      const count = lines.reduce((n, l) => n + l.quantity, 0);
+      const done = await runOrQueue(
+        {
+          id: key, kind: 'order.place', label: `Table ${tableNumber ?? '?'} · the guests' cart · ${count} ${count === 1 ? 'item' : 'items'}`,
+          args: { checkId, items, guestLabel: null, expectedTotalMinor: display.reduce((n, l) => n + l.total_minor, 0), lineTotalsMinor: display.map((l) => l.total_minor), display },
+          scope: { checkId, tableId: data?.table_id ?? null, tableNumber },
+        },
+        () => placeStaffOrder(checkId, items, key),
+      );
+      if (done.queued) {
+        toast.info('Saved on this phone: the kitchen gets their cart when the connection is back.');
+        setSendKey(null);
+        return;
+      }
+      const order = (done as { result: Awaited<ReturnType<typeof placeStaffOrder>> }).result;
       toast.success(`Table ${tableNumber ?? ''}: the guests' order ${order.order_code} sent · ${money(order.total_minor)}`.replace('  ', ' '));
       setSendKey(null);
       void qc.invalidateQueries({ queryKey: ['till'] });
@@ -61,6 +80,10 @@ const TableCheckPage = () => {
   };
 
   const data = check.data;
+  const online = useOnline();
+  const { reachable } = useOfflineQueue();
+  /** Rounds this phone keeps for the table until the connection is back (docs/offline.md). */
+  const waitingRounds = useWaitingFor({ checkId }).filter((i) => i.kind === 'order.place');
   const orders = [...(data?.orders ?? [])].filter((o) => o.status !== 'cancelled').reverse();
   const cartLines = cart.data?.lines ?? [];
   const sendable = cartLines.filter((l) => !l.problem);
@@ -85,7 +108,8 @@ const TableCheckPage = () => {
       </header>
 
       <main className="mx-auto max-w-3xl space-y-4 px-3 pt-3">
-        {check.isError && (
+        <OfflineBand device="phone" />
+        {check.isError && ((online && reachable) || !data) && (
           <div role="alert" className="flex items-center gap-3 rounded-xl border-2 border-destructive/40 bg-destructive/5 px-3 py-2 text-sm font-semibold">
             <CloudOff className="h-4 w-4 shrink-0 text-destructive" aria-hidden />
             <span className="min-w-0 flex-1">{data ? 'Could not refresh: this may be out of date.' : 'This table could not be loaded.'}</span>
@@ -103,7 +127,7 @@ const TableCheckPage = () => {
         {data && (
           <>
             <section aria-label="What the table owes" className="rounded-2xl border border-border/80 bg-card p-4 shadow-lux">
-              <p className="text-sm text-muted-foreground">{data.due_minor > 0 ? 'To pay' : data.gross_minor > 0 ? 'Paid in full' : 'Nothing ordered yet'}</p>
+              <p className="text-sm text-muted-foreground">{data.due_minor > 0 ? 'To pay' : data.gross_minor > 0 ? 'Paid in full' : waitingRounds.length > 0 ? 'Nothing sent yet' : 'Nothing ordered yet'}</p>
               <p className="font-sans text-[34px] font-semibold leading-tight tabular-nums">{money(data.due_minor)}</p>
               {(data.paid_minor > 0 || data.adjustments_minor > 0) && (
                 <p className="mt-0.5 text-sm text-muted-foreground tabular-nums">
@@ -151,11 +175,38 @@ const TableCheckPage = () => {
               </section>
             )}
 
+            {waitingRounds.length > 0 && (
+              <section aria-label="Waiting to be sent" className="rounded-2xl border border-border/80 bg-card">
+                {waitingRounds.map((r) => {
+                  const shown = ((r.args as { display?: RoundDisplayLine[] }).display ?? []);
+                  return (
+                    <article key={r.id} className="border-b border-border/70 px-4 py-3 last:border-b-0" data-waiting-round={r.id}>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="text-sm font-semibold tabular-nums">{formatClock(new Date(r.createdAt).toISOString())}</span>
+                        <WaitingMark label={r.status === 'sending' ? 'Sending…' : 'Waiting to send'} />
+                        <span className="ml-auto text-[15px] font-semibold tabular-nums">{money(shown.reduce((n, l) => n + l.total_minor, 0))}</span>
+                      </div>
+                      <ul className="mt-2 space-y-1.5">
+                        {shown.map((l, i) => (
+                          <li key={i} className="flex items-baseline gap-2 text-[15px]">
+                            <span className={`w-7 shrink-0 tabular-nums ${l.quantity > 1 ? 'font-bold' : 'text-muted-foreground'}`}>{l.quantity}×</span>
+                            <span className="min-w-0 flex-1">{l.name}</span>
+                            <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{money(l.total_minor)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="mt-1.5 text-[13px] text-muted-foreground">The kitchen gets it when the connection is back.</p>
+                    </article>
+                  );
+                })}
+              </section>
+            )}
+
             <section aria-label="Rounds">
               <h2 className="mb-2 font-serif text-lg font-semibold">Ordered</h2>
               {orders.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-border/60 bg-muted/30 px-4 py-8 text-center text-sm text-muted-foreground">
-                  Nothing yet. Take the table&rsquo;s first order below.
+                  {waitingRounds.length > 0 ? 'Nothing sent yet: the round above goes to the kitchen when the connection is back.' : <>Nothing yet. Take the table&rsquo;s first order below.</>}
                 </p>
               ) : (
                 <div className="divide-y divide-border/70 overflow-hidden rounded-2xl border border-border/80 bg-card">

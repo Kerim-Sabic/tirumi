@@ -31,9 +31,9 @@
 --     new lines added, so starters and mains that were never printed come out on one paper.
 --
 -- Nothing of another workstream is replaced except, from their latest definitions with one addition each:
---   feature_switches()        20261223000100_pickup.sql            + ('courses', false, 27)
+--   feature_switches()        20261228000100_delivery_intake.sql   + ('courses', false, 27)
 --   connector_event_types()   20261224000100_print_safety.sql      + 'course.fired'
--- and two CHECKs widened (venue_features.feature + 'courses', domain_events.type + 'course.fired').
+-- and two CHECKs widened (venue_features.feature + 'courses' after delivery's 'delivery', domain_events.type + 'course.fired').
 -- staff_place_order, guest_place_order, price_order_lines, enqueue_order_ticket and claim_ticket_print are
 -- untouched: the course is set by a trigger on order_items, the waiter's choice of course reaches it through
 -- staff_place_order_courses(), a thin wrapper that calls staff_place_order.
@@ -44,9 +44,9 @@ ALTER TABLE public.venue_features DROP CONSTRAINT venue_features_feature_check;
 ALTER TABLE public.venue_features ADD CONSTRAINT venue_features_feature_check CHECK (feature IN (
   'modifiers', 'waiter_ordering', 'shared_cart', 'crm', 'crm.whatsapp', 'crm.viber', 'crm.email',
   'loyalty', 'discount_codes', 'dayparts', 'stock_86', 'till', 'card_tips', 'connector.pos_api',
-  'fiscal.hr', 'fiscal.rs_esir', 'fiscal.ba_srp_ofs', 'fiscal.ba_fbih_tring', 'pickup', 'courses'));
+  'fiscal.hr', 'fiscal.rs_esir', 'fiscal.ba_srp_ofs', 'fiscal.ba_fbih_tring', 'pickup', 'delivery', 'courses'));
 
--- 20261223000100_pickup.sql's list, plus 'courses' after 'pickup'.
+-- 20261228000100_delivery_intake.sql's list (the latest), plus 'courses' after 'delivery'.
 CREATE OR REPLACE FUNCTION public.feature_switches() RETURNS TABLE(feature text, default_on boolean, sort_order integer)
     LANGUAGE sql IMMUTABLE PARALLEL SAFE
     SET search_path TO 'public'
@@ -55,6 +55,7 @@ CREATE OR REPLACE FUNCTION public.feature_switches() RETURNS TABLE(feature text,
     ('waiter_ordering', true, 10),
     ('shared_cart', true, 20),
     ('pickup', false, 25),
+    ('delivery', false, 26),
     ('courses', false, 27),
     ('dayparts', false, 30),
     ('stock_86', false, 40),

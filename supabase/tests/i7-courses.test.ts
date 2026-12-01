@@ -164,10 +164,10 @@ describe('switched off', () => {
     expect((await rows(`SELECT 1 FROM public.course_fires`)).length).toBe(0);
   });
 
-  it('is in the feature list after take-away, off by default', async () => {
+  it('is in the feature list after take-away and delivery, off by default', async () => {
     const list = await rows<{ feature: string; default_on: boolean }>(`SELECT feature, default_on FROM public.feature_switches()`);
     const names = list.map((f) => f.feature);
-    expect(names.indexOf('courses')).toBe(names.indexOf('pickup') + 1);
+    expect(names.slice(names.indexOf('pickup'), names.indexOf('pickup') + 3)).toEqual(['pickup', 'delivery', 'courses']);
     expect(list.find((f) => f.feature === 'courses')!.default_on).toBe(false);
   });
 });

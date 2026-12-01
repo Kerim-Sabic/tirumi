@@ -163,11 +163,21 @@ export function vatGroups(req: FiscalReceiptRequest, sign: 1 | -1): { rate: stri
   });
 }
 
+/** The CIS payment code of the methods the till records that have one. A method not listed has none: it is refused (never coded 'O' by default). */
+const CIS_MARK: Partial<Record<string, 'G' | 'K' | 'T'>> = { cash: 'G', pos_terminal: 'K', card_online: 'K', bank_transfer: 'T' };
+
+/** The first payment method of the receipt that has no CIS code (a voucher, a sale on account, a method not known yet), or null. */
+export function unmappedPaymentMethod(req: FiscalReceiptRequest): string | null {
+  for (const p of req.payments) if (!CIS_MARK[p.method]) return String(p.method);
+  return null;
+}
+
+/** NacinPlac of a receipt whose methods all have a code; 'O' only for a receipt that mixes mapped methods. */
 export function paymentMark(req: FiscalReceiptRequest): 'G' | 'K' | 'T' | 'O' {
-  const methods = new Set(req.payments.map((p) => p.method));
-  if (methods.size !== 1) return 'O';
-  const [m] = [...methods];
-  return m === 'cash' ? 'G' : m === 'pos_terminal' || m === 'card_online' ? 'K' : m === 'bank_transfer' ? 'T' : 'O';
+  const marks = new Set(req.payments.map((p) => CIS_MARK[p.method]));
+  if (marks.size !== 1) return 'O';
+  const [m] = [...marks];
+  return m ?? 'O';
 }
 
 /** RacunZahtjev in canonical (exclusive C14N) form, without its signature. */
@@ -252,6 +262,8 @@ export function createCisAdapter(settings: AdapterSettings, deps: AdapterDeps, o
     const seq = (req as FiscalReceiptRequest & { sequence_no?: number }).sequence_no;
     if (!Number.isInteger(seq) || (seq as number) < 1) return failed('The receipt has no sequence number', false);
     if (req.lines.length === 0) return failed('The receipt has no lines', false);
+    const noCode = unmappedPaymentMethod(req);
+    if (noCode) return failed(`CIS has no payment code set for "${noCode}" (cash, card and transfer only): the receipt was not sent`, false, 'data');
     const totalMinor = (req.kind === 'refund' ? -1 : 1) * req.lines.reduce((s, l) => s + lineTotalMinor(l), 0);
     const number = String(seq);
     const total = decimal2(totalMinor);

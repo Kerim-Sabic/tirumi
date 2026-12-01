@@ -234,7 +234,7 @@ const translations: Record<string, Record<Locale, string>> = {
   'your_name_for_table': { en: 'Your name, so they see whose dishes are whose (optional)', bs: 'Vaše ime, da vide čija su koja jela (neobavezno)', ar: 'اسمك، ليعرفوا أي الأطباق لمن (اختياري)' },
   'ask_to_join': { en: 'Ask to join', bs: 'Zatraži pridruživanje', ar: 'اطلب الانضمام' },
   // Shown on every guest screen while the phone has no connection.
-  'offline_notice': { en: 'You’re offline. Your order is kept on this phone; send it once you’re back online.', bs: 'Niste na internetu. Narudžba ostaje na ovom telefonu; pošaljite je kad se veza vrati.', ar: 'أنت غير متصل. طلبك محفوظ على هذا الهاتف؛ أرسله عند عودة الاتصال.' },
+  'offline_notice': { en: 'You’re offline. Your order is kept on this phone; send it once you’re back online, or tell it to your waiter.', bs: 'Niste na internetu. Narudžba ostaje na ovom telefonu; pošaljite je kad se veza vrati ili je recite konobaru.', ar: 'أنت غير متصل. طلبك محفوظ على هذا الهاتف؛ أرسله عند عودة الاتصال، أو اطلبه من النادل.' },
   'offline_send': { en: 'Offline: can’t send yet', bs: 'Nema veze: još ne može', ar: 'غير متصل: لا يمكن الإرسال بعد' },
 
   // Session expired

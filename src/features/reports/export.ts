@@ -60,7 +60,7 @@ const H = {
 
 const V = {
   sale: { bs: 'Prodaja', en: 'Sale' }, refund: { bs: 'Povrat', en: 'Refund' },
-  table: { bs: 'Sto', en: 'Table' }, pickup: { bs: 'Preuzimanje', en: 'Pickup' },
+  table: { bs: 'Sto', en: 'Table' }, pickup: { bs: 'Preuzimanje', en: 'Pickup' }, delivery: { bs: 'Dostava', en: 'Delivery' },
   yes: { bs: 'Da', en: 'Yes' }, no: { bs: 'Ne', en: 'No' },
   kitchen: { bs: 'Kuhinja', en: 'Kitchen' }, bar: { bs: 'Šank', en: 'Bar' },
 } satisfies Record<string, L>;
@@ -83,7 +83,7 @@ const unit = (minor: number | null | undefined): number | null => (minor === nul
 /** The restaurant's wall-clock time of an instant, "HH:MM". */
 const clock = (iso: string): string => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Sarajevo' }).format(new Date(iso));
 const place = (channel: string | null, table: number | null, lang: ExportLang) =>
-  channel === 'pickup' ? pick(V.pickup, lang) : table !== null && table !== undefined ? `${pick(V.table, lang)} ${table}` : '';
+  channel === 'delivery' ? pick(V.delivery, lang) : channel === 'pickup' ? pick(V.pickup, lang) : table !== null && table !== undefined ? `${pick(V.table, lang)} ${table}` : '';
 
 /** Every table of the export, in the language asked for. Pure: the same pack gives the same tables. */
 export function buildDatasets(pack: AccountantPack, lang: ExportLang): Dataset[] {

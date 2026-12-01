@@ -19,6 +19,7 @@ BEGIN
   PERFORM cron.schedule('tirumi-legal-retention', '50 2 * * *', 'SELECT public.run_scheduled_legal_retention()');
   PERFORM cron.schedule('tirumi-pickup-release', '* * * * *', 'SELECT public.run_scheduled_pickup_release()');
   PERFORM cron.schedule('tirumi-print-sweep', '* * * * *', 'SELECT public.run_scheduled_print()');
+  PERFORM cron.schedule('tirumi-external-release', '* * * * *', 'SELECT public.run_scheduled_external_release()');
   PERFORM cron.schedule('tirumi-course-timer', '* * * * *', 'SELECT public.run_scheduled_courses()');
 END
 $schedule$;

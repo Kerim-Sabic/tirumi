@@ -41,6 +41,8 @@ export interface KitchenTicketOrder {
   pickup?: { name: string | null; time: string; asap: boolean } | null;
   /** Courses (src/features/courses): the course this paper is for and what still waits. */
   course?: { names: string[]; held: string[] } | null;
+  /** A delivery order: the channel (WOLT, GLOVO, KORPA, PHONE), the platform's code, the name and time instead of the table. */
+  delivery?: { channel: string; code: string | null; name: string | null; time: string } | null;
   items: {
     id?: string | null;
     quantity: number;
@@ -151,6 +153,7 @@ export const toTicketOrder = (order: KitchenTicketOrder): TicketOrder => ({
   tip_amount: order.tip_amount ?? null,
   pickup: order.pickup ?? null,
   course: order.course ?? null,
+  delivery: order.delivery ?? null,
   items: order.items.map((item) => ({
     quantity: item.quantity,
     menu_item_name: item.menu_item_name,
