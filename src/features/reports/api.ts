@@ -6,7 +6,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { newIdempotencyKey } from '@/contracts/idempotency';
-import type { AccountantPack, Channels, Exceptions, Heat, Sales, TablesReport, Tips } from './model';
+import type { AccountantPack, Channels, DeliveryReport, Exceptions, Heat, Sales, TablesReport, Tips } from './model';
 
 export const REPORT_KEYS = {
   all: ['reports'] as const,
@@ -16,6 +16,7 @@ export const REPORT_KEYS = {
   tips: (from: string, to: string) => ['reports', 'tips', from, to] as const,
   tables: (from: string, to: string) => ['reports', 'tables', from, to] as const,
   channels: (from: string, to: string) => ['reports', 'channels', from, to] as const,
+  delivery: (from: string, to: string) => ['reports', 'delivery', from, to] as const,
   accountant: (from: string, to: string) => ['reports', 'accountant', from, to] as const,
 };
 
@@ -33,6 +34,7 @@ export const fetchExceptions = (from: string, to: string) => rpc<Exceptions>('re
 export const fetchTips = (from: string, to: string) => rpc<Tips>('reports_tips', { _from: from, _to: to });
 export const fetchTables = (from: string, to: string) => rpc<TablesReport>('reports_tables', { _from: from, _to: to });
 export const fetchChannels = (from: string, to: string) => rpc<Channels>('reports_channels', { _from: from, _to: to });
+export const fetchDelivery = (from: string, to: string) => rpc<DeliveryReport>('reports_delivery', { _from: from, _to: to });
 export const fetchAccountant = (from: string, to: string) => rpc<AccountantPack>('reports_accountant', { _from: from, _to: to });
 
 /** Notes in the audit trail that this manager downloaded an export (the file itself is made in the browser). */
@@ -47,6 +49,7 @@ export const useExceptions = (from: string, to: string) => useQuery({ queryKey: 
 export const useTips = (from: string, to: string) => useQuery({ queryKey: REPORT_KEYS.tips(from, to), queryFn: () => fetchTips(from, to), ...STALE });
 export const useTablesReport = (from: string, to: string) => useQuery({ queryKey: REPORT_KEYS.tables(from, to), queryFn: () => fetchTables(from, to), ...STALE });
 export const useChannels = (from: string, to: string) => useQuery({ queryKey: REPORT_KEYS.channels(from, to), queryFn: () => fetchChannels(from, to), ...STALE });
+export const useDeliveryReport = (from: string, to: string) => useQuery({ queryKey: REPORT_KEYS.delivery(from, to), queryFn: () => fetchDelivery(from, to), ...STALE });
 export const useAccountant = (from: string, to: string, enabled = true) => useQuery({ queryKey: REPORT_KEYS.accountant(from, to), queryFn: () => fetchAccountant(from, to), enabled, ...STALE });
 
 /** The browser's download of a file made here: bytes or text, with a byte-order mark on text so Excel reads č, ć, š, ž, đ. */

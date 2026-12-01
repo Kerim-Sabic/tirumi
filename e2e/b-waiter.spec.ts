@@ -194,12 +194,12 @@ test('a send whose answer is lost is not sent twice; another round skips what is
     return route.abort('connectionreset');
   });
   await waiter.page.getByRole('button', { name: 'Send 3 to the kitchen' }).click();
-  await expect(waiter.page.getByText(/No connection\. The order is kept/)).toBeVisible();
-  expect(await shared.rows(`SELECT 1 FROM public.orders`)).toHaveLength(1);
-  // The round is still on the pad; the second press sends the same round with the same key.
-  await waiter.page.getByRole('button', { name: 'Send 3 to the kitchen' }).click();
-  await expect(waiter.page.getByText(/Table 8: order \d+ sent · 18\.50/)).toBeVisible();
+  // The phone keeps the round with its key and sends it again by itself (docs/offline.md): the
+  // server answers the first attempt's result, so the round is on the check once.
+  await expect(waiter.page.getByText(/saved on this phone/)).toBeVisible();
   await expect(waiter.page).toHaveURL(/\/waiter\/table\/[0-9a-f-]+$/);
+  await expect(waiter.page.getByRole('region', { name: 'Rounds' }).getByText('Aperol Spritz')).toBeVisible({ timeout: 20_000 });
+  expect(lost).toBe(1);
   expect(await shared.rows(`SELECT 1 FROM public.orders`)).toHaveLength(1);
   expect(await ordered(shared, 8)).toEqual({ 'Draught Beer': 1, 'Aperol Spritz': 1, 'Caffè Latte': 1 });
   await expect(waiter.page.getByRole('region', { name: 'Rounds' }).getByText('Large')).toBeVisible();

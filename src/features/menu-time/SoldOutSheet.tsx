@@ -7,6 +7,7 @@
  * screen. Built from the existing dialog, buttons and input.
  */
 import { useEffect, useState } from 'react';
+import WaitingMark from '@/features/offline/WaitingMark';
 import { useQueryClient } from '@tanstack/react-query';
 import { Ban, Loader2, Minus, Plus, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -208,6 +209,8 @@ function DishRow({ row, actions, choosing, onChoose }: {
   const controls = rowActions(status);
   const remaining = status.remaining;
   const saving = pending.length > 0;
+  /** Kept on this device through an internet drop (docs/offline.md), not "saving" in front of you. */
+  const waiting = saving && pending.every((p) => p.queued);
 
   return (
     <li className="px-2 py-2.5">
@@ -221,7 +224,7 @@ function DishRow({ row, actions, choosing, onChoose }: {
           </p>
           <div className="flex flex-wrap items-center gap-x-2 font-sans text-sm">
             <span className={`font-medium ${TONE[line.tone].text}`}>{line.text}</span>
-            {saving && (
+            {waiting ? <WaitingMark /> : saving && (
               <span role="status" className="inline-flex items-center gap-1 text-muted-foreground">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Saving…
               </span>

@@ -148,6 +148,8 @@ describe('words', () => {
     expect(minutesText(null)).toBe('–');
     expect(placeLabel({ channel: 'table', table_number: 7, order_code: '047' })).toBe('Table 7');
     expect(placeLabel({ channel: 'pickup', table_number: 0, order_code: '047, 048' })).toBe('Pickup #047');
+    expect(placeLabel({ channel: 'delivery', table_number: 0, order_code: '051, 052' })).toBe('Delivery #051');
+    expect(placeLabel({ channel: 'delivery', table_number: 0, order_code: null })).toBe('Delivery');
     expect(placeLabel({ channel: null, table_number: null, order_code: null })).toBe('–');
   });
 

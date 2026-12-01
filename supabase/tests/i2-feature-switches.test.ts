@@ -145,7 +145,7 @@ describe('admin_get_features', () => {
     expect(data!.venue_id).toBe(VENUE);
     expect(data!.jurisdiction).toBe('ba-fbih');
     expect(data!.features.map((f) => f.feature)).toEqual([
-      'waiter_ordering', 'shared_cart', 'pickup', 'waitlist', 'dayparts', 'stock_86', 'till', 'crm', 'crm.whatsapp', 'crm.email',
+      'waiter_ordering', 'shared_cart', 'pickup', 'delivery', 'courses', 'waitlist', 'dayparts', 'stock_86', 'till', 'crm', 'crm.whatsapp', 'crm.email',
       'loyalty', 'discount_codes', 'connector.pos_api', 'card_tips', 'fiscal.ba_fbih_tring',
     ]);
     const tips = data!.features.find((f) => f.feature === 'card_tips')!;

@@ -74,6 +74,16 @@ export const FEATURE_COPY: Record<string, Copy> = {
     group: 'ordering',
     does: 'Guests order from a take-away link or QR code, pick a time to collect, and pay at the counter when they collect it. The kitchen sees PICKUP with their name and time. Set the hours under Service → Take-away.',
   },
+  delivery: {
+    name: 'Delivery orders',
+    group: 'ordering',
+    does: 'Gets the kitchen screen, tickets, counter list and reports ready for orders from Wolt, Glovo, Korpa and the phone, with the channel on the card and the ticket. No platform is connected yet, so no order arrives by itself: leave this off unless you are testing. The platform collects the guest’s payment and pays you later; nothing is paid in tirumi and no receipt is issued for these orders.',
+  },
+  courses: {
+    name: 'Courses: hold and fire',
+    group: 'ordering',
+    does: 'Each dish belongs to a course. The kitchen gets the first course at once and sees later ones as waiting until a waiter taps Fire, or by your timing setting. Set the courses under Menu → Courses.',
+  },
   waitlist: {
     name: 'Walk-in waitlist',
     group: 'ordering',
@@ -206,6 +216,8 @@ export function offConfirmation(state: FeatureState): { title: string; body: str
       return { title, action, body: `No stamps are given and no reward can be used while it is off.${u.open_rewards ? ` ${plural(u.open_rewards, 'reward', 'rewards')} not used yet stay saved.` : ''}` };
     case 'discount_codes':
       return { title, action, body: `${plural(u.active_codes ?? 0, 'active code stops', 'active codes stop')} working until you switch this back on.` };
+    case 'delivery':
+      return { title, action, body: `${plural(u.open_now ?? 0, 'delivery order is', 'delivery orders are')} open now${u.attention ? `, ${u.attention} of them waiting for someone` : ''}. New ones are refused; the open orders stay on the counter list until they are handed over or cancelled.` };
     case 'pickup':
       return { title, action, body: `${plural(u.open_now ?? 0, 'take-away order is', 'take-away orders are')} open now${u.later_days ? `, ${u.later_days} of them for a later day` : ''}. Guests can no longer place new ones; the open orders stay on the counter list until they are collected or cancelled, and guests keep their order page.` };
     case 'connector.pos_api':

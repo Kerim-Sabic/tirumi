@@ -76,6 +76,13 @@ const backend: CloudPrintBackend = {
   // A combo part's own allergens. order_items.components stores the part's
   // name and station but not its allergens; the shared handler asks for them
   // and bands them on the part's line (ticket-layout.ts, withPartAllergens).
+  // Courses (../_shared/ticket-course.ts): which lines the claimed ticket carries.
+  ticketPayload: async (ticketId) => {
+    const { data, error } = await admin.from("order_ticket_events").select("payload").eq("id", ticketId).maybeSingle();
+    if (error) throw new Error(`order_ticket_events: ${error.message}`);
+    return data?.payload ?? null;
+  },
+
   partAllergens: async (itemIds) => {
     const { data, error } = await admin.from("menu_items").select("id, allergens").in("id", itemIds);
     if (error) throw new Error(`menu_items: ${error.message}`);

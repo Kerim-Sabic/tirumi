@@ -11,10 +11,10 @@
 --
 -- Replaced here (each starts from its LATEST definition on main, adds only 'waitlist'
 -- or the five waitlist.* names, and keeps everything else):
---   * venue_features_feature_check (20261223000100 pickup: + 'waitlist')
---   * feature_switches()           (20261223000100 pickup: + ('waitlist', false, 26))
---   * domain_events_type_check     (20261224000100 print safety: + waitlist.*)
---   * connector_event_types()      (20261224000100 print safety: + waitlist.*, the same
+--   * venue_features_feature_check (20261229000100 courses: + 'waitlist')
+--   * feature_switches()           (20261229000100 courses, the latest: + ('waitlist', false, 28))
+--   * domain_events_type_check     (20261229000100 courses: + waitlist.*)
+--   * connector_event_types()      (20261229000100 courses: + waitlist.*, the same
 --                                   names in the same order as the CHECK)
 --
 -- Privacy: an entry holds a first name or nickname (30 characters at most) and a party
@@ -30,7 +30,7 @@ ALTER TABLE public.venue_features DROP CONSTRAINT venue_features_feature_check;
 ALTER TABLE public.venue_features ADD CONSTRAINT venue_features_feature_check CHECK (feature IN (
   'modifiers', 'waiter_ordering', 'shared_cart', 'crm', 'crm.whatsapp', 'crm.viber', 'crm.email',
   'loyalty', 'discount_codes', 'dayparts', 'stock_86', 'till', 'card_tips', 'connector.pos_api',
-  'fiscal.hr', 'fiscal.rs_esir', 'fiscal.ba_srp_ofs', 'fiscal.ba_fbih_tring', 'pickup', 'waitlist'));
+  'fiscal.hr', 'fiscal.rs_esir', 'fiscal.ba_srp_ofs', 'fiscal.ba_fbih_tring', 'pickup', 'delivery', 'courses', 'waitlist'));
 
 CREATE OR REPLACE FUNCTION public.feature_switches() RETURNS TABLE(feature text, default_on boolean, sort_order integer)
     LANGUAGE sql IMMUTABLE PARALLEL SAFE
@@ -40,7 +40,9 @@ CREATE OR REPLACE FUNCTION public.feature_switches() RETURNS TABLE(feature text,
     ('waiter_ordering', true, 10),
     ('shared_cart', true, 20),
     ('pickup', false, 25),
-    ('waitlist', false, 26),
+    ('delivery', false, 26),
+    ('courses', false, 27),
+    ('waitlist', false, 28),
     ('dayparts', false, 30),
     ('stock_86', false, 40),
     ('till', false, 50),
@@ -66,6 +68,7 @@ ALTER TABLE public.domain_events ADD CONSTRAINT domain_events_type_check CHECK (
   'fiscal.requested', 'fiscal.issued', 'fiscal.failed', 'fiscal.unknown',
   'guest.joined',
   'print.failed', 'print.reprinted', 'print.recovered',
+  'course.fired',
   'waitlist.joined', 'waitlist.called', 'waitlist.seated', 'waitlist.left', 'waitlist.no_show'));
 
 CREATE OR REPLACE FUNCTION public.connector_event_types() RETURNS text[]
@@ -81,6 +84,7 @@ CREATE OR REPLACE FUNCTION public.connector_event_types() RETURNS text[]
                'fiscal.requested', 'fiscal.issued', 'fiscal.failed', 'fiscal.unknown',
                'guest.joined',
                'print.failed', 'print.reprinted', 'print.recovered',
+               'course.fired',
                'waitlist.joined', 'waitlist.called', 'waitlist.seated', 'waitlist.left', 'waitlist.no_show'];
 $$;
 

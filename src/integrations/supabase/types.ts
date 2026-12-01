@@ -216,6 +216,7 @@ export type Database = {
       }
       categories: {
         Row: {
+          course: number | null
           created_at: string
           deleted_at: string | null
           deleted_by: string | null
@@ -228,6 +229,7 @@ export type Database = {
           venue_id: string
         }
         Insert: {
+          course?: number | null
           created_at?: string
           deleted_at?: string | null
           deleted_by?: string | null
@@ -240,6 +242,7 @@ export type Database = {
           venue_id?: string
         }
         Update: {
+          course?: number | null
           created_at?: string
           deleted_at?: string | null
           deleted_by?: string | null
@@ -533,6 +536,90 @@ export type Database = {
             foreignKeyName: "connectors_venue_id_fkey"
             columns: ["venue_id"]
             isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_fires: {
+        Row: {
+          check_id: string
+          course: number
+          fired_at: string
+          fired_by: string | null
+          how: string
+          venue_id: string
+        }
+        Insert: {
+          check_id: string
+          course: number
+          fired_at?: string
+          fired_by?: string | null
+          how: string
+          venue_id?: string
+        }
+        Update: {
+          check_id?: string
+          course?: number
+          fired_at?: string
+          fired_by?: string | null
+          how?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_fires_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: false
+            referencedRelation: "session_outcomes"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "course_fires_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: false
+            referencedRelation: "table_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_fires_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_settings: {
+        Row: {
+          auto_fire: string
+          auto_fire_minutes: number
+          default_course: number
+          updated_at: string
+          updated_by: string | null
+          venue_id: string
+        }
+        Insert: {
+          auto_fire?: string
+          auto_fire_minutes?: number
+          default_course?: number
+          updated_at?: string
+          updated_by?: string | null
+          venue_id?: string
+        }
+        Update: {
+          auto_fire?: string
+          auto_fire_minutes?: number
+          default_course?: number
+          updated_at?: string
+          updated_by?: string | null
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_settings_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: true
             referencedRelation: "venues"
             referencedColumns: ["id"]
           },
@@ -1664,6 +1751,226 @@ export type Database = {
           },
         ]
       }
+      external_intake_secret: {
+        Row: {
+          id: boolean
+          secret: string
+        }
+        Insert: {
+          id?: boolean
+          secret?: string
+        }
+        Update: {
+          id?: boolean
+          secret?: string
+        }
+        Relationships: []
+      }
+      external_item_map: {
+        Row: {
+          channel: string
+          created_at: string
+          external_id: string
+          mapped_by: string | null
+          menu_item_id: string
+          venue_id: string
+        }
+        Insert: {
+          channel: string
+          created_at?: string
+          external_id: string
+          mapped_by?: string | null
+          menu_item_id: string
+          venue_id?: string
+        }
+        Update: {
+          channel?: string
+          created_at?: string
+          external_id?: string
+          mapped_by?: string | null
+          menu_item_id?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "external_item_map_menu_item_id_fkey"
+            columns: ["menu_item_id"]
+            isOneToOne: false
+            referencedRelation: "menu_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "external_item_map_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      external_orders: {
+        Row: {
+          acknowledged_at: string | null
+          acknowledged_by: string | null
+          attention_detail: Json | null
+          attention_reason: string | null
+          attention_since: string | null
+          channel: string
+          check_id: string | null
+          created_at: string
+          currency: string
+          delivery_address: string | null
+          display_code: string | null
+          external_order_id: string
+          fee_minor: number
+          fire_at: string | null
+          guest_name: string | null
+          guest_phone: string | null
+          handed_over_at: string | null
+          handed_over_by: string | null
+          id: string
+          items_minor: number
+          lines: Json
+          merchant_discount_minor: number
+          order_id: string | null
+          order_type: string
+          owed_minor: number
+          own_delivery: boolean
+          payload: Json | null
+          pickup_eta: string | null
+          platform_discount_minor: number
+          platform_status: string | null
+          platform_version: string | null
+          ready_at: string | null
+          received_at: string
+          state: string
+          tip_minor: number
+          updated_at: string
+          venue_id: string
+        }
+        Insert: {
+          acknowledged_at?: string | null
+          acknowledged_by?: string | null
+          attention_detail?: Json | null
+          attention_reason?: string | null
+          attention_since?: string | null
+          channel: string
+          check_id?: string | null
+          created_at?: string
+          currency?: string
+          delivery_address?: string | null
+          display_code?: string | null
+          external_order_id: string
+          fee_minor?: number
+          fire_at?: string | null
+          guest_name?: string | null
+          guest_phone?: string | null
+          handed_over_at?: string | null
+          handed_over_by?: string | null
+          id?: string
+          items_minor?: number
+          lines?: Json
+          merchant_discount_minor?: number
+          order_id?: string | null
+          order_type?: string
+          owed_minor?: number
+          own_delivery?: boolean
+          payload?: Json | null
+          pickup_eta?: string | null
+          platform_discount_minor?: number
+          platform_status?: string | null
+          platform_version?: string | null
+          ready_at?: string | null
+          received_at?: string
+          state?: string
+          tip_minor?: number
+          updated_at?: string
+          venue_id?: string
+        }
+        Update: {
+          acknowledged_at?: string | null
+          acknowledged_by?: string | null
+          attention_detail?: Json | null
+          attention_reason?: string | null
+          attention_since?: string | null
+          channel?: string
+          check_id?: string | null
+          created_at?: string
+          currency?: string
+          delivery_address?: string | null
+          display_code?: string | null
+          external_order_id?: string
+          fee_minor?: number
+          fire_at?: string | null
+          guest_name?: string | null
+          guest_phone?: string | null
+          handed_over_at?: string | null
+          handed_over_by?: string | null
+          id?: string
+          items_minor?: number
+          lines?: Json
+          merchant_discount_minor?: number
+          order_id?: string | null
+          order_type?: string
+          owed_minor?: number
+          own_delivery?: boolean
+          payload?: Json | null
+          pickup_eta?: string | null
+          platform_discount_minor?: number
+          platform_status?: string | null
+          platform_version?: string | null
+          ready_at?: string | null
+          received_at?: string
+          state?: string
+          tip_minor?: number
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "external_orders_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: false
+            referencedRelation: "session_outcomes"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "external_orders_check_id_fkey"
+            columns: ["check_id"]
+            isOneToOne: false
+            referencedRelation: "table_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "external_orders_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "completed_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "external_orders_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "net_sales"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "external_orders_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "external_orders_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fiscal_article_counters: {
         Row: {
           last_code: number
@@ -2092,6 +2399,63 @@ export type Database = {
           },
           {
             foreignKeyName: "fiscal_documents_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      floor_plan_items: {
+        Row: {
+          created_at: string
+          h: number
+          id: string
+          kind: string
+          label: string | null
+          section_id: string
+          sort_order: number
+          venue_id: string
+          w: number
+          x: number
+          y: number
+        }
+        Insert: {
+          created_at?: string
+          h: number
+          id?: string
+          kind: string
+          label?: string | null
+          section_id: string
+          sort_order?: number
+          venue_id?: string
+          w: number
+          x: number
+          y: number
+        }
+        Update: {
+          created_at?: string
+          h?: number
+          id?: string
+          kind?: string
+          label?: string | null
+          section_id?: string
+          sort_order?: number
+          venue_id?: string
+          w?: number
+          x?: number
+          y?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "floor_plan_items_section_id_fkey"
+            columns: ["section_id"]
+            isOneToOne: false
+            referencedRelation: "sections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "floor_plan_items_venue_id_fkey"
             columns: ["venue_id"]
             isOneToOne: false
             referencedRelation: "venues"
@@ -3469,6 +3833,7 @@ export type Database = {
           available_before_delete: boolean | null
           available_from: string | null
           available_to: string | null
+          course: number | null
           created_at: string
           deleted_at: string | null
           deleted_by: string | null
@@ -3514,6 +3879,7 @@ export type Database = {
           available_before_delete?: boolean | null
           available_from?: string | null
           available_to?: string | null
+          course?: number | null
           created_at?: string
           deleted_at?: string | null
           deleted_by?: string | null
@@ -3559,6 +3925,7 @@ export type Database = {
           available_before_delete?: boolean | null
           available_from?: string | null
           available_to?: string | null
+          course?: number | null
           created_at?: string
           deleted_at?: string | null
           deleted_by?: string | null
@@ -3853,6 +4220,10 @@ export type Database = {
           bumped_by: string | null
           client_line_id: string | null
           components: Json | null
+          course: number | null
+          course_fired_at: string | null
+          course_held: boolean | null
+          course_printed_at: string | null
           created_at: string
           guest_label: string | null
           id: string
@@ -3881,6 +4252,10 @@ export type Database = {
           bumped_by?: string | null
           client_line_id?: string | null
           components?: Json | null
+          course?: number | null
+          course_fired_at?: string | null
+          course_held?: boolean | null
+          course_printed_at?: string | null
           created_at?: string
           guest_label?: string | null
           id?: string
@@ -3909,6 +4284,10 @@ export type Database = {
           bumped_by?: string | null
           client_line_id?: string | null
           components?: Json | null
+          course?: number | null
+          course_fired_at?: string | null
+          course_held?: boolean | null
+          course_printed_at?: string | null
           created_at?: string
           guest_label?: string | null
           id?: string
@@ -5945,6 +6324,8 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          plan_cols: number
+          plan_rows: number
           sort_order: number
           venue_id: string
         }
@@ -5953,6 +6334,8 @@ export type Database = {
           created_at?: string
           id?: string
           name: string
+          plan_cols?: number
+          plan_rows?: number
           sort_order?: number
           venue_id?: string
         }
@@ -5961,6 +6344,8 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+          plan_cols?: number
+          plan_rows?: number
           sort_order?: number
           venue_id?: string
         }
@@ -7311,7 +7696,13 @@ export type Database = {
           created_at: string
           id: string
           is_takeaway: boolean
+          plan_h: number | null
+          plan_shape: string | null
+          plan_w: number | null
+          plan_x: number | null
+          plan_y: number | null
           qr_token: string
+          seats: number | null
           section_id: string | null
           status: Database["public"]["Enums"]["table_status"]
           table_number: number
@@ -7321,7 +7712,13 @@ export type Database = {
           created_at?: string
           id?: string
           is_takeaway?: boolean
+          plan_h?: number | null
+          plan_shape?: string | null
+          plan_w?: number | null
+          plan_x?: number | null
+          plan_y?: number | null
           qr_token?: string
+          seats?: number | null
           section_id?: string | null
           status?: Database["public"]["Enums"]["table_status"]
           table_number: number
@@ -7331,7 +7728,13 @@ export type Database = {
           created_at?: string
           id?: string
           is_takeaway?: boolean
+          plan_h?: number | null
+          plan_shape?: string | null
+          plan_w?: number | null
+          plan_x?: number | null
+          plan_y?: number | null
           qr_token?: string
+          seats?: number | null
           section_id?: string | null
           status?: Database["public"]["Enums"]["table_status"]
           table_number?: number
@@ -7376,6 +7779,44 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "user_roles_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      venue_courses: {
+        Row: {
+          course: number
+          fire_at_once: boolean
+          name: string
+          name_ar: string | null
+          name_bs: string | null
+          updated_at: string
+          venue_id: string
+        }
+        Insert: {
+          course: number
+          fire_at_once?: boolean
+          name: string
+          name_ar?: string | null
+          name_bs?: string | null
+          updated_at?: string
+          venue_id?: string
+        }
+        Update: {
+          course?: number
+          fire_at_once?: boolean
+          name?: string
+          name_ar?: string | null
+          name_bs?: string | null
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "venue_courses_venue_id_fkey"
             columns: ["venue_id"]
             isOneToOne: false
             referencedRelation: "venues"
@@ -8091,6 +8532,7 @@ export type Database = {
         Returns: Json
       }
       admin_food_cost_report: { Args: { _days?: number }; Returns: Json }
+      admin_get_courses: { Args: never; Returns: Json }
       admin_get_features: { Args: never; Returns: Json }
       admin_get_onboarding: { Args: never; Returns: Json }
       admin_get_pickup: { Args: never; Returns: Json }
@@ -8172,12 +8614,26 @@ export type Database = {
         Args: { _count_id: string; _idempotency_key: string; _lines: Json }
         Returns: Json
       }
+      admin_save_courses: {
+        Args: {
+          _auto_fire: string
+          _auto_fire_minutes: number
+          _courses: Json
+          _default_course: number
+          _idempotency_key: string
+        }
+        Returns: Json
+      }
       admin_save_daily_menu: {
         Args: { _idempotency_key: string; _menu: Json }
         Returns: Json
       }
       admin_save_daypart: {
         Args: { _daypart: Json; _idempotency_key: string }
+        Returns: Json
+      }
+      admin_save_floor_plan: {
+        Args: { _idempotency_key: string; _plan: Json; _section_id: string }
         Returns: Json
       }
       admin_save_goods_receipt: {
@@ -8218,6 +8674,10 @@ export type Database = {
       }
       admin_save_waitlist: {
         Args: { _idempotency_key: string; _settings: Json }
+        Returns: Json
+      }
+      admin_set_course: {
+        Args: { _course: number; _id: string; _target: string }
         Returns: Json
       }
       admin_set_feature: {
@@ -8698,6 +9158,68 @@ export type Database = {
         Returns: string
       }
       connector_token_hash: { Args: { _token: string }; Returns: string }
+      course_at_once: {
+        Args: { _course: number; _venue: string }
+        Returns: boolean
+      }
+      course_auto_check: { Args: { _check_id: string }; Returns: Json }
+      course_auto_fire_due: { Args: { _venue?: string }; Returns: number }
+      course_fire: {
+        Args: {
+          _check_id: string
+          _course: number
+          _how: string
+          _key?: string
+        }
+        Returns: Json
+      }
+      course_for_item: {
+        Args: { _menu_item_id: string; _station: string; _venue: string }
+        Returns: number
+      }
+      course_line_live: {
+        Args: { _quantity: number; _voided: number }
+        Returns: boolean
+      }
+      course_name: {
+        Args: { _course: number; _venue: string }
+        Returns: string
+      }
+      course_next_held: { Args: { _check_id: string }; Returns: number }
+      course_print_kitchen: { Args: { _order_id: string }; Returns: string }
+      course_settings_of: {
+        Args: { _venue: string }
+        Returns: {
+          auto_fire: string
+          auto_fire_minutes: number
+          default_course: number
+          updated_at: string
+          updated_by: string | null
+          venue_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "course_settings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      course_settle_order: { Args: { _order_id: string }; Returns: undefined }
+      course_ticket_block: {
+        Args: { _lines: string[]; _order_id: string }
+        Returns: Json
+      }
+      course_unprinted_lines: { Args: { _order_id: string }; Returns: string[] }
+      courses_of: {
+        Args: { _venue: string }
+        Returns: {
+          course: number
+          fire_at_once: boolean
+          name: string
+          name_ar: string
+          name_bs: string
+        }[]
+      }
       covers_summary: { Args: { _day?: string }; Returns: Json }
       crm_apply: {
         Args: {
@@ -9218,6 +9740,28 @@ export type Database = {
         Returns: Json
       }
       experiment_srm: { Args: { _experiment_id: string }; Returns: Json }
+      external_intake_enter: { Args: never; Returns: undefined }
+      external_intake_leave: { Args: never; Returns: undefined }
+      external_intake_on: { Args: never; Returns: boolean }
+      external_intake_token: { Args: never; Returns: string }
+      external_line_item: {
+        Args: { _channel: string; _line: Json; _venue: string }
+        Returns: string
+      }
+      external_minor: { Args: { _v: string }; Returns: number }
+      external_order_ingest: {
+        Args: { _order: Json; _venue: string }
+        Returns: Json
+      }
+      external_order_release_due: { Args: { _venue: string }; Returns: number }
+      external_order_to_kitchen: { Args: { _id: string }; Returns: Json }
+      external_order_try_kitchen: { Args: { _id: string }; Returns: Json }
+      external_order_view: { Args: { _id: string }; Returns: Json }
+      external_staff_venue: { Args: never; Returns: string }
+      external_version_newer: {
+        Args: { _new: string; _old: string }
+        Returns: boolean
+      }
       feature_admin_venue: { Args: never; Returns: string }
       feature_effective: {
         Args: { _feature: string; _venue: string }
@@ -9584,6 +10128,8 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      floor_admin_venue: { Args: never; Returns: string }
+      floor_plan_of: { Args: { _section: string }; Returns: Json }
       food_cost_coverage: { Args: never; Returns: Json }
       from_minor: { Args: { _minor: number }; Returns: number }
       funnel_summary: { Args: { _from?: string; _to?: string }; Returns: Json }
@@ -9656,6 +10202,10 @@ export type Database = {
         Returns: Json
       }
       guest_check_venue_token: { Args: { _token: string }; Returns: Json }
+      guest_course_status: {
+        Args: { _session_id: string; _session_token: string }
+        Returns: Json
+      }
       guest_forget_me: { Args: { _client_id: string }; Returns: Json }
       guest_get_combos: { Args: never; Returns: Json }
       guest_get_join_request: {
@@ -10244,6 +10794,7 @@ export type Database = {
           available_before_delete: boolean | null
           available_from: string | null
           available_to: string | null
+          course: number | null
           created_at: string
           deleted_at: string | null
           deleted_by: string | null
@@ -10395,6 +10946,35 @@ export type Database = {
         Returns: Json
       }
       next_order_code: { Args: { _venue?: string }; Returns: string }
+      offline_alert: {
+        Args: {
+          _action: string
+          _alert_id: string
+          _idempotency_key: string
+          _kind: string
+        }
+        Returns: Json
+      }
+      offline_bump_items: {
+        Args: {
+          _idempotency_key: string
+          _item_ids: string[]
+          _status: Database["public"]["Enums"]["order_item_status"]
+        }
+        Returns: Json
+      }
+      offline_order_rank: {
+        Args: { _s: Database["public"]["Enums"]["order_status"] }
+        Returns: number
+      }
+      offline_set_order_status: {
+        Args: {
+          _idempotency_key: string
+          _order_id: string
+          _status: Database["public"]["Enums"]["order_status"]
+        }
+        Returns: Json
+      }
       on_daily_menu: {
         Args: { _at?: string; _menu_item_id: string }
         Returns: boolean
@@ -11019,6 +11599,7 @@ export type Database = {
         Args: { _from: string; _max?: number; _to: string }
         Returns: undefined
       }
+      reports_delivery: { Args: { _from: string; _to: string }; Returns: Json }
       reports_exceptions: {
         Args: { _from: string; _to: string }
         Returns: Json
@@ -11064,7 +11645,13 @@ export type Database = {
           created_at: string
           id: string
           is_takeaway: boolean
+          plan_h: number | null
+          plan_shape: string | null
+          plan_w: number | null
+          plan_x: number | null
+          plan_y: number | null
           qr_token: string
+          seats: number | null
           section_id: string | null
           status: Database["public"]["Enums"]["table_status"]
           table_number: number
@@ -11089,7 +11676,9 @@ export type Database = {
       rotate_table_qr_token: { Args: { _table_id: string }; Returns: string }
       rotate_venue_qr_token: { Args: never; Returns: string }
       run_daily_maintenance: { Args: never; Returns: Json }
+      run_scheduled_courses: { Args: never; Returns: number }
       run_scheduled_crm: { Args: never; Returns: Json }
+      run_scheduled_external_release: { Args: never; Returns: number }
       run_scheduled_learning_refresh: { Args: never; Returns: Json }
       run_scheduled_legal_retention: { Args: never; Returns: Json }
       run_scheduled_maintenance: { Args: never; Returns: Json }
@@ -11241,10 +11830,44 @@ export type Database = {
         Returns: Json
       }
       staff_cart_view: { Args: { _check_id: string }; Returns: Json }
+      staff_check_courses: { Args: { _check_id: string }; Returns: Json }
       staff_close_all_tables: { Args: never; Returns: Json }
       staff_close_session: { Args: { _session_id: string }; Returns: Json }
+      staff_courses: { Args: never; Returns: Json }
+      staff_courses_tick: { Args: never; Returns: number }
       staff_decide_reservation: {
         Args: { _decision: string; _id: string; _reply?: string }
+        Returns: Json
+      }
+      staff_delivery_ack: {
+        Args: { _id: string; _idempotency_key: string }
+        Returns: Json
+      }
+      staff_delivery_board: { Args: never; Returns: Json }
+      staff_delivery_handover: {
+        Args: { _id: string; _idempotency_key: string }
+        Returns: Json
+      }
+      staff_delivery_retry: {
+        Args: { _id: string; _idempotency_key: string }
+        Returns: Json
+      }
+      staff_external_map_item: {
+        Args: {
+          _channel: string
+          _external_id: string
+          _idempotency_key: string
+          _menu_item_id: string
+        }
+        Returns: Json
+      }
+      staff_fire_course: {
+        Args: {
+          _check_id: string
+          _course?: number
+          _idempotency_key: string
+          _source?: string
+        }
         Returns: Json
       }
       staff_mark_session_seen: { Args: { _session_id: string }; Returns: Json }
@@ -11275,6 +11898,15 @@ export type Database = {
         Returns: Json
       }
       staff_place_order: {
+        Args: {
+          _check_id: string
+          _guest_label?: string
+          _idempotency_key: string
+          _items: Json
+        }
+        Returns: Json
+      }
+      staff_place_order_courses: {
         Args: {
           _check_id: string
           _guest_label?: string

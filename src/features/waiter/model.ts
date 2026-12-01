@@ -57,6 +57,8 @@ export interface PadLine {
   guest_label?: string;
   /** Came from the table's shared cart. */
   from_cart?: boolean;
+  /** The waiter's course for this line (src/features/courses/pad.tsx); none: the menu's. */
+  course?: number;
 }
 
 /** The most one line may carry; staff_place_order splits anything over ten for the kitchen. */

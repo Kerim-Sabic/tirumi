@@ -34,7 +34,8 @@ export type TicketAlign = 'left' | 'center' | 'right';
 /** What a line is, so a preview or the HTML page can style it. */
 export type TicketLineKind =
   | 'header' | 'station' | 'reprint' | 'table' | 'code' | 'who' | 'rule' | 'item' | 'part-of'
-  | 'component' | 'modifier' | 'removal' | 'note' | 'allergen' | 'gap' | 'order-note' | 'money' | 'payment' | 'footer';
+  | 'component' | 'modifier' | 'removal' | 'note' | 'allergen' | 'gap' | 'order-note' | 'money' | 'payment' | 'footer'
+  | 'course';
 
 export interface TicketLine {
   text: string;
@@ -84,6 +85,8 @@ export interface TicketComponent {
 }
 
 export interface TicketItem {
+  /** order_items.id: which paper carries which line when courses are on (ticket-course.ts). */
+  id?: string | null;
   quantity: number;
   menu_item_name: string;
   notes?: string | null;
@@ -113,6 +116,10 @@ export interface TicketOrder {
   tip_amount?: number | null;
   /** A take-away order (src/features/pickup): printed instead of the table. */
   pickup?: { name: string | null; time: string; asap: boolean } | null;
+  /** Courses (ticket-course.ts): the course(s) this paper is for, and what of the order still waits. */
+  course?: { names: string[]; held: string[] } | null;
+  /** A delivery order (src/features/delivery): printed instead of the table, as WOLT #4F2A 12:40 Frank. */
+  delivery?: { channel: string; code: string | null; name: string | null; time: string } | null;
   items: TicketItem[];
 }
 
@@ -198,6 +205,13 @@ export function foldToAscii(value: string): string {
 }
 
 /** Word-wrap to `width`, breaking words that are longer than a line. */
+const DELIVERY_WORDS: Record<string, string> = { wolt: 'WOLT', glovo: 'GLOVO', korpa: 'KORPA', zapp: 'ZAPP', phone: 'PHONE' };
+
+/** The big line of a delivery ticket: "WOLT #4F2A 12:40 Frank L" (the channel is DELIVERY when it is not one of ours). */
+export function deliveryWhere(d: NonNullable<TicketOrder['delivery']>): string {
+  return [DELIVERY_WORDS[d.channel] ?? 'DELIVERY', d.code ? `#${d.code}` : '', d.time, d.name ?? ''].filter(Boolean).join(' ');
+}
+
 export function wrapText(value: string, width: number): string[] {
   const w = Math.max(1, width);
   const words = String(value ?? '').trim().replace(/\s+/g, ' ').split(' ').filter(Boolean);
@@ -386,8 +400,8 @@ export function buildTicket(order: TicketOrder, options: TicketOptions = {}): Ti
 
   // 2 + 3. Table (or PICKUP, the guest's name and time for a take-away order), code, time.
   // A table number of 0 or below is the take-away table's: whatever happened to its details, it never prints "TABLE 0".
-  const takeaway = !order.pickup && order.table_number !== '?' && Number(order.table_number) <= 0;
-  const where = order.pickup ? `PICKUP ${order.pickup.asap ? 'ASAP ' : ''}${order.pickup.time} ${order.pickup.name ?? ''}`.trim() : takeaway ? 'PICKUP' : `TABLE ${order.table_number}`;
+  const takeaway = !order.pickup && !order.delivery && order.table_number !== '?' && Number(order.table_number) <= 0;
+  const where = order.delivery ? deliveryWhere(order.delivery) : order.pickup ? `PICKUP ${order.pickup.asap ? 'ASAP ' : ''}${order.pickup.time} ${order.pickup.name ?? ''}`.trim() : takeaway ? 'PICKUP' : `TABLE ${order.table_number}`;
   for (const l of wrapText(where, bigCols)) push({ text: center(l, bigCols), size: 2, bold: true, kind: 'table' });
   const code = order.order_code ? `#${order.order_code}` : `#${String(order.id).slice(0, 6).toUpperCase()}`;
   const at = order.released_to_kitchen_at ?? order.created_at;
@@ -399,6 +413,16 @@ export function buildTicket(order: TicketOrder, options: TicketOptions = {}): Ti
     order.guest_name ? `Guest: ${order.guest_name}` : null,
   ].filter(Boolean).join(' | ');
   if (who) for (const l of wrapText(who, cols)) push({ text: center(l, cols), kind: 'who' });
+
+  // Courses: which course this paper is ("MAINS"), so a fired course reads as one, and what still waits.
+  if (order.course && order.course.names.length > 0) {
+    for (const l of wrapText(order.course.names.join(' + ').toUpperCase(), cols - 2)) {
+      push({ text: band(l, cols, 'center'), bold: true, invert: true, kind: 'course' });
+    }
+    if (order.course.held.length > 0) {
+      for (const l of wrapText(`Waiting: ${order.course.held.join(', ')} (do not start)`, cols)) push({ text: center(l, cols), kind: 'course' });
+    }
+  }
   rule('=');
 
   // 4 + 5. What to make.

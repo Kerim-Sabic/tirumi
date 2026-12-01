@@ -16,6 +16,7 @@ import type { Identity } from '../backend/types';
 import { ACCOUNTS, RESTAURANT, tableQrToken } from '../brand';
 import { chooseLines } from './history';
 import { COMBO, ITEM } from './menu';
+import { fireHeldCourses } from './phase1/courses';
 import { TABLE_COUNT } from './restaurant';
 import { Random } from './util';
 
@@ -83,6 +84,8 @@ export async function seatTable(backend: DemoBackend, plan: TablePlan, rng: Rand
     const target = order.stage === 'paid' ? 'served' : order.stage;
     if (target !== 'held' && target !== 'pending') {
       if (placed.held) await must(backend, 'staff_release_held_order', { _order_id: placed.order_id }, KITCHEN);
+      // With courses on, a table already eating has had its courses fired (src/demo/seed/phase1/courses.ts).
+      await fireHeldCourses(backend, sessionId);
       for (const stage of STAGES.slice(1, STAGES.indexOf(target) + 1)) {
         await must(backend, 'staff_update_order_status', { _order_id: placed.order_id, _status: stage }, KITCHEN);
       }

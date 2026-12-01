@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import WaitingMark from '@/features/offline/WaitingMark';
 import { motion, useReducedMotion, type Variants } from 'framer-motion';
 import {
   Ban, Check, ChefHat, CupSoda, FileJson, FileText, MoreHorizontal, Printer, RotateCcw, TriangleAlert, Utensils,
@@ -17,7 +18,10 @@ import { TONE, orderTone, type StaffTone } from '@/components/staff/status-tone'
 import { ARRIVE_FROM, ARRIVED, staffEnter, staffExit, staffMove } from '@/components/staff/staff-motion';
 import { ArrivalGlow } from '@/components/staff/StaffMotion';
 import { PickupKitchenLabel } from '@/features/pickup/kitchen';
+import { HeldCourseLines } from '@/features/courses/kitchen';
 import type { KitchenPickup } from '@/features/pickup/kitchen-pickups';
+import { DeliveryKitchenLabel } from '@/features/delivery/kitchen';
+import type { KitchenDelivery } from '@/features/delivery/model';
 import type { Database } from '@/integrations/supabase/types';
 
 export type OrderStatus = Database['public']['Enums']['order_status'];
@@ -44,6 +48,10 @@ export interface KitchenItem {
   }[] | null;
   /** The options the guest chose (order_items.modifiers); absent on older rows. */
   modifiers?: OrderModifier[] | null;
+  /** Courses (src/features/courses): the line's course, its name, and whether it waits to be fired. */
+  course?: number | null;
+  course_name?: string | null;
+  course_held?: boolean | null;
 }
 
 export interface KitchenOrder {
@@ -78,6 +86,8 @@ export interface KitchenOrder {
   waiter_name?: string | null;
   /** A take-away order: the guest's name and pickup time (src/features/pickup/kitchen.tsx). */
   pickup?: KitchenPickup | null;
+  /** A delivery order (Wolt, Glovo, Korpa, phone): its channel, code, name and time (src/features/delivery/kitchen.tsx). */
+  delivery?: KitchenDelivery | null;
   items: KitchenItem[];
 }
 
@@ -279,6 +289,8 @@ interface Props {
   slot?: number;
   /** Changes when the board points at this ticket ("Show"): it glows again. */
   spotlight?: number;
+  /** What this tablet did to the ticket during an internet drop, not confirmed yet ("Ready · waiting"). */
+  waiting?: string | null;
   onBumpItem: (itemId: string, status: OrderItemStatus) => Promise<void>;
   onBumpMany: (itemIds: string[], status: OrderItemStatus) => Promise<void>;
   onAdvanceOrder: (orderId: string, status: OrderStatus) => Promise<void>;
@@ -294,7 +306,7 @@ interface Props {
  * it fades or flies, instead of after.
  */
 const KitchenOrderCard = React.forwardRef<HTMLDivElement, Props>(({
-  order, station, undoSeconds, showStatus, failedPrint, printStates = [], isNew = false, selected = false, slot, spotlight,
+  order, station, undoSeconds, showStatus, failedPrint, printStates = [], isNew = false, selected = false, slot, spotlight, waiting = null,
   onBumpItem, onBumpMany, onAdvanceOrder, onRevertOrder, onCancel, onPrint, onExport,
 }, ref) => {
   const now = useNow();
@@ -347,10 +359,13 @@ const KitchenOrderCard = React.forwardRef<HTMLDivElement, Props>(({
    * A bar screen showing the steak is not merely noise — it invites the barman
    * to bump food he cannot see.
    */
-  const items = useMemo(
+  const stationItems = useMemo(
     () => (station === 'all' ? order.items : order.items.filter((i) => i.station === station)),
     [order.items, station],
   );
+  /** A later course waiting to be fired is shown under "Wait", never bumped (src/features/courses). */
+  const items = useMemo(() => stationItems.filter((i) => !i.course_held), [stationItems]);
+  const heldItems = useMemo(() => stationItems.filter((i) => i.course_held), [stationItems]);
   /** Combo parts made here under a combo line made elsewhere: shown, never bumped. */
   const parts = useMemo(() => stationParts(order.items, station), [order.items, station]);
   const involved = useMemo(() => stationsInvolved(order.items), [order.items]);
@@ -371,7 +386,7 @@ const KitchenOrderCard = React.forwardRef<HTMLDivElement, Props>(({
    * Whether this screen moves the order itself. A bar screen showing an order
    * only for a combo's drink does not: ready and served stay with the kitchen.
    */
-  const ownsOrder = station === 'all' || items.length > 0;
+  const ownsOrder = station === 'all' || stationItems.length > 0;
 
   /** Which stamp, if any, the order-level undo is timed against. */
   const revertFrom: { to: OrderStatus; since: string | null } | null =
@@ -432,10 +447,11 @@ const KitchenOrderCard = React.forwardRef<HTMLDivElement, Props>(({
             )}
             {/* Read from across a kitchen, not from arm's length: the table
                 number is the one thing a runner must get right first time. */}
-            {order.pickup ? <PickupKitchenLabel pickup={order.pickup} /> : <span className="font-serif text-2xl md:text-[32px] md:leading-9 font-bold tracking-tight text-foreground">Table {order.table_number}</span>}
+            {order.delivery ? <DeliveryKitchenLabel delivery={order.delivery} /> : order.pickup ? <PickupKitchenLabel pickup={order.pickup} /> : <span className="font-serif text-2xl md:text-[32px] md:leading-9 font-bold tracking-tight text-foreground">Table {order.table_number}</span>}
             {isNew && (
               <span className={`text-[11px] font-sans font-bold uppercase tracking-[0.08em] px-2 py-0.5 rounded-full ${TONE.new.solid}`}>New</span>
             )}
+            {waiting && <WaitingMark label={waiting} />}
             {showStatus && statusTone && (
               <span className={`inline-flex items-center gap-1.5 text-xs font-sans font-semibold px-2 py-0.5 rounded-full ${TONE[statusTone].chip}`}>
                 <span className={`w-1.5 h-1.5 rounded-full ${TONE[statusTone].dot}`} aria-hidden />
@@ -587,7 +603,9 @@ const KitchenOrderCard = React.forwardRef<HTMLDivElement, Props>(({
 
         {parts.map((part) => <PartLine key={part.key} part={part} />)}
 
-        {items.length === 0 && parts.length === 0 && (
+        {heldItems.length > 0 && <HeldCourseLines items={heldItems} />}
+
+        {stationItems.length === 0 && parts.length === 0 && (
           <p className="px-2 py-3 text-sm text-muted-foreground font-sans">Nothing for this station.</p>
         )}
       </div>

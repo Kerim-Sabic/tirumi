@@ -17,7 +17,7 @@ async function open(page: Page, path: string) {
   await expect(page.locator('[data-demo-splash]')).toHaveCount(0, { timeout: 120_000 });
 }
 
-test('till: Pay stays in view on a 1280x800 screen, and a lost connection is said and stops Record', async ({ page, context }) => {
+test('till: Pay stays in view on a 1280x800 screen, and a lost connection is said: cash is kept for later, card waits', async ({ page, context }) => {
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 1280, height: 800 });
   await open(page, '/admin/till');
@@ -34,13 +34,15 @@ test('till: Pay stays in view on a 1280x800 screen, and a lost connection is sai
   const record = page.getByRole('button', { name: /^Record .* Cash$/ });
   await expect(record).toBeEnabled();
 
+  // Offline (docs/offline.md): said at once; cash is kept on the till and sent later, everything else waits.
   await context.setOffline(true);
-  await expect(page.getByText(/cannot be recorded until/)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Offline: cannot record yet' })).toBeDisabled();
+  await expect(page.locator('[data-offline-band="offline"]').first()).toContainText('Offline');
+  await expect(page.getByRole('button', { name: /^Save .* cash · sent when back online$/ })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Card', exact: true })).toBeDisabled();
 
   await context.setOffline(false);
   await expect(page.getByRole('button', { name: /^Record .* Cash$/ })).toBeEnabled();
-  await expect(page.getByText(/cannot be recorded until/)).toHaveCount(0);
+  await expect(page.locator('[data-offline-band]')).toHaveCount(0);
 });
 
 test('kitchen: History never shows the open board under its name, and no Void button', async ({ page }) => {

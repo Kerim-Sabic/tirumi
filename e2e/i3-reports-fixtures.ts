@@ -147,7 +147,8 @@ export async function installReportStubs(page: Page, server: ReportsServer) {
     const fn = route.request().url().split('/rpc/')[1]?.split('?')[0] ?? '';
     if (!fn.startsWith('reports_')) return route.fallback();
     const body = (route.request().postDataJSON() ?? {}) as Record<string, unknown>;
-    server.calls.push({ fn, body });
+    // The app sends a page's first request before the restaurant's header is on it, and again with it a moment later: a call counts when it names the restaurant.
+    if (route.request().headers()['x-venue']) server.calls.push({ fn, body });
     if (server.refuse) return reply(route, { code: '42501', message: server.refuse, details: null, hint: null }, 403);
     switch (fn) {
       case 'reports_heat': return reply(route, { ...HEAT, weeks: Number(body._weeks ?? 4) });

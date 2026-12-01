@@ -9,5 +9,7 @@ import './connectors/slots';
 import './venue-features/slots';
 import './onboarding/slots';
 import './pickup/slots';
+import './delivery/slots';
 import './print-safety/slots';
+import './courses/slots';
 import './waitlist/slots';

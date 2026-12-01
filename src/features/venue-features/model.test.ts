@@ -10,7 +10,7 @@ const row = (feature: string, over: Partial<FeatureState> = {}): FeatureState =>
 });
 
 /** What admin_get_features() lists (20261217000200_feature_switches.sql feature_switches(), then the locked ones). */
-const SWITCHABLE = ['waiter_ordering', 'shared_cart', 'pickup', 'waitlist', 'dayparts', 'stock_86', 'till', 'crm', 'crm.whatsapp', 'crm.email',
+const SWITCHABLE = ['waiter_ordering', 'shared_cart', 'pickup', 'delivery', 'courses', 'waitlist', 'dayparts', 'stock_86', 'till', 'crm', 'crm.whatsapp', 'crm.email',
   'loyalty', 'discount_codes', 'connector.pos_api'];
 
 describe('the words for each feature', () => {
@@ -85,6 +85,8 @@ describe('offConfirmation', () => {
       .toMatch(/^3 take-away orders are open now\. Guests can no longer place new ones; the open orders stay on the counter list until they are collected or cancelled/);
     expect(offConfirmation(row('pickup', { usage: { open_now: 1, later_days: 1 } }))!.body).toMatch(/^1 take-away order is open now, 1 of them for a later day\./);
     expect(offConfirmation(row('pickup', { in_use: false, usage: { open_now: 0 } }))).toBeNull();
+    expect(offConfirmation(row('delivery', { usage: { open_now: 2, attention: 1 } }))!.body).toMatch(/^2 delivery orders are open now, 1 of them waiting for someone\./);
+    expect(offConfirmation(row('delivery', { in_use: false, usage: { open_now: 0 } }))).toBeNull();
   });
 });
 

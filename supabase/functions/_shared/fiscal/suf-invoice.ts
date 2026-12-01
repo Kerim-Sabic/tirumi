@@ -39,14 +39,15 @@ export interface SufInvoiceRequest {
   items: SufInvoiceItem[];
 }
 
-export function sufPaymentType(m: PaymentMethod): SufPaymentType {
+/** The SUF payment type of a method, or null when it has none (a sale on account, a method not known yet): the receipt is refused, never coded 'Other'. */
+export function sufPaymentType(m: PaymentMethod): SufPaymentType | null {
   switch (m) {
     case 'cash': return 'Cash';
     case 'pos_terminal':
     case 'card_online': return 'Card';
     case 'bank_transfer': return 'WireTransfer';
     case 'voucher': return 'Voucher';
-    default: return 'Other';
+    default: return null;
   }
 }
 
@@ -115,10 +116,16 @@ export function toSufInvoice(req: FiscalReceiptRequest, opts: SufMapOptions):
   if (itemsTotal !== paid) {
     return { ok: false, error: `Lines come to ${decimal2(itemsTotal)} but payments to ${decimal2(paid)}` };
   }
+  const payment: SufInvoiceRequest['payment'] = [];
+  for (const p of req.payments) {
+    const paymentType = sufPaymentType(p.method);
+    if (!paymentType) return { ok: false, error: `SUF has no payment type set for "${p.method}" (cash, card, transfer and voucher only): the invoice was not sent` };
+    payment.push({ paymentType, amount: money(p.amount_minor) });
+  }
   const invoice: SufInvoiceRequest = {
     invoiceType: 'Normal',
     transactionType: req.kind === 'refund' ? 'Refund' : 'Sale',
-    payment: req.payments.map((p) => ({ paymentType: sufPaymentType(p.method), amount: money(p.amount_minor) })),
+    payment,
     cashier: (req.cashier_label || 'tirumi').slice(0, 50),
     items,
   };
