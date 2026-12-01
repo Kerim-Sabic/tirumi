@@ -186,3 +186,6 @@ successful check (same user, less than 12 hours old). The pass is deleted at sig
   `context.setOffline`): the waiter pad, the kitchen display and the till go offline mid-service,
   queue, reload, come back, and the database is checked for exactly one order, one payment and one
   status change; a dish sold out during the outage comes back as a conflict.
+- Not in the offline demo: the demo's database runs inside the page, so there is no server
+  connection to lose and an outage cannot be staged there honestly. The outage is shown in the
+  fixture build instead (the browser test above, and screenshots of each offline state).
