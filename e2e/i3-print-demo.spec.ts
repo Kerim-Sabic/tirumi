@@ -36,7 +36,9 @@ test('the bar printer goes offline, the alert appears, and it closes when the pr
   // The bar printer is shown offline, then half a minute on the drink's ticket fails and the alert says which table.
   const bar = page.getByTestId('print-alert-bar');
   await expect(bar.getByTestId('print-offline')).toContainText('Bar is offline', { timeout: 90_000 });
-  const alert = bar.getByTestId('print-failure');
+  // The demo's delivery orders (src/demo/seed/phase1/delivery.ts) have bar lines too: their ticket can fail as well,
+  // so the drink's alert is the one that names a table.
+  const alert = bar.getByTestId('print-failure').filter({ hasText: /Ticket for table \d+ did not print/ });
   await expect(alert).toHaveCount(1, { timeout: 120_000 });
   await expect(alert.getByText(/Ticket for table \d+ did not print/)).toBeVisible();
   await expect(alert.getByText(/The Bar printer is offline|The bar printer is offline/i)).toBeVisible();
