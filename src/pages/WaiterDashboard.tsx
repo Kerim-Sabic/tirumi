@@ -1401,6 +1401,8 @@ const AlertCard = React.forwardRef<HTMLDivElement, {
   const t = TONE[tone];
   const [arrived] = useState(arriving);
   const claimed = alert.status === 'acknowledged' && claimedBy !== null;
+  // This phone's "I'm going", kept through an internet drop (and a reload): it is still this waiter going.
+  const goingHere = !claimed && waiting === 'Going · waiting';
   return (
     <ArrivingItem ref={ref} arriving={arriving}>
       <div className={`relative rounded-2xl border bg-card shadow-lux pl-2.5 pr-2 py-2.5 space-y-2 ${t.border}`}>
@@ -1414,8 +1416,8 @@ const AlertCard = React.forwardRef<HTMLDivElement, {
             <p className={`mt-1 text-sm font-semibold truncate ${t.text}`}>
               {label} · <Elapsed since={alert.created_at} />
             </p>
-            <p className={`text-sm truncate ${claimed ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
-              {claimed && claimedBy ? <Going who={claimedBy} since={alert.acknowledged_at} /> : 'Nobody going yet'}
+            <p className={`text-sm truncate ${claimed || goingHere ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
+              {claimed && claimedBy ? <Going who={claimedBy} since={alert.acknowledged_at} /> : goingHere ? 'You are going' : 'Nobody going yet'}
             </p>
             {waiting && <WaitingMark className="mt-1" label={waiting} />}
           </div>

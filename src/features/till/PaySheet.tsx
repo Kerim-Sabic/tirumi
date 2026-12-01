@@ -211,7 +211,15 @@ export default function PaySheet({ check, settings, onPaid, initialMode = 'all',
             <Wallet className="h-5 w-5" /> {['cash', 'pos_terminal'].includes(method) ? 'Other' : METHOD_LABEL[method]}
           </Button>
         </div>
-        {!online && <p className="mt-2 text-sm text-muted-foreground" data-pay-offline>{OFFLINE_PAYMENT.cashOnly}</p>}
+        {/* Beside the choice, so a till screen that cuts the sheet off still says what happens to the receipt. */}
+        {!online && (
+          <p className="mt-2 text-sm text-muted-foreground" data-pay-offline>
+            {OFFLINE_PAYMENT.cashOnly}{' '}
+            <span className="font-medium text-foreground" data-pay-fiscal-offline>
+              {adapterReceipt ? OFFLINE_PAYMENT.fiscalAfterSync : deviceReceipt ? OFFLINE_PAYMENT.fiscalDevice : OFFLINE_PAYMENT.saved}
+            </span>
+          </p>
+        )}
         {moreMethods && online && (
           <div className="mt-2 flex flex-wrap gap-2">
             {(['bank_transfer', 'voucher', 'on_account'] as PaymentMethod[]).map((m) => (
@@ -255,11 +263,6 @@ export default function PaySheet({ check, settings, onPaid, initialMode = 'all',
       <Button type="button" className="h-14 w-full rounded-2xl text-base font-semibold" disabled={!ready} onClick={submit}>
         {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : amount <= 0 ? 'Choose what is paid' : !online ? OFFLINE_PAYMENT.button(km(total)) : `Record ${km(total)} · ${METHOD_LABEL[method]}`}
       </Button>
-      {!online && (
-        <p className="text-center text-sm font-medium text-foreground" data-pay-fiscal-offline>
-          {OFFLINE_PAYMENT.saved}{adapterReceipt ? ` ${OFFLINE_PAYMENT.fiscalAfterSync}` : deviceReceipt ? ` ${OFFLINE_PAYMENT.fiscalDevice}` : ''}
-        </p>
-      )}
       {fiscalNeeded && (
         <p className="text-center text-xs text-muted-foreground">Ring the sale up on the fiscal device first: tirumi does not issue fiscal receipts.</p>
       )}

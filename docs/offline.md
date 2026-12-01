@@ -33,8 +33,11 @@ outage in the middle of service, with a reload or a phone restart inside it.
 - Where a fiscal adapter is switched on (`fiscal.*`, Croatia, Serbia, Republika Srpska), the
   receipt is requested by F's dispatcher from the `payment.recorded` event, and that event exists
   only once the payment reached the server. A payment recorded offline is therefore fiscalised
-  after the sync. The pay sheet says so while offline: "Saved on this till. It is recorded when
-  the connection is back; the fiscal receipt is issued then."
+  after the sync. The pay sheet says so while offline, beside the cash choice (so a short till
+  screen still shows it): "The fiscal receipt is issued once the payment is recorded, after the
+  sync." In FBiH and Brčko it says "Ring the sale up on the fiscal device as usual: it works
+  without the internet."; with no fiscal path, "Saved on this till. It is recorded when the
+  connection is back." The button itself reads "Save 39.60 KM cash · sent when back online".
 
 ## 2. The queue (one per device and user)
 

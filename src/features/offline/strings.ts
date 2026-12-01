@@ -67,7 +67,7 @@ export const OFFLINE_PAYMENT = {
   cashOnly: 'Offline: only cash can be recorded. Card, transfer, voucher and on account need the connection.',
   saved: 'Saved on this till. It is recorded when the connection is back.',
   /** Croatia, Serbia, Republika Srpska: the receipt is requested from the payment once it reaches the server. */
-  fiscalAfterSync: 'The fiscal receipt is issued then, after the sync.',
+  fiscalAfterSync: 'The fiscal receipt is issued once the payment is recorded, after the sync.',
   /** FBiH and Brčko: the venue's certified device issues it, with or without the internet. */
   fiscalDevice: 'Ring the sale up on the fiscal device as usual: it works without the internet.',
   button: (amount: string) => `Save ${amount} cash · sent when back online`,

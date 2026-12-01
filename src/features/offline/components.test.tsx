@@ -178,7 +178,7 @@ describe('the till\'s pay sheet offline', () => {
     render(wrap(<PaySheet check={check} settings={settings('hr')} onPaid={paid} />));
     expect(screen.getByText(/only cash can be recorded/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Card' })).toBeDisabled();
-    expect(screen.getByText('Saved on this till. It is recorded when the connection is back. The fiscal receipt is issued then, after the sync.')).toBeInTheDocument();
+    expect(screen.getByText('The fiscal receipt is issued once the payment is recorded, after the sync.')).toBeInTheDocument();
     const save = screen.getByRole('button', { name: /^Save 24\.00\s.*cash · sent when back online$/ });
     await act(async () => { fireEvent.click(save); });
     await waitFor(() => expect(paid).toHaveBeenCalledWith(0));
@@ -190,7 +190,13 @@ describe('the till\'s pay sheet offline', () => {
   it('in FBiH the venue\'s fiscal device issues the receipt, with or without the internet', () => {
     goOffline(true);
     render(wrap(<PaySheet check={check} settings={settings('ba-fbih')} onPaid={() => undefined} />));
-    expect(screen.getByText('Saved on this till. It is recorded when the connection is back. Ring the sale up on the fiscal device as usual: it works without the internet.')).toBeInTheDocument();
+    expect(screen.getByText('Ring the sale up on the fiscal device as usual: it works without the internet.')).toBeInTheDocument();
+  });
+
+  it('with no fiscal path, says the cash is kept and recorded later', () => {
+    goOffline(true);
+    render(wrap(<PaySheet check={check} settings={settings('none')} onPaid={() => undefined} />));
+    expect(screen.getByText('Saved on this till. It is recorded when the connection is back.')).toBeInTheDocument();
   });
 
   it('counts this device\'s waiting payment: the same money is not offered twice', async () => {
