@@ -61,7 +61,12 @@ async function device(browser: Browser, shared: SharedBackend, opts: { serviceWo
   await shared.signInWaiter(context);
   const page = await context.newPage();
   const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('pageerror', (e) => {
+    // WebKit reports a request the outage cut (or the lost answer below) as a page error even when
+    // the app caught it; the same filter as admin-roles.spec.ts. Real exceptions still count.
+    if (/due to access control checks|^Load failed$/.test(e.message)) return;
+    errors.push(String(e));
+  });
   if (process.env.I4_DEBUG) {
     page.on('pageerror', (e) => console.log('[pageerror]', e.stack ?? String(e)));
     page.on('console', (m) => { if (m.type() === 'error') console.log('[console]', m.text()); });

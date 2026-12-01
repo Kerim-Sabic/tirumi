@@ -1135,16 +1135,18 @@ const KitchenDisplay = () => {
         scope: { itemIds, orderId: owner?.id ?? null, tableNumber: owner?.table_number ?? null },
       },
       direct,
+      // Kept on this tablet: the ticket changes column now, as the database will (forward only),
+      // in the same moment its "waiting" mark appears. Online, the refetch moves it.
+      { onQueue: () => patchItems(itemIds, status, 'derive') },
     );
     return done.queued ? done.intent.id : null;
-  }, []);
+  }, [patchItems]);
 
   const bumpItem = useCallback(async (itemId: string, status: OrderItemStatus) => {
     patchItems([itemId], status);
     let queued: string | null = null;
     try {
       queued = await bumpOrQueue([itemId], status, () => bumpOrderItem(itemId, status));
-      if (queued) patchItems([itemId], status, 'derive');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not update that line');
     }
@@ -1164,11 +1166,8 @@ const KitchenDisplay = () => {
         const result = await bumpOrderItems(itemIds, status);
         if (result.failed > 0) toast.warning(`${result.updated} updated, ${result.failed} could not be`);
       });
-      if (queued) {
-        patchItems(itemIds, status, 'derive');
-        // Undo of a bump still waiting on this tablet takes it out of the queue.
-        setLastBump((b) => (b && b.kind !== 'served' && b.itemIds === itemIds ? { ...b, queuedId: queued! } : b));
-      }
+      // Undo of a bump still waiting on this tablet takes it out of the queue.
+      if (queued) setLastBump((b) => (b && b.kind !== 'served' && b.itemIds === itemIds ? { ...b, queuedId: queued! } : b));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not update those lines');
     }

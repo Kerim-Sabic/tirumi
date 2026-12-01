@@ -213,8 +213,10 @@ export type RunOrQueue<T> = { queued: false; result: T } | { queued: true; inten
  * Do it now if the device is online and nothing is waiting before it; otherwise, or when the
  * connection drops on the way, keep it in the queue with the SAME key (the request may have
  * reached the server: the replay then returns the first answer). A refusal is thrown as usual.
+ * `onQueue` runs just before it is kept, so the screen can show what the kept tap will do (a ticket
+ * changing column) in the same moment as its "waiting" mark.
  */
-export async function runOrQueue<T>(input: EnqueueInput, direct: () => Promise<T>): Promise<RunOrQueue<T>> {
+export async function runOrQueue<T>(input: EnqueueInput, direct: () => Promise<T>, opts: { onQueue?: () => void } = {}): Promise<RunOrQueue<T>> {
   const rt = offlineRuntime();
   await rt.ready;
   if (onlineNow() && rt.queue.getState().waiting === 0) {
@@ -224,6 +226,7 @@ export async function runOrQueue<T>(input: EnqueueInput, direct: () => Promise<T
       if (!isRetryable(error)) throw error;
     }
   }
+  opts.onQueue?.();
   const intent = await rt.queue.enqueue(input);
   return { queued: true, intent };
 }
