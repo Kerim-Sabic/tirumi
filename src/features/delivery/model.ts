@@ -15,6 +15,10 @@ export const CHANNEL_WORD: Record<Channel, string> = {
   wolt: 'WOLT', glovo: 'GLOVO', korpa: 'KORPA', zapp: 'ZAPP', phone: 'PHONE', other: 'DELIVERY',
 };
 
+/** A platform collects the guest's payment and owes the restaurant for the products. The phone (and any other channel) does not. */
+export const PLATFORM_CHANNELS: readonly Channel[] = ['wolt', 'glovo', 'korpa', 'zapp'];
+export const isPlatform = (channel: string | null | undefined): boolean => (PLATFORM_CHANNELS as readonly string[]).includes(channel ?? '');
+
 export const isChannel = (value: unknown): value is Channel => typeof value === 'string' && (CHANNELS as readonly string[]).includes(value);
 
 /** WOLT / GLOVO / KORPA / ZAPP / PHONE; DELIVERY for a channel this version does not know. */

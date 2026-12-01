@@ -1189,7 +1189,8 @@ $$;
 /**
  * Delivery orders in a period of trading days, by channel (manager only): orders, products at the platform's prices,
  * merchant-funded discounts, what the platform OWES (not collected: nothing records a payment yet, and settlements
- * are not tracked), cancelled by the platform, and orders still needing someone. Not a fiscal document.
+ * are not tracked), cancelled by the platform, and orders still needing someone. Not a fiscal document. Only a platform
+ * (Wolt, Glovo, Korpa, Zapp) owes anything: for a phone order the guest pays the restaurant, so its owed figure is 0.
  */
 CREATE FUNCTION public.reports_delivery(_from date, _to date) RETURNS jsonb
     LANGUAGE plpgsql STABLE SECURITY DEFINER
@@ -1221,12 +1222,14 @@ BEGIN
                            (count(*) FILTER (WHERE state NOT IN ('cancelled_by_platform', 'cancelled')))::int AS n,
                            COALESCE(sum(items_minor) FILTER (WHERE state NOT IN ('cancelled_by_platform', 'cancelled')), 0)::bigint AS items,
                            COALESCE(sum(merchant_discount_minor) FILTER (WHERE state NOT IN ('cancelled_by_platform', 'cancelled')), 0)::bigint AS md,
-                           COALESCE(sum(owed_minor) FILTER (WHERE state NOT IN ('cancelled_by_platform', 'cancelled')), 0)::bigint AS owed,
+                           COALESCE(sum(owed_minor) FILTER (WHERE state NOT IN ('cancelled_by_platform', 'cancelled')
+                                                              AND channel IN ('wolt', 'glovo', 'korpa', 'zapp')), 0)::bigint AS owed,
                            (count(*) FILTER (WHERE state IN ('cancelled_by_platform', 'cancelled')))::int AS cancelled,
                            COALESCE(sum(owed_minor) FILTER (WHERE state IN ('cancelled_by_platform', 'cancelled')), 0)::bigint AS cancelled_minor,
                            (count(*) FILTER (WHERE attention_reason IS NOT NULL AND acknowledged_at IS NULL))::int AS attention
                       FROM s GROUP BY channel) x ON x.channel = c.channel), '[]'::jsonb),
-      'owed_minor', COALESCE((SELECT sum(owed_minor) FROM s WHERE state NOT IN ('cancelled_by_platform', 'cancelled')), 0)::bigint,
+      'owed_minor', COALESCE((SELECT sum(owed_minor) FROM s WHERE state NOT IN ('cancelled_by_platform', 'cancelled')
+                                                              AND channel IN ('wolt', 'glovo', 'korpa', 'zapp')), 0)::bigint,
       'settled_tracked', false,
       'notice', 'Owed by the platforms for the products, not money collected: no platform payment or payout is recorded here. Not a fiscal document.')
   );

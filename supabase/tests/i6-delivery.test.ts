@@ -461,15 +461,18 @@ describe('reports', () => {
     await ingest(payload('q-2', { channel: 'glovo', lines: [L(BURGER, 1, 1000)] }));
     const gone = await ingest(payload('q-3', { channel: 'glovo', lines: [L(BURGER, 1, 700)] }));
     await ingest(payload('q-3', { channel: 'glovo', version: '2026-12-04T12:05:00Z', status: 'cancelled' }));
+    await ingest(payload('q-5', { channel: 'phone', lines: [L(BURGER, 1, 2500)] }));
     expect(gone.state).toBe('ordered_in_kitchen');
     await db.exec(`UPDATE public.external_orders SET created_at = '2026-12-04 12:00 Europe/Sarajevo'`);
     await header(VENUE);
-    const r = await as<{ owed_minor: number; settled_tracked: boolean; notice: string; channels: { channel: string; orders: number; owed_minor: number; cancelled: number; cancelled_minor: number; needs_attention: number; merchant_discount_minor: number }[] }>(
+    const r = await as<{ owed_minor: number; settled_tracked: boolean; notice: string; channels: { channel: string; orders: number; items_minor: number; owed_minor: number; cancelled: number; cancelled_minor: number; needs_attention: number; merchant_discount_minor: number }[] }>(
       db, MANAGER, `SELECT public.reports_delivery('2026-12-04', '2026-12-04') AS r`);
     expect(r.error).toBeNull();
     const by = Object.fromEntries(r.data!.channels.map((c) => [c.channel, c]));
     expect(by.wolt).toMatchObject({ orders: 1, owed_minor: 3200, merchant_discount_minor: 500 });
     expect(by.glovo).toMatchObject({ orders: 1, owed_minor: 1000, cancelled: 1, cancelled_minor: 700, needs_attention: 1 });
+    // A phone order is counted and shown, but no platform owes it: the guest pays the restaurant.
+    expect(by.phone).toMatchObject({ orders: 1, items_minor: 2500, owed_minor: 0 });
     expect(r.data!.owed_minor).toBe(4200);
     expect(r.data!.settled_tracked).toBe(false);
     expect(r.data!.notice).toMatch(/not money collected/);

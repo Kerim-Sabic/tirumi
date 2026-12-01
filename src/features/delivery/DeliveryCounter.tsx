@@ -16,7 +16,7 @@ import {
   useDeliveryAck, useDeliveryBoard, useDeliveryHandover, useDeliveryRetry, useDishChoices, useMapItem,
 } from './api';
 import {
-  alarms, canHandOver, canRetry, clock, groupByChannel, isAlarm, isClosed, money, openCount, readyCount, unmappedLines,
+  alarms, canHandOver, canRetry, clock, groupByChannel, isAlarm, isClosed, isPlatform, money, openCount, readyCount, unmappedLines,
   type DeliveryOrder,
 } from './model';
 import { alarmSentence, type Say } from './alarm-text';
@@ -107,10 +107,10 @@ function DeliveryCard({ o }: { o: DeliveryOrder }) {
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate font-sans text-base font-semibold text-foreground">{o.guest_name ?? '—'}</p>
-          <p className="font-sans text-sm text-muted-foreground">
+          <p className="font-sans text-sm text-muted-foreground [&>span]:whitespace-nowrap">
             {o.state === 'scheduled' && o.pickup_eta
               ? say('for_later', { time: when, fire: clock(o.fire_at) })
-              : when ? say('at_time', { time: when }) : say(`st_${o.state}` as DeliveryKey)}
+              : when ? <span>{say('at_time', { time: when })}</span> : say(`st_${o.state}` as DeliveryKey)}
             {o.own_delivery && ` · ${say('own_delivery')}`}
           </p>
         </div>
@@ -149,7 +149,7 @@ function DeliveryCard({ o }: { o: DeliveryOrder }) {
       </ul>
 
       <div className="mt-3 flex items-center gap-2 border-t border-border/70 pt-3 font-sans text-sm">
-        <span className="flex-1 text-muted-foreground">{say('owed')}: <span className="font-semibold text-foreground tabular-nums">{money(o.owed_minor, o.currency)}</span></span>
+        <span className="flex-1 text-muted-foreground">{isPlatform(o.channel) ? say('owed') : say('total')}: <span className="font-semibold text-foreground tabular-nums">{money(o.owed_minor, o.currency)}</span></span>
         {!closed && o.own_delivery && o.guest_phone && (
           <a href={`tel:${o.guest_phone}`} aria-label={o.guest_name ?? o.guest_phone}
             className="flex h-11 w-11 items-center justify-center rounded-md border border-border hover:bg-muted"><Phone className="h-4 w-4" aria-hidden /></a>
@@ -169,8 +169,8 @@ function DeliveryCard({ o }: { o: DeliveryOrder }) {
         <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 font-sans text-sm" data-testid="delivery-details">
           <dt className="text-muted-foreground">{say('rep_products')}</dt><dd className="tabular-nums">{money(o.items_minor, o.currency)}</dd>
           <dt className="text-muted-foreground">{say('rep_discounts')}</dt><dd className="tabular-nums">{money(o.merchant_discount_minor, o.currency)}</dd>
-          <dt className="font-semibold">{say('owed')}</dt><dd className="font-semibold tabular-nums">{money(o.owed_minor, o.currency)}</dd>
-          <dd className="col-span-2 text-xs text-muted-foreground">{say('owed_note')} {say('platform_note')}</dd>
+          <dt className="font-semibold">{isPlatform(o.channel) ? say('owed') : say('total')}</dt><dd className="font-semibold tabular-nums">{money(o.owed_minor, o.currency)}</dd>
+          {isPlatform(o.channel) && <dd className="col-span-2 text-xs text-muted-foreground">{say('owed_note')} {say('platform_note')}</dd>}
           {o.own_delivery && o.delivery_address && (<><dt className="text-muted-foreground">{say('own_delivery')}</dt><dd className="text-end">{o.delivery_address}</dd></>)}
         </dl>
       )}
@@ -236,7 +236,7 @@ export function DeliveryCounter({ embedded = false }: { embedded?: boolean }) {
 
         {data && urgent.length > 0 && (
           <p className={cn('mt-4 flex items-center gap-2 font-sans text-sm font-bold', TONE.late.text)} role="status" data-testid="delivery-attention">
-            <AlertTriangle className="h-4 w-4" aria-hidden /> {say('alarm_title_n', { n: urgent.length })}
+            <AlertTriangle className="h-4 w-4" aria-hidden /> {urgent.length === 1 ? say('alarm_title_1') : say('alarm_title_n', { n: urgent.length })}
           </p>
         )}
 

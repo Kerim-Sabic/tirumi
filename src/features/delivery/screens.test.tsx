@@ -72,7 +72,7 @@ describe('the counter list', () => {
     expect(cards[0].getAttribute('data-alarm')).toBe('true');
     expect(within(cards[0]).getByTestId('delivery-alarm-text').textContent).toContain('Lentil Soup is sold out or short. The order is in the kitchen anyway.');
     expect(within(screen.getByTestId('delivery-section-phone')).getByText('PHONE', { selector: '[data-testid="delivery-channel"]' })).toBeTruthy();
-    expect(screen.getByTestId('delivery-attention').textContent).toContain('1 delivery orders need you');
+    expect(screen.getByTestId('delivery-attention').textContent).toContain('1 delivery order needs you');
   });
 
   it('"Got it" acknowledges the row, and the order itself is not touched', async () => {

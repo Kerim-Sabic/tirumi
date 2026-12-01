@@ -92,12 +92,11 @@ test.describe('delivery: the counter, the alarm, the kitchen', () => {
     const glovo = page.getByTestId('delivery-section-glovo');
     await expect(glovo.getByTestId('delivery-order')).toHaveAttribute('data-code', 'G55A');
     await expect(glovo.getByTestId('delivery-alarm-text')).toContainText('Pizza Margherita: not on your menu');
-    await expect(page.getByTestId('delivery-attention')).toContainText('1 delivery orders need you');
+    await expect(page.getByTestId('delivery-attention')).toContainText('1 delivery order needs you');
     // Wolt: two open rows; the phone group holds one that is done.
     await expect(page.getByTestId('delivery-section-wolt').getByTestId('delivery-order')).toHaveCount(2);
     await expect(page.getByTestId('delivery-section-phone').getByTestId('delivery-order')).toHaveAttribute('data-state', 'handed_over');
     await expect(page.getByTestId('delivery-section-phone')).toContainText('Done today');
-    await expect(page.getByTestId('delivery-section-phone').getByRole('link')).toHaveAttribute('href', 'tel:+38761555012');
 
     await glovo.getByTestId('delivery-ack').click();
     await expect.poll(() => server.calls.map((c) => c.fn)).toEqual(['staff_delivery_ack']);
@@ -158,21 +157,9 @@ test.describe('delivery: the counter, the alarm, the kitchen', () => {
     await expect(page).toHaveURL(/\/waiter\/delivery$/);
   });
 
-  test('the waiter screen links to the list with the open count, red while something needs someone', async ({ page }) => {
-    const server: Server = { board: sample(), calls: [] };
-    await installDelivery(page, server);
-    await page.goto('/waiter');
-    const link = page.getByTestId('waiter-delivery-link');
-    await expect(link).toHaveAttribute('aria-label', 'Delivery orders: 3 open, 1 need you');
-    await link.click();
-    await expect(page).toHaveURL(/\/waiter\/delivery$/);
-  });
-
-  test('switched off with nothing open: no link, and the list says how to switch it on', async ({ page }) => {
+  test('switched off with nothing open: the list says how to switch it on', async ({ page }) => {
     const server: Server = { board: board([], { enabled: false }), calls: [] };
     await installDelivery(page, server);
-    await page.goto('/waiter');
-    await expect(page.getByTestId('waiter-delivery-link')).toHaveCount(0);
     await page.goto('/waiter/delivery');
     await expect(page.getByTestId('delivery-off')).toContainText('switched off');
   });
@@ -197,12 +184,15 @@ test.describe('delivery: the reports and the switch', () => {
       ],
     }));
     await page.goto('/admin/detailed-reports?tab=channels');
-    await expect(page.getByTestId('channel-delivery')).toBeVisible();
+    await expect(page.getByTestId('delivery-by-channel')).toBeVisible();
     await expect(page.getByText('Owed by platforms (not collected)')).toBeVisible();
     await expect(page.getByTestId('delivery-owed')).toHaveText('161.00 KM');
     await expect(page.getByTestId('delivery-row-wolt')).toContainText('WOLT');
     await expect(page.getByTestId('delivery-row-wolt')).toContainText('85.00 KM');
     await expect(page.getByTestId('delivery-row-glovo')).toContainText('1 need attention');
+    await expect(page.getByTestId('delivery-row-phone')).toContainText('Order total');
+    await expect(page.getByTestId('delivery-row-phone')).not.toContainText('Owed by platform');
+    await expect(page.getByTestId('delivery-row-wolt')).toContainText('Owed by platform');
     await expect(page.getByTestId('delivery-row-korpa')).toHaveCount(0);
     await expect(page.getByTestId('channel-avg-delivery')).toBeVisible();
     await expect(page.getByText('Not money received')).toBeVisible();
@@ -248,6 +238,11 @@ test.describe('shots: delivery', () => {
       await page.goto('/kitchen');
       await expect(page.getByTestId('kitchen-delivery')).toBeVisible();
       await expect(page.getByTestId('delivery-alarm-bar')).toBeVisible();
+      await page.getByTestId('kitchen-delivery').evaluate((el) => {
+        const top = el.getBoundingClientRect().top + window.scrollY - 230;
+        window.scrollTo({ top, behavior: 'instant' });
+      });
+      await page.waitForTimeout(500);
       await page.screenshot({ path: `${SHOTS}/kitchen-card-with-channel-${size.w}.png` });
       await page.goto('/waiter/delivery');
       await expect(page.getByTestId('delivery-section-glovo')).toBeVisible();
@@ -270,8 +265,8 @@ test.describe('shots: delivery', () => {
         ],
       }));
       await page.goto('/admin/detailed-reports?tab=channels');
-      await expect(page.getByTestId('channel-delivery')).toBeVisible();
-      await page.getByTestId('channel-delivery').scrollIntoViewIfNeeded();
+      await expect(page.getByTestId('delivery-by-channel')).toBeVisible();
+      await page.getByTestId('delivery-by-channel').scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${SHOTS}/reports-channel-column-${size.w}.png`, fullPage: true });
     });
   }

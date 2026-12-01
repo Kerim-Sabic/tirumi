@@ -6,7 +6,7 @@
  */
 import { Bike, ShoppingBag, TableProperties } from 'lucide-react';
 import { AdminCard, AdminCardHeader, EmptyState } from '@/components/admin/AdminCard';
-import { channelWord } from '@/features/delivery/model';
+import { channelWord, isPlatform } from '@/features/delivery/model';
 import { useChannels, useDeliveryReport } from './api';
 import { dayText, errorText, money, pct, whole } from './model';
 import { ErrorNote, NotFiscal, Rows, Tile, Tiles } from './parts';
@@ -100,42 +100,36 @@ export default function ChannelsTab({ range }: { range: { from: string; to: stri
           </div>
 
           {hasDelivery && delivery && (
-            <AdminCard aria-labelledby="channel-delivery" data-testid="channel-delivery">
+            <AdminCard aria-labelledby="channel-delivery" data-testid="delivery-by-channel">
               <AdminCardHeader icon={Bike} titleId="channel-delivery" title="Delivery by channel" description="Orders from Wolt, Glovo, Korpa and the phone, at the platform's prices, less your own discounts." />
               <div className="border-t border-border/70 px-5 py-4 sm:px-6">
                 <p className="text-[13px] font-sans font-medium text-muted-foreground">Owed by platforms (not collected)</p>
                 <p className="mt-1 font-sans text-[26px] font-semibold leading-none tracking-tight tabular-nums text-foreground" data-testid="delivery-owed">{money(delivery.owed_minor, delivery.currency)}</p>
                 <p className="mt-2 text-xs font-sans leading-snug text-muted-foreground">Not money received: no platform payment or payout is recorded here, and settlements are not tracked. This is not a fiscal document.</p>
               </div>
-              <div className="overflow-x-auto border-t border-border/70">
-                <table className="w-full min-w-[520px] text-sm font-sans" data-testid="delivery-channels">
-                  <thead>
-                    <tr className="text-xs text-muted-foreground">
-                      <th scope="col" className="px-5 py-2 text-start font-medium sm:px-6">Channel</th>
-                      <th scope="col" className="px-2 py-2 text-end font-medium">Orders</th>
-                      <th scope="col" className="px-2 py-2 text-end font-medium">Products</th>
-                      <th scope="col" className="px-2 py-2 text-end font-medium">Your discounts</th>
-                      <th scope="col" className="px-2 py-2 text-end font-medium">Owed by platform</th>
-                      <th scope="col" className="px-5 py-2 text-end font-medium sm:px-6">Cancelled</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {delivery.channels.filter((c) => c.orders + c.cancelled > 0).map((c) => (
-                      <tr key={c.channel} className="border-t border-border/70" data-testid={`delivery-row-${c.channel}`}>
-                        <th scope="row" className="px-5 py-2.5 text-start font-semibold sm:px-6">
+              <ul className="border-t border-border/70" data-testid="delivery-channels">
+                {delivery.channels.filter((c) => c.orders + c.cancelled > 0).map((c) => {
+                  const platform = isPlatform(c.channel);
+                  return (
+                    <li key={c.channel} className="border-b border-border/70 px-5 py-3 last:border-b-0 sm:px-6" data-testid={`delivery-row-${c.channel}`}>
+                      <div className="flex items-baseline justify-between gap-3">
+                        <p className="font-sans text-sm font-semibold">
                           {channelWord(c.channel)}
                           {c.needs_attention > 0 && <span className="ms-2 rounded-full bg-destructive/10 px-2 py-0.5 text-[11px] font-semibold text-destructive-strong">{c.needs_attention} need attention</span>}
-                        </th>
-                        <td className="px-2 py-2.5 text-end tabular-nums">{whole(c.orders)}</td>
-                        <td className="px-2 py-2.5 text-end tabular-nums">{money(c.items_minor, delivery.currency)}</td>
-                        <td className="px-2 py-2.5 text-end tabular-nums">{money(c.merchant_discount_minor, delivery.currency)}</td>
-                        <td className="px-2 py-2.5 text-end font-semibold tabular-nums">{money(c.owed_minor, delivery.currency)}</td>
-                        <td className="px-5 py-2.5 text-end tabular-nums sm:px-6">{c.cancelled > 0 ? `${whole(c.cancelled)} · ${money(c.cancelled_minor, delivery.currency)}` : '0'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                        </p>
+                        <p className="text-end font-sans">
+                          <span className="block text-[11px] text-muted-foreground">{platform ? 'Owed by platform' : 'Order total'}</span>
+                          <span className="font-semibold tabular-nums">{money(platform ? c.owed_minor : Math.max(c.items_minor - c.merchant_discount_minor, 0), delivery.currency)}</span>
+                        </p>
+                      </div>
+                      <p className="mt-1 font-sans text-xs tabular-nums text-muted-foreground">
+                        {whole(c.orders)} orders · products {money(c.items_minor, delivery.currency)} · your discounts {money(c.merchant_discount_minor, delivery.currency)}
+                        {c.cancelled > 0 && ` · ${whole(c.cancelled)} cancelled (${money(c.cancelled_minor, delivery.currency)})`}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
             </AdminCard>
           )}
         </>
