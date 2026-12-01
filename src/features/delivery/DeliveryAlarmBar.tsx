@@ -57,7 +57,9 @@ export default function DeliveryAlarmBar({ screen }: SlotProps['staff.print-aler
       aria-label={say('title')}
       className={cn('overflow-hidden rounded-xl border-2 bg-[hsl(0_72%_97%)] shadow-sm', TONE.late.border, screen === 'kitchen' && 'mx-4 mt-4')}
     >
-      <ul role="alert" aria-live="assertive" className="divide-y divide-border/60">
+      {/* An alert where someone cooks or serves; on the manager's admin pages it is announced politely (a status), so it never
+          interrupts what the manager is reading. */}
+      <ul role={screen === 'admin' ? 'status' : 'alert'} aria-live={screen === 'admin' ? 'polite' : 'assertive'} className="divide-y divide-border/60">
         {shown.map((o) => (
           <li key={o.id} className="flex items-start gap-3 px-3 py-2.5 sm:px-4" data-testid="delivery-alarm" data-channel={o.channel} data-code={o.display_code ?? ''}>
             <AlertTriangle className={cn('mt-0.5 h-5 w-5 shrink-0', TONE.late.text)} aria-hidden />
