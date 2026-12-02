@@ -10,7 +10,7 @@ import type { CoursedLine } from './pad-model';
 
 /** "Course: Mains ▾" under a pad line. Nothing while courses are off. 44 px to tap. */
 export function CourseChip({ line, onChange }: { line: CoursedLine; onChange: (course: number | undefined) => void }) {
-  const courses = useStaffCourses();
+  const courses = useStaffCourses(true, true);
   if (!courses.data?.enabled || courses.data.courses.length === 0) return null;
   const menuCourse = courses.data.items[line.menu_item_id];
   const value = line.course ?? menuCourse ?? '';

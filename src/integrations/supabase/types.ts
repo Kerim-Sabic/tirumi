@@ -11833,7 +11833,7 @@ export type Database = {
       staff_check_courses: { Args: { _check_id: string }; Returns: Json }
       staff_close_all_tables: { Args: never; Returns: Json }
       staff_close_session: { Args: { _session_id: string }; Returns: Json }
-      staff_courses: { Args: never; Returns: Json }
+      staff_courses: { Args: { _with_items?: boolean }; Returns: Json }
       staff_courses_tick: { Args: never; Returns: number }
       staff_decide_reservation: {
         Args: { _decision: string; _id: string; _reply?: string }

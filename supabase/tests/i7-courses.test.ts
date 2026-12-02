@@ -416,6 +416,20 @@ describe('what staff and the guest see', () => {
   });
 });
 
+describe('the dish map for the waiter pad', () => {
+  it('is asked for, not sent by default, and follows the same rule as a placed line', async () => {
+    await coursedMenu();
+    const plain = await as<{ items: Record<string, number> }>(WAITER, `SELECT public.staff_courses() AS r`);
+    expect(plain.items).toEqual({});
+    const full = await as<{ items: Record<string, number> }>(WAITER, `SELECT public.staff_courses(true) AS r`);
+    expect(full.items).toEqual({ [SOUP]: 2, [STEAK]: 3, [CAKE]: 4, [COLA]: 1 });
+    const rule = await rows<{ id: string; c: number }>(`SELECT id, public.course_for_item(venue_id, id, station) AS c FROM public.menu_items WHERE venue_id = $1`, [VENUE]);
+    expect(Object.fromEntries(rule.map((r) => [r.id, r.c]))).toEqual(full.items);
+    await db.exec(`DELETE FROM public.venue_features WHERE feature = 'courses'`);
+    expect((await as<{ items: Record<string, number> }>(WAITER, `SELECT public.staff_courses(true) AS r`)).items).toEqual({});
+  });
+});
+
 describe('admin', () => {
   it('saves the courses and the setting (managers only, replay-safe), sets category and dish courses', async () => {
     await switchOn();

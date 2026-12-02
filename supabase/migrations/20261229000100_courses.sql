@@ -866,28 +866,39 @@ $$;
 -- ============================================================ what staff and guests read
 
 /** The courses and the switch, for the kitchen, the waiter and the till. */
-CREATE FUNCTION public.staff_courses() RETURNS jsonb
+CREATE FUNCTION public.staff_courses(_with_items boolean DEFAULT false) RETURNS jsonb
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
 DECLARE
   v_venue uuid := public.current_venue();
   v_cfg public.course_settings;
+  v_on boolean;
 BEGIN
   IF v_venue IS NULL OR NOT public.can_staff(v_venue) THEN
     RAISE EXCEPTION 'Only staff can do this' USING ERRCODE = 'insufficient_privilege';
   END IF;
   v_cfg := public.course_settings_of(v_venue);
+  v_on := public.feature_enabled(v_venue, 'courses');
   RETURN jsonb_build_object(
-    'enabled', public.feature_enabled(v_venue, 'courses'),
+    'enabled', v_on,
     'auto_fire', v_cfg.auto_fire, 'auto_fire_minutes', v_cfg.auto_fire_minutes, 'default_course', v_cfg.default_course,
     'courses', COALESCE((SELECT jsonb_agg(jsonb_build_object('course', c.course, 'name', c.name, 'name_bs', c.name_bs,
                                                              'name_ar', c.name_ar, 'fire_at_once', c.fire_at_once) ORDER BY c.course)
                            FROM public.courses_of(v_venue) c), '[]'::jsonb),
-    -- Each dish's course as the menu sets it, for the waiter's pad (only while the switch is on).
-    'items', CASE WHEN public.feature_enabled(v_venue, 'courses') THEN COALESCE((
-               SELECT jsonb_object_agg(mi.id, public.course_for_item(v_venue, mi.id, mi.station))
-                 FROM public.menu_items mi WHERE mi.venue_id = v_venue AND mi.deleted_at IS NULL), '{}'::jsonb)
+    -- Each dish's course as the menu sets it, for the waiter's pad only (asked for, and only while the switch is on).
+    -- The same rule as course_for_item(), as one query: the kitchen and the till never ask for it.
+    'items', CASE WHEN v_on AND _with_items THEN COALESCE((
+               WITH c AS (SELECT * FROM public.courses_of(v_venue)),
+                    lim AS (SELECT max(course) AS top, min(course) FILTER (WHERE fire_at_once) AS at_once FROM c)
+               SELECT jsonb_object_agg(mi.id, LEAST(COALESCE(mi.course, cat.course,
+                                                         CASE WHEN mi.station = 'bar' THEN lim.at_once END,
+                                                         v_cfg.default_course), lim.top))
+                 FROM public.menu_items mi
+                 CROSS JOIN lim
+                 LEFT JOIN public.subcategories sc ON sc.id = mi.subcategory_id
+                 LEFT JOIN public.categories cat ON cat.id = sc.category_id
+                WHERE mi.venue_id = v_venue AND mi.deleted_at IS NULL), '{}'::jsonb)
              ELSE '{}'::jsonb END);
 END;
 $$;
@@ -1106,11 +1117,11 @@ REVOKE ALL ON FUNCTION public.courses_of(uuid), public.course_settings_of(uuid),
 GRANT EXECUTE ON FUNCTION public.run_scheduled_courses(), public.course_auto_fire_due(uuid) TO service_role;
 
 REVOKE ALL ON FUNCTION public.staff_fire_course(uuid, text, smallint, text), public.staff_courses_tick(),
-  public.staff_place_order_courses(uuid, jsonb, text, text), public.staff_courses(), public.staff_check_courses(uuid),
+  public.staff_place_order_courses(uuid, jsonb, text, text), public.staff_courses(boolean), public.staff_check_courses(uuid),
   public.admin_get_courses(), public.admin_save_courses(jsonb, text, integer, smallint, text),
   public.admin_set_course(text, uuid, smallint) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.staff_fire_course(uuid, text, smallint, text), public.staff_courses_tick(),
-  public.staff_place_order_courses(uuid, jsonb, text, text), public.staff_courses(), public.staff_check_courses(uuid),
+  public.staff_place_order_courses(uuid, jsonb, text, text), public.staff_courses(boolean), public.staff_check_courses(uuid),
   public.admin_get_courses(), public.admin_save_courses(jsonb, text, integer, smallint, text),
   public.admin_set_course(text, uuid, smallint) TO authenticated, service_role;
 

@@ -28,7 +28,8 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T
 
 // ------------------------------------------------------------- staff
 
-export const fetchStaffCourses = () => rpc<StaffCourses>('staff_courses');
+/** The switch and the list; `withItems` adds each dish's course (the waiter's pad only: the kitchen and the till do not need it). */
+export const fetchStaffCourses = (withItems = false) => rpc<StaffCourses>('staff_courses', { _with_items: withItems });
 export const fetchCheckCourses = (checkId: string) => rpc<CheckCourses>('staff_check_courses', { _check_id: checkId });
 
 /** Fire the table's next held course (or the one named). `source`: where the tap was ('waiter' phone or 'till'). */
@@ -43,8 +44,11 @@ export const placeOrderWithCourses = <T>(checkId: string, items: unknown[], idem
   rpc<T>('staff_place_order_courses', { _check_id: checkId, _items: items, _idempotency_key: idempotencyKey, _guest_label: guestLabel });
 
 /** The switch, the list and each dish's course; refreshed every minute and on focus. */
-export function useStaffCourses(enabled = true) {
-  return useQuery({ queryKey: COURSE_KEYS.staff(), queryFn: fetchStaffCourses, enabled, staleTime: 60_000, retry: 1 });
+export function useStaffCourses(enabled = true, withItems = false) {
+  return useQuery({
+    queryKey: [...COURSE_KEYS.staff(), withItems ? 'items' : 'list'], queryFn: () => fetchStaffCourses(withItems),
+    enabled, staleTime: 60_000, retry: 1,
+  });
 }
 
 // ------------------------------------------------------------- guest

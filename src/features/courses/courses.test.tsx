@@ -174,7 +174,7 @@ describe('Fire mains', () => {
     rpc.mockReset();
     answer({ ...on, enabled: false });
     wrap(<FireCourseButton checkId="c2" />);
-    await waitFor(() => expect(rpc).toHaveBeenCalledWith('staff_courses', {}));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith('staff_courses', { _with_items: false }));
     await new Promise((r) => setTimeout(r, 50));
     expect(rpc.mock.calls.map((c) => c[0])).toEqual(['staff_courses']);
   });
