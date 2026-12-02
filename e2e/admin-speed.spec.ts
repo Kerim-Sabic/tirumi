@@ -225,7 +225,7 @@ test.describe('admin on a laptop', () => {
     await expect(sidebar(page).getByRole('link')).toHaveText(['Home', 'Service', 'Menu', 'Reports', 'Setup']);
     await expect(sidebar(page).getByRole('link', { name: 'Service' })).toHaveAttribute('aria-current', 'location');
     await expectFirstTabs(page, ['Orders', 'Reservations', 'Tonight’s waiters']);
-    await expect(tabs(page).getByRole('link', { name: 'Orders' })).toHaveAttribute('aria-current', 'page');
+    await expect(tabs(page).getByRole('link', { name: 'Orders', exact: true })).toHaveAttribute('aria-current', 'page');
 
     // Everything in the sidebar is on screen at 1366×768: nothing to scroll to, in it or in its middle.
     const aside = page.locator('aside');

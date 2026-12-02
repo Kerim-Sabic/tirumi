@@ -408,6 +408,8 @@ test.describe('the floor monitor', () => {
     await expect(page.getByRole('button', { name: /Marko/ })).toContainText('2 calls');
 
     await page.getByRole('button', { name: /All Tables/ }).click();
+    // The monitor opens on the floor plan (src/features/floor); the cards are "By table".
+    await page.getByRole('button', { name: 'By table' }).click();
     const card = page.getByRole('button', { name: 'Table 7 — Calling' });
     await expect(card).toBeVisible();
     await expect(card).not.toHaveClass(/animate-pulse/);
